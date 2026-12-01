@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preisrechner | ParkHandling – Park &amp; Fly München</title>
+<meta name="description" content="Berechnen Sie Ihren Parkpreis am Flughafen München: Tarif wählen, Anreise und Abreise eingeben, Gesamtpreis sofort sehen.">
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="stylesheet" href="./fonts.css">
+<style>
+  :root{
+    --bg:#3e3e40; --panel:#353537; --panel-2:#2d2d2f; --text:#ffffff;
+    --muted:rgba(255,255,255,.72); --faint:rgba(255,255,255,.55);
+    --line:rgba(255,255,255,.16); --line-strong:rgba(255,255,255,.34);
+    --red:#d8262e; --err:#ff6b70;
+    --head:'Montserrat', system-ui, sans-serif;
+    --sans:'Mulish', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--sans);color:var(--text);background:var(--bg);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  h1,h2,h3,legend{font-family:var(--head);font-weight:400}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+
+  /* Kopfbereich wie parkhandling.de */
+  .hero-sec{position:relative;background:#2b2b2d url('./hero.jpg') center 40%/cover no-repeat;min-height:400px;display:flex;flex-direction:column}
+  .hero-sec::before{content:"";position:absolute;inset:0;background:rgba(40,40,42,.45)}
+  .hero-sec::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:min(55%,240px);z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(62,62,64,0) 0%,rgba(62,62,64,.35) 35%,rgba(62,62,64,.8) 72%,var(--bg) 100%)}
+  .plus{color:var(--red)}
+  .nav{position:relative;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;padding:28px 40px 0 60px}
+  .menu{display:flex;gap:40px;list-style:none;padding-top:20px}
+  .menu a{text-decoration:none;font-size:16px;line-height:40px;padding-bottom:4px}
+  .menu a:hover{border-bottom:1px solid #fff}
+  .menu a[aria-current="page"]{border-bottom:1px solid #fff}
+  .right{display:flex;align-items:flex-start;gap:22px;flex:none}
+  .lang{display:inline-flex;align-items:stretch;margin-top:26px;height:34px;padding:3px;text-decoration:none;border:1px solid rgba(255,255,255,.55);background:rgba(30,30,32,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:border-color .2s}
+  .lang .opt{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:0 9px;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:.14em;line-height:1;color:rgba(255,255,255,.7);transition:background-color .2s,color .2s}
+  .lang .opt.on{background:#fff;color:#2d2d2f}
+  .lang:hover{border-color:#fff}
+  .lang:hover .opt:not(.on){color:#fff;background:var(--red)}
+  .lang:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .logo{display:block;width:95px;flex:none}
+  .logo img{display:block;width:100%;height:auto}
+  .burger{display:none;background:none;border:0;color:#fff;cursor:pointer;width:44px;height:44px;margin-top:18px;align-items:center;justify-content:center}
+  .burger span,.burger span::before,.burger span::after{display:block;width:20px;height:2px;background:#fff;position:relative;content:""}
+  .burger span::before{position:absolute;top:-6px}.burger span::after{position:absolute;top:6px}
+  .hero{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px 24px 64px}
+  .over{font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}
+  .hero h1{font-size:clamp(28px,4vw,40px);line-height:1.3;max-width:22ch}
+  .hero p{margin-top:16px;max-width:56ch;color:var(--muted)}
+
+  /* Inhalt */
+  main{padding:56px 0 24px}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:24px}
+  .card{background:var(--panel);border:1px solid var(--line);padding:32px}
+  h2{font-size:24px;line-height:1.3;margin-bottom:20px}
+  .label{display:block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .tariffs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:28px}
+  .tariff{position:relative}
+  .tariff input{position:absolute;opacity:0;pointer-events:none}
+  .tariff label{display:block;position:relative;border:1px solid var(--line-strong);padding:16px 18px;cursor:pointer;transition:border-color .15s,background-color .15s;background:rgba(0,0,0,.12)}
+  .tariff label:hover{border-color:rgba(255,255,255,.6)}
+  .tariff input:checked + label{border-color:#6d6d6d;background:#0b0b0b url('./tread.jpg') repeat-x center/auto 100%;outline:1px solid rgba(255,255,255,.85);outline-offset:-6px}
+  .tariff input:checked + label::after{content:"→";position:absolute;top:12px;right:16px;color:var(--red);font-size:16px}
+  .tariff input:focus-visible + label{box-shadow:0 0 0 2px #fff}
+  .t-name{font-family:var(--head);font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;display:block;line-height:1.3}
+  .t-type{font-size:14px;color:var(--muted)}
+  .t-price{display:block;font-size:14px;margin-top:6px}
+  .dates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field input,.field select,.field textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:0;background:rgba(0,0,0,.22);color:#fff;color-scheme:dark}
+  .field select option{background:#2d2d2f;color:#fff}
+  .field input::placeholder,.field textarea::placeholder{color:rgba(255,255,255,.4)}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#fff}
+  /* Pflichtfelder: roter Rahmen, bis der Inhalt gültig ist */
+  .tried .field input:required:invalid,.tried .field select:required:invalid,.tried .field textarea:required:invalid{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+  .tried .field input:required:invalid:focus,.tried .field select:required:invalid:focus,.tried .field textarea:required:invalid:focus{border-color:var(--err);box-shadow:inset 0 0 0 1px var(--err)}
+  .tried .checks input:required:invalid{outline:2px solid var(--red);outline-offset:1px}
+  .hint{font-size:13px;color:var(--muted);margin-top:14px}
+  .lead-hint{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.45}
+  .error{font-size:14px;color:var(--err);margin-top:12px;min-height:1.4em}
+  .summary{background:var(--panel-2);display:flex;flex-direction:column}
+  .example{margin:0 0 6px}.example .ex-p{font-family:var(--head);font-size:30px;line-height:1.2;margin:4px 0 6px}.example .ex-n{color:var(--muted);font-size:14px}
+  .hero .trust{max-width:none;width:100%}
+  .trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin:18px auto 0;font-size:14px;color:var(--muted)}.trust a{color:var(--text)}.trust .st{color:#f5c518;letter-spacing:1px}
+  .quotes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}.quotes blockquote{background:var(--panel);border:1px solid var(--line);padding:18px 20px;font-size:15px;color:var(--muted)}.quotes cite{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--faint)}
+  @media (max-width:760px){.quotes{grid-template-columns:1fr}}
+  .quotes.in-card{grid-template-columns:1fr;margin-top:28px}.quotes.in-card blockquote{background:transparent}
+  .rows{border-top:1px solid var(--line);margin-top:4px}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px}
+  .row span:first-child{color:var(--muted)}
+  .row span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+  .total{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0 6px}
+  .total .t{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .total .v{font-family:var(--head);font-size:40px;font-weight:400;font-variant-numeric:tabular-nums;line-height:1}
+  .vat{font-size:12px;color:var(--faint);text-align:right}
+  .cta{margin-top:auto;padding-top:26px}
+  .cta p{font-size:13px;color:var(--faint);margin-top:12px}
+  .empty{color:var(--muted);font-size:15px;padding:16px 0}
+  /* Übernachtung am Campus (separate Buchung über carhandling-campus.com) */
+  .campus{margin-top:26px;border:1px solid var(--line);background:rgba(0,0,0,.14)}
+  .campus-img{display:block;width:100%;height:150px;object-fit:cover;object-position:center 55%}
+  .campus-b{padding:16px 18px 18px}
+  .campus-k{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .campus h3{font-size:20px;line-height:1.25;margin:4px 0 6px}
+  .campus-t{font-size:14px;color:var(--muted)}
+  .campus-opts{display:grid;gap:8px;margin:12px 0 12px}
+  .campus-opts label{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+  .campus-opts label:has(input:disabled){opacity:.45;cursor:not-allowed}
+  .campus-opts input{margin-top:3px;accent-color:var(--red);width:16px;height:16px;flex:none}
+  .campus-opts small{display:block;color:var(--faint);font-size:12px}
+  .campus-seg{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .campus-seg select{flex:none;width:auto;min-height:36px;padding:4px 8px;font:inherit;font-size:14px;border:1px solid var(--line-strong);border-radius:0;background:rgba(0,0,0,.22);color:#fff;color-scheme:dark}
+  .campus-seg select:disabled{opacity:.4}
+  .campus-n{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-bottom:14px}
+  .campus-n select{width:auto;min-height:40px;padding:6px 12px;font:inherit;font-size:16px;border:1px solid var(--line-strong);border-radius:0;background:rgba(0,0,0,.22);color:#fff;color-scheme:dark}
+  .campus-cats{display:grid;gap:8px;margin:14px 0 4px}
+  .campus-cat{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line-strong);cursor:pointer;transition:border-color .15s,background .15s}
+  .campus-cat:hover{border-color:rgba(255,255,255,.45)}
+  .campus-cat input{accent-color:var(--red);width:16px;height:16px;flex:none;margin:0}
+  .campus-cat:has(input:checked){border-color:#34c759;box-shadow:inset 0 0 0 1px #34c759;background:none}
+  .campus-cat:has(input:disabled){opacity:.45;cursor:not-allowed}
+  .campus-cat:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
+  .cc-x{display:flex;flex-direction:column;flex:1;min-width:0}
+  .cc-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:10px}
+  .cc-t{font-size:15px;font-weight:700;line-height:1.3;white-space:nowrap}
+  .cc-d{font-size:12.5px;color:var(--muted);line-height:1.35;margin-top:2px}
+  .cc-p{font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cc-p small{font-size:11.5px;font-weight:400;color:var(--faint)}
+  .campus-none{padding:9px 14px}
+  .campus-none .cc-t{font-weight:400;font-size:14px;color:var(--muted)}
+  .campus-warn{font-size:13px;color:#ffb4b4;margin:8px 0 0}
+  .campus-cfg{margin-top:10px}
+  .campus-note{font-size:12px;color:var(--faint);margin-top:10px}
+  .campus-note a{color:var(--muted)}
+  .rules{margin-top:22px;font-size:14px;color:var(--muted)}
+  .rules strong{color:#fff;font-weight:700}
+
+  /* Buttons im Stil der Seite: Reifenprofil, weißer Innenrahmen, roter Pfeil */
+  .btn,.btn-dark{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:64px;padding:0 30px;background:#0b0b0b url('./tread.jpg') repeat-x center/auto 100%;border:1px solid #6d6d6d;outline:1px solid rgba(255,255,255,.85);outline-offset:-6px;color:#fff;font-family:var(--head);font-weight:500;font-size:14px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:filter .15s,outline-color .15s}
+  .btn::after,.btn-dark::after{content:"→";color:var(--red);font-size:14px;letter-spacing:0;transition:transform .15s}
+  .btn:hover,.btn-dark:hover{filter:brightness(1.25)}
+  .btn:hover::after,.btn-dark:hover::after{transform:translateX(3px)}
+  .btn:focus-visible,.btn-dark:focus-visible{outline-color:#fff;box-shadow:0 0 0 2px #fff}
+  .btn{display:flex;width:100%}
+  .btn[aria-disabled="true"]{opacity:.4;pointer-events:none}
+  .btn-dark:disabled{opacity:.5;cursor:wait}
+
+  .book-card{margin-top:24px}
+  .book-card .intro{color:var(--muted);margin:-8px 0 24px;max-width:70ch}
+  .fs{border:0;margin:0 0 26px}
+  .fs legend{font-size:18px;margin-bottom:14px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .field{display:flex;flex-direction:column}
+  .field .label{margin-bottom:6px}
+  .field textarea{min-height:90px;resize:vertical}
+  .opt{font-weight:400;text-transform:none;letter-spacing:0}
+  .radio-note a{color:#fff;text-decoration:underline;text-underline-offset:2px}
+  .radio-note{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .radios{display:flex;flex-wrap:wrap;gap:8px 22px;padding-top:4px}
+  .radios label,.checks label{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+  .radios input,.checks input{margin-top:4px;accent-color:var(--red);width:17px;height:17px;flex:none}
+  .checks{display:grid;gap:10px}
+  .checks a{text-decoration:underline}
+  .ev{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:8px}
+  .ev-opt{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+  .ev-opt input{margin-top:4px;accent-color:var(--red);width:17px;height:17px;flex:none}
+  .ev-ziel{margin-top:12px}
+  .ev-ziel select{max-width:320px}
+  .ev-hint{margin-top:8px;font-size:13px;color:var(--faint)}
+  .pay-row{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:22px}
+  .pay-sum{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .pay-sum strong{display:block;font-family:var(--head);font-weight:400;font-size:32px;letter-spacing:0;text-transform:none;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px}
+  .form-msg{font-size:14px;color:var(--err);margin-top:12px;min-height:1.4em}
+  .field-err{display:block;font-size:13px;color:var(--err);margin-top:6px;line-height:1.35}
+  [aria-invalid=true]{border-color:var(--err)!important;outline-color:var(--err)}
+  .note{font-size:13px;color:var(--faint);margin-top:10px}
+  .done{text-align:center;padding:12px 0}
+  .done h2{margin-bottom:10px}
+  .done .nr{font-family:var(--head);font-size:28px;letter-spacing:.06em;margin:8px 0 14px}
+  .done .btn-dark{margin-top:18px}
+  .pay-logos{font-size:13px;opacity:.75;margin-top:6px}
+
+  /* Fußbereich wie parkhandling.de */
+  footer{text-align:center;padding:56px 0 48px}
+  footer .wid{display:inline-block;margin-bottom:44px}
+  footer .legal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px}
+  footer a{text-decoration:underline;text-underline-offset:3px}
+  footer a:hover{text-decoration-thickness:2px}
+
+  @media (max-width:860px){
+    .nav{padding:20px 20px 0 16px;align-items:center}
+    .burger{display:flex;margin-top:0}
+    .menu{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:8px 24px 16px;background:#2d2d2f;box-shadow:0 12px 24px rgba(0,0,0,.4);z-index:5}
+    .menu.open{display:flex}
+    .menu a{display:block;line-height:48px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .menu a:hover,.menu a[aria-current="page"]{border-bottom:1px solid rgba(255,255,255,.08)}
+    .menu a[aria-current="page"]{text-decoration:underline;text-underline-offset:6px}
+    .logo{width:76px}
+    .lang{margin-top:0}
+    .right{align-items:center;gap:14px}
+    .hero-sec{min-height:420px}
+    .grid{grid-template-columns:1fr}
+    .card{padding:24px}
+    .g3{grid-template-columns:1fr 1fr}
+    main{padding-top:40px}
+  }
+  @media (max-width:520px){
+    .g2,.g3{grid-template-columns:1fr}
+    .wrap{padding:0 16px}
+    .card{padding:22px 18px}
+    .tariffs{gap:8px}
+    .tariff label{padding:14px 12px}
+    .t-name{font-size:13px;letter-spacing:.12em}
+    .dates{grid-template-columns:1fr}
+    .total .v{font-size:34px}
+    .btn,.btn-dark{padding:0 18px;letter-spacing:.14em;font-size:13px}
+    .pay-row .btn-dark{width:100%}
+  }
+  .cc{position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:560px;margin:0 auto;background:var(--panel-2);color:var(--text);border:1px solid rgba(255,255,255,.14);padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px;line-height:1.5}
+  /* Mitlaufende Preisanzeige */
+  .float-price{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;align-items:center;gap:14px;background:rgba(30,30,32,.96);border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 30px rgba(0,0,0,.45);padding:12px 16px 12px 18px;color:#fff;cursor:pointer;font:inherit;text-align:left;transform:translateY(16px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .float-price.show{opacity:1;transform:none;pointer-events:auto}
+  .float-price .fp-l{display:flex;flex-direction:column;line-height:1.25}
+  .float-price .fp-t{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .float-price .fp-d{font-size:12px;color:var(--muted);margin-top:2px}
+  .float-price .fp-v{font-family:var(--head);font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .float-price .fp-a{color:var(--red);font-size:16px}
+  .float-price:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  @media (max-width:520px){
+    .float-price{left:12px;right:12px;bottom:12px;justify-content:space-between;padding:10px 14px}
+    .float-price .fp-v{font-size:22px}
+  }
+  .cc[hidden]{display:none}
+  .cc p{margin:0 0 12px}
+  .cc a{color:#fff;text-decoration:underline}
+  .cc .cc-b{display:flex;gap:10px;flex-wrap:wrap}
+  .cc button{flex:1 1 140px;min-height:44px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:inherit;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;cursor:pointer}
+  .cc button.cc-ok{background:var(--red);border-color:var(--red)}
+  .cc button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .cc-link{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+  .qr-done{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+  .qr-done .qr-img{background:#fff;width:240px}
+  .qr-done .qr-img img{display:block;width:100%;height:auto;aspect-ratio:1}
+  .qr-done p{font-size:14px;color:var(--muted);max-width:44ch}
+  .qr-done p strong{color:#fff}
+  .wa-done{margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+  .wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 26px;background:#128C7E;border:1px solid #128C7E;color:#fff;font-family:var(--head);font-weight:600;font-size:14px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:background .15s}
+  .wa-btn:hover{background:#0e7065}
+  .wa-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .wa-btn svg{width:22px;height:22px;flex:none;fill:#fff}
+  .wa-done .note{margin-top:0}
+
+  /* ---------- Festpreis-Angebot (?angebot=CODE) ---------- */
+  .offer-wrap{margin-bottom:24px}
+  .offer-card{border-color:rgba(216,38,46,.55);box-shadow:inset 4px 0 0 var(--red)}
+  .offer-card .o-over{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .offer-card h2{margin-bottom:14px}
+  .offer-card .o-lead{color:var(--muted);margin:-6px 0 18px;max-width:70ch}
+  .o-items{list-style:none;margin:0 0 6px;padding:0;border-top:1px solid var(--line)}
+  .o-items li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .o-items li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .o-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:end}
+  .o-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0 4px}
+  .o-total .t{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .o-total .v{font-family:var(--head);font-size:34px;font-weight:600;white-space:nowrap}
+  .o-side .vat{margin:0 0 14px;font-size:13px;color:var(--muted)}
+  .o-side .btn{width:100%}
+  .offer-card .o-note{margin-top:12px;font-size:13px;color:var(--muted)}
+  .locked{pointer-events:none}
+  .locked .tariff input:not(:checked) + label{opacity:.45}
+  input.locked-in{opacity:.85;cursor:not-allowed}
+  .lock-hint{font-size:13px;color:var(--muted);margin:-14px 0 18px}
+  .pay-opts{display:grid;gap:10px}
+  .pay-opts label{display:flex;align-items:center;gap:12px;border:1px solid var(--line-strong);padding:14px 16px;cursor:pointer;background:rgba(0,0,0,.12)}
+  .pay-opts label:has(input:checked){border-color:#fff;background:rgba(255,255,255,.06)}
+  .pay-opts small{display:block;color:var(--muted);font-size:13px}
+  .code-redeem{margin-top:14px}
+  .linkish{background:none;border:0;padding:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .linkish:hover{color:#fff}
+  .code-form{display:flex;gap:10px;margin-top:10px}
+  .code-form input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.08em}
+  .code-form button{flex:none;padding:0 18px;border:1px solid var(--line-strong);background:rgba(0,0,0,.25);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  .code-form button:hover{border-color:#fff}
+  @media (max-width:760px){.o-grid{grid-template-columns:1fr;gap:12px}.o-total .v{font-size:28px}}
+</style>
+<!-- Google tag (GA4) mit Consent Mode v2: ohne Einwilligung keine Cookies -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function(){
+    var m = document.cookie.match(/(?:^|; )ph_consent=(granted|denied)/);
+    var st = m && m[1] === 'granted' ? 'granted' : 'denied';
+    gtag('consent', 'default', { analytics_storage: st, ad_storage: st, ad_user_data: st, ad_personalization: st, wait_for_update: 500 });
+  })();
+  gtag('set', 'ads_data_redaction', true);
+  gtag('set', 'url_passthrough', true);
+  gtag('js', new Date());
+  gtag('config', 'G-4RCFRDD2Y8', { linker: { domains: ['parkhandling.de', 'www.parkhandling.de', 'parkhandling-rechner.pplx.app'] } });
+</script>
+<script src="./vendor/qrcode.js"></script>
+<script src="./ph-qr.js"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4RCFRDD2Y8"></script>
+</head>
+<body>
+<header class="hero-sec">
+  <nav class="nav" aria-label="Hauptnavigation">
+    <button class="burger" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="menu"><span></span></button>
+    <ul class="menu" id="menu">
+      <li><a href="https://www.parkhandling.de/">ParkHandling</a></li>
+      <li><a href="https://www.parkhandling.de/ueber-uns/">Über uns</a></li>
+      <li><a href="https://www.parkhandling.de/kontakt/">Kontakt</a></li>
+      <li><a href="https://www.parkhandling.de/galerie/">Galerie</a></li>
+      <li><a href="https://www.parkhandling.de/buchen/" aria-current="page">Buchen</a></li>
+    </ul>
+    <div class="right">
+      <a class="lang" id="lang" href="?lang=en" hreflang="en" lang="en" title="English version" aria-label="Switch to English"><span class="opt on" aria-hidden="true">DE</span><span class="opt" aria-hidden="true">EN</span></a>
+      <a class="logo" href="https://www.parkhandling.de/" aria-label="ParkHandling Startseite"><img src="./logo.png" alt="ParkHandling Logo" width="300" height="254"></a>
+    </div>
+  </nav>
+  <div class="hero">
+    <p class="over">ParkHandling · Premium Parking &amp; Protection</p>
+    <h1>Ihr Parkpreis am Flughafen München</h1>
+    <p>Tarif wählen, Anreise und Abreise eingeben: Der Gesamtpreis wird sofort berechnet. Anreise- und Abreisetag zählen jeweils als voller Tag.</p>
+    <p class="trust" id="trust"><span><a href="https://parkos.de/parken-flughafen-muenchen/park-handling-muc.html" target="_blank" rel="noopener" id="tr-1">102 Kundenbewertungen auf Parkos</a></span><span id="tr-2">Klimatisierte Halle zum Parkhauspreis</span><span id="tr-3">Shuttle in 15–18 Min. zum Terminal</span></p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap offer-wrap" id="offer-wrap" hidden><section class="card offer-card" id="offer" aria-live="polite"></section></div>
+  <div class="wrap grid">
+    <section class="card" aria-labelledby="h-auswahl">
+      <h2 id="h-auswahl">Tarif und Zeitraum</h2>
+      <span class="label" id="l-tarif">Tarif</span>
+      <div class="tariffs" role="radiogroup" aria-labelledby="l-tarif" id="tariffs"></div>
+
+      <div class="dates">
+        <div class="field">
+          <label class="label" for="von">Anreise</label>
+          <input type="date" id="von" required>
+        </div>
+        <div class="field">
+          <label class="label" for="bis">Abreise</label>
+          <input type="date" id="bis" required>
+        </div>
+      </div>
+      <p class="lead-hint" id="lead-hint"></p>
+      <p class="error" id="error" role="alert"></p>
+      <div class="rules">
+        <p><strong>So wird gerechnet:</strong> Der Grundpreis gilt für bis zu 5 Tage. Vom 6. bis zum 14. Tag wird jeder weitere Tag mit dem Tagespreis des Tarifs berechnet, ab dem 15. Tag mit einem günstigeren Tagespreis. Die Mindestdauer beträgt 5 Tage.</p>
+        <p class="code-redeem" id="code-redeem"><button type="button" class="linkish" id="code-open" aria-expanded="false">Sie haben einen Angebotscode?</button></p>
+        <form class="code-form" id="code-form" hidden><label class="sr-only" for="code-in" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Angebotscode</label><input id="code-in" maxlength="14" autocomplete="off" placeholder="z. B. K7QM3XPA2B"><button type="submit" id="code-go">Einlösen</button></form>
+      </div>
+    <section class="quotes in-card" aria-labelledby="q-h"><h2 id="q-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Was unsere Kunden schreiben</h2>
+      <blockquote lang="de">„Einfach Spitze der Parkplatz und der gesamte Service. Ich hab mein E-Auto aufladen lassen, was auch perfekt funktioniert hat! Das Shuttle zum und vom Flughafen war auch perfekt.“<cite>Kundenbewertung</cite></blockquote>
+      <blockquote lang="de">„Nettes Personal, Service ist unkompliziert und sehr professionell. Entspannter Shuttleservice. Top Empfehlung. Perfekt geeignet für Anreise aus Österreich bzw. aus dem Süden.“<cite>Kundenbewertung</cite></blockquote>
+    </section>
+    </section>
+
+    <aside class="card summary" aria-live="polite" aria-labelledby="h-preis">
+      <h2 id="h-preis">Ihr Preis</h2>
+      <div id="result"><p class="empty">Bitte Anreise und Abreise wählen.</p></div>
+      <div class="cta">
+        <a class="btn" id="book" href="#buchung" aria-disabled="true">Weiter zur Buchung</a>
+        <p>Tarif, Zeitraum und Preis werden in die Buchung übernommen. Bezahlung direkt im Anschluss sicher online.</p>
+      </div>
+      <div class="campus" id="campus">
+        <img class="campus-img" src="./campus-daimler-4250.jpg" alt="Wohn- und Essbereich im Daimler-Apartment am CarHandling Campus" loading="lazy" width="1280" height="720">
+        <div class="campus-b">
+          <p class="campus-k" id="campus-k">CarHandling Campus · Neuching</p>
+          <h3 id="campus-h">Übernachtung am Campus</h3>
+          <p class="campus-t" id="campus-t">Unsere Apartments liegen direkt am Parkplatz. Ideal bei frühem Abflug oder später Landung.</p>
+          <div class="campus-cats" role="radiogroup" aria-labelledby="campus-h" id="campus-cats">
+            <label class="campus-cat campus-none"><input type="radio" name="campus-cat" value="" checked><span class="cc-t" id="campus-none">Ohne Übernachtung</span></label>
+            <label class="campus-cat"><input type="radio" name="campus-cat" value="apt1"><span class="cc-x"><span class="cc-h"><span class="cc-t">1-Zimmer-Apartment</span><span class="cc-p">149,00 €<small> pro Nacht</small></span></span><span class="cc-d">für max. 2 Personen</span></span></label>
+            <label class="campus-cat"><input type="radio" name="campus-cat" value="apt2"><span class="cc-x"><span class="cc-h"><span class="cc-t">2-Zimmer-Apartment</span><span class="cc-p">179,00 €<small> pro Nacht</small></span></span><span class="cc-d">für max. 3 Personen (oder 2 Erwachsene und 2 Kinder), 1 Schlafzimmer und getrenntes Wohnzimmer</span></span></label>
+            <label class="campus-cat"><input type="radio" name="campus-cat" value="apt3"><span class="cc-x"><span class="cc-h"><span class="cc-t">3-Zimmer-Apartment</span><span class="cc-p">209,00 €<small> pro Nacht</small></span></span><span class="cc-d">für max. 5 Personen, 2 Schlafzimmer und getrenntes Wohnzimmer</span></span></label>
+          </div>
+          <p class="campus-warn" id="campus-warn" hidden></p>
+          <div class="campus-cfg" id="campus-cfg" hidden>
+            <div class="campus-opts" role="group" aria-label="Zeitpunkt der Übernachtung" id="campus-when-g">
+              <div class="campus-seg"><label><input type="checkbox" id="campus-b" checked><span><span id="campus-l1">Nacht vor dem Abflug</span><small id="campus-d1"></small></span></label><select id="campus-nb" aria-label="Nächte vor dem Abflug"><option value="1">1 Nacht</option><option value="2">2 Nächte</option><option value="3">3 Nächte</option><option value="4">4 Nächte</option><option value="5">5 Nächte</option><option value="6">6 Nächte</option><option value="7">7 Nächte</option></select></div>
+              <div class="campus-seg"><label><input type="checkbox" id="campus-a"><span><span id="campus-l2">Nacht nach der Rückkehr</span><small id="campus-d2"></small></span></label><select id="campus-na" aria-label="Nächte nach der Rückkehr"><option value="1">1 Nacht</option><option value="2">2 Nächte</option><option value="3">3 Nächte</option><option value="4">4 Nächte</option><option value="5">5 Nächte</option><option value="6">6 Nächte</option><option value="7">7 Nächte</option></select></div>
+            </div>
+          </div>
+          <p class="campus-note" id="campus-note"></p>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="wrap">
+    <section class="card book-card" id="buchung" aria-labelledby="h-buchung">
+      <form id="bform" novalidate>
+      <h2 id="h-buchung">Ihre Buchung</h2>
+      <p class="intro">Tarif, Zeitraum und Preis aus dem Rechner oben werden automatisch übernommen. Nach dem Absenden werden Sie direkt zur Bezahlseite weitergeleitet.</p>
+
+      <fieldset class="fs"><legend>Zeiten</legend>
+        <div class="g2">
+          <div class="field"><label class="label" for="f-zeit-an">Uhrzeit Anreise <span class="opt">(05:00–23:00 Uhr)</span></label><select id="f-zeit-an" name="Uhrzeit Anreise" required><option value="">Bitte wählen</option><option>05:00</option><option>05:05</option><option>05:10</option><option>05:15</option><option>05:20</option><option>05:25</option><option>05:30</option><option>05:35</option><option>05:40</option><option>05:45</option><option>05:50</option><option>05:55</option><option>06:00</option><option>06:05</option><option>06:10</option><option>06:15</option><option>06:20</option><option>06:25</option><option>06:30</option><option>06:35</option><option>06:40</option><option>06:45</option><option>06:50</option><option>06:55</option><option>07:00</option><option>07:05</option><option>07:10</option><option>07:15</option><option>07:20</option><option>07:25</option><option>07:30</option><option>07:35</option><option>07:40</option><option>07:45</option><option>07:50</option><option>07:55</option><option>08:00</option><option>08:05</option><option>08:10</option><option>08:15</option><option>08:20</option><option>08:25</option><option>08:30</option><option>08:35</option><option>08:40</option><option>08:45</option><option>08:50</option><option>08:55</option><option>09:00</option><option>09:05</option><option>09:10</option><option>09:15</option><option>09:20</option><option>09:25</option><option>09:30</option><option>09:35</option><option>09:40</option><option>09:45</option><option>09:50</option><option>09:55</option><option>10:00</option><option>10:05</option><option>10:10</option><option>10:15</option><option>10:20</option><option>10:25</option><option>10:30</option><option>10:35</option><option>10:40</option><option>10:45</option><option>10:50</option><option>10:55</option><option>11:00</option><option>11:05</option><option>11:10</option><option>11:15</option><option>11:20</option><option>11:25</option><option>11:30</option><option>11:35</option><option>11:40</option><option>11:45</option><option>11:50</option><option>11:55</option><option>12:00</option><option>12:05</option><option>12:10</option><option>12:15</option><option>12:20</option><option>12:25</option><option>12:30</option><option>12:35</option><option>12:40</option><option>12:45</option><option>12:50</option><option>12:55</option><option>13:00</option><option>13:05</option><option>13:10</option><option>13:15</option><option>13:20</option><option>13:25</option><option>13:30</option><option>13:35</option><option>13:40</option><option>13:45</option><option>13:50</option><option>13:55</option><option>14:00</option><option>14:05</option><option>14:10</option><option>14:15</option><option>14:20</option><option>14:25</option><option>14:30</option><option>14:35</option><option>14:40</option><option>14:45</option><option>14:50</option><option>14:55</option><option>15:00</option><option>15:05</option><option>15:10</option><option>15:15</option><option>15:20</option><option>15:25</option><option>15:30</option><option>15:35</option><option>15:40</option><option>15:45</option><option>15:50</option><option>15:55</option><option>16:00</option><option>16:05</option><option>16:10</option><option>16:15</option><option>16:20</option><option>16:25</option><option>16:30</option><option>16:35</option><option>16:40</option><option>16:45</option><option>16:50</option><option>16:55</option><option>17:00</option><option>17:05</option><option>17:10</option><option>17:15</option><option>17:20</option><option>17:25</option><option>17:30</option><option>17:35</option><option>17:40</option><option>17:45</option><option>17:50</option><option>17:55</option><option>18:00</option><option>18:05</option><option>18:10</option><option>18:15</option><option>18:20</option><option>18:25</option><option>18:30</option><option>18:35</option><option>18:40</option><option>18:45</option><option>18:50</option><option>18:55</option><option>19:00</option><option>19:05</option><option>19:10</option><option>19:15</option><option>19:20</option><option>19:25</option><option>19:30</option><option>19:35</option><option>19:40</option><option>19:45</option><option>19:50</option><option>19:55</option><option>20:00</option><option>20:05</option><option>20:10</option><option>20:15</option><option>20:20</option><option>20:25</option><option>20:30</option><option>20:35</option><option>20:40</option><option>20:45</option><option>20:50</option><option>20:55</option><option>21:00</option><option>21:05</option><option>21:10</option><option>21:15</option><option>21:20</option><option>21:25</option><option>21:30</option><option>21:35</option><option>21:40</option><option>21:45</option><option>21:50</option><option>21:55</option><option>22:00</option><option>22:05</option><option>22:10</option><option>22:15</option><option>22:20</option><option>22:25</option><option>22:30</option><option>22:35</option><option>22:40</option><option>22:45</option><option>22:50</option><option>22:55</option><option>23:00</option></select></div>
+          <div class="field"><label class="label" for="f-zeit-ab">Uhrzeit Rückkehr <span class="opt">(05:00–23:00 Uhr)</span></label><select id="f-zeit-ab" name="Uhrzeit Rückkehr" required><option value="">Bitte wählen</option><option>05:00</option><option>05:05</option><option>05:10</option><option>05:15</option><option>05:20</option><option>05:25</option><option>05:30</option><option>05:35</option><option>05:40</option><option>05:45</option><option>05:50</option><option>05:55</option><option>06:00</option><option>06:05</option><option>06:10</option><option>06:15</option><option>06:20</option><option>06:25</option><option>06:30</option><option>06:35</option><option>06:40</option><option>06:45</option><option>06:50</option><option>06:55</option><option>07:00</option><option>07:05</option><option>07:10</option><option>07:15</option><option>07:20</option><option>07:25</option><option>07:30</option><option>07:35</option><option>07:40</option><option>07:45</option><option>07:50</option><option>07:55</option><option>08:00</option><option>08:05</option><option>08:10</option><option>08:15</option><option>08:20</option><option>08:25</option><option>08:30</option><option>08:35</option><option>08:40</option><option>08:45</option><option>08:50</option><option>08:55</option><option>09:00</option><option>09:05</option><option>09:10</option><option>09:15</option><option>09:20</option><option>09:25</option><option>09:30</option><option>09:35</option><option>09:40</option><option>09:45</option><option>09:50</option><option>09:55</option><option>10:00</option><option>10:05</option><option>10:10</option><option>10:15</option><option>10:20</option><option>10:25</option><option>10:30</option><option>10:35</option><option>10:40</option><option>10:45</option><option>10:50</option><option>10:55</option><option>11:00</option><option>11:05</option><option>11:10</option><option>11:15</option><option>11:20</option><option>11:25</option><option>11:30</option><option>11:35</option><option>11:40</option><option>11:45</option><option>11:50</option><option>11:55</option><option>12:00</option><option>12:05</option><option>12:10</option><option>12:15</option><option>12:20</option><option>12:25</option><option>12:30</option><option>12:35</option><option>12:40</option><option>12:45</option><option>12:50</option><option>12:55</option><option>13:00</option><option>13:05</option><option>13:10</option><option>13:15</option><option>13:20</option><option>13:25</option><option>13:30</option><option>13:35</option><option>13:40</option><option>13:45</option><option>13:50</option><option>13:55</option><option>14:00</option><option>14:05</option><option>14:10</option><option>14:15</option><option>14:20</option><option>14:25</option><option>14:30</option><option>14:35</option><option>14:40</option><option>14:45</option><option>14:50</option><option>14:55</option><option>15:00</option><option>15:05</option><option>15:10</option><option>15:15</option><option>15:20</option><option>15:25</option><option>15:30</option><option>15:35</option><option>15:40</option><option>15:45</option><option>15:50</option><option>15:55</option><option>16:00</option><option>16:05</option><option>16:10</option><option>16:15</option><option>16:20</option><option>16:25</option><option>16:30</option><option>16:35</option><option>16:40</option><option>16:45</option><option>16:50</option><option>16:55</option><option>17:00</option><option>17:05</option><option>17:10</option><option>17:15</option><option>17:20</option><option>17:25</option><option>17:30</option><option>17:35</option><option>17:40</option><option>17:45</option><option>17:50</option><option>17:55</option><option>18:00</option><option>18:05</option><option>18:10</option><option>18:15</option><option>18:20</option><option>18:25</option><option>18:30</option><option>18:35</option><option>18:40</option><option>18:45</option><option>18:50</option><option>18:55</option><option>19:00</option><option>19:05</option><option>19:10</option><option>19:15</option><option>19:20</option><option>19:25</option><option>19:30</option><option>19:35</option><option>19:40</option><option>19:45</option><option>19:50</option><option>19:55</option><option>20:00</option><option>20:05</option><option>20:10</option><option>20:15</option><option>20:20</option><option>20:25</option><option>20:30</option><option>20:35</option><option>20:40</option><option>20:45</option><option>20:50</option><option>20:55</option><option>21:00</option><option>21:05</option><option>21:10</option><option>21:15</option><option>21:20</option><option>21:25</option><option>21:30</option><option>21:35</option><option>21:40</option><option>21:45</option><option>21:50</option><option>21:55</option><option>22:00</option><option>22:05</option><option>22:10</option><option>22:15</option><option>22:20</option><option>22:25</option><option>22:30</option><option>22:35</option><option>22:40</option><option>22:45</option><option>22:50</option><option>22:55</option><option>23:00</option></select></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="fs"><legend>Fahrzeug</legend>
+        <div class="g3">
+          <div class="field"><label class="label" for="f-kz">Kennzeichen</label><input id="f-kz" name="Kennzeichen" placeholder="z. B. M-AB 1234" required autocomplete="off"></div>
+          <div class="field"><label class="label" for="f-modell">Fahrzeugmodell <span class="opt">(optional)</span></label><input id="f-modell" name="Fahrzeugmodell"></div>
+          <div class="field"><label class="label" for="f-antrieb">Antrieb <span class="opt">(optional)</span></label>
+            <select id="f-antrieb" name="Antrieb"><option value="">Bitte wählen</option><option>Benzin</option><option>Diesel</option><option>Elektro</option><option>Hybrid</option></select></div>
+        </div>
+        <div class="ev">
+          <label class="ev-opt"><input type="checkbox" id="f-laden" name="E-Auto laden" value="Ja"> <span id="ev-txt"><strong>E-Auto laden</strong> während Ihrer Reise: 10,00 € Ladepauschale (wird direkt im Preis berechnet) + 0,69 € pro kWh, Abrechnung des Verbrauchs bei Rückgabe.</span></label>
+          <div class="field ev-ziel" id="ev-ziel" hidden><label class="label" for="f-ladeziel">Gewünschter Ladestand</label>
+            <select id="f-ladeziel" name="Ladeziel"><option value="80 %">80 % (empfohlen)</option><option value="100 %">100 %</option></select>
+            <p class="ev-hint" id="ev-hint">Bitte lassen Sie Ihr Ladekabel im Fahrzeug, falls Ihr Auto ein eigenes benötigt. Wir laden mit AC-Wallbox oder DC-Schnelllader.</p></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="fs"><legend>Transfer</legend>
+        <div class="field" style="margin-bottom:14px"><span class="label" id="l-rueck">Rückgabe des Fahrzeugs</span>
+          <div class="radios" role="radiogroup" aria-labelledby="l-rueck">
+            <label><input type="radio" name="Rückgabe" value="Shuttle zum/vom Terminal" required checked> Shuttle zum/vom Terminal</label>
+            <label><input type="radio" name="Rückgabe" value="Selbst bringen/abholen"> Selbst bringen/abholen</label>
+            <label><input type="radio" name="Rückgabe" value="Hol-/Bring-Service am Terminal"> Hol-/Bring-Service</label>
+          </div>
+          <p class="radio-note" id="shuttle-note"><strong>Shuttle:</strong> Wir bringen Sie in einem unserer gepflegten Shuttle-Fahrzeuge direkt zu Ihrem Abflug-Terminal und holen Sie dort auch wieder ab.</p>
+          <p class="radio-note" id="valet-note" hidden><strong>Hol-/Bring-Service:</strong> Wir übernehmen Ihr Fahrzeug direkt am Terminal und bringen es pünktlich wieder hin. Keine Transferzeiten für Sie.</p>
+          <p class="radio-note" id="self-note" hidden><strong>Selbst bringen/abholen:</strong> Sie kommen direkt zu uns (<a href="https://www.google.com/maps/search/?api=1&amp;query=ParkHandling%2C%20M%C3%BCnchner%20Str.%2060%2C%2085467%20Neuching&amp;query_place_id=ChIJ1c7lW-MPnkcRkdHoN5bfD8A" target="_blank" rel="noopener">Google Maps</a>) und übergeben Ihr Fahrzeug an einen ParkHandling-Mitarbeiter. Ihre Weiterreise ist selbst organisiert.</p></div>
+        <div class="g2" id="travel-g">
+          <div class="field"><label class="label" for="f-flug">Flugnummern <span class="opt">(bei Shuttle und Hol-/Bring-Service)</span></label><input id="f-flug" name="Flugnummern" placeholder="z. B. LH 2020 / LH 2021"></div>
+          <div class="field"><label class="label" for="f-pers">Anzahl Personen</label><input type="number" id="f-pers" name="Anzahl Personen" min="1" max="9" value="1" required></div>
+          <div class="field"><label class="label" for="f-kinder">Anzahl Kindersitze (0–5)</label><input type="number" id="f-kinder" name="Anzahl Kindersitze" min="0" max="5" value="0" required></div>
+          <div class="field"><label class="label" for="f-gep">Anzahl Gepäckstücke</label><input type="number" id="f-gep" name="Anzahl Gepäckstücke" min="0" max="20" value="1" required></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="fs"><legend>Kontakt</legend>
+        <div class="g2">
+          <div class="field"><label class="label" for="f-vn">Vorname</label><input id="f-vn" name="Vorname" required autocomplete="given-name"></div>
+          <div class="field"><label class="label" for="f-nn">Nachname</label><input id="f-nn" name="Nachname" required autocomplete="family-name"></div>
+          <div class="field"><label class="label" for="f-mail">E-Mail</label><input type="email" id="f-mail" name="E-Mail" required autocomplete="email"></div>
+          <div class="field"><label class="label" for="f-tel">Telefon</label><input type="tel" id="f-tel" name="Telefon" required autocomplete="tel"></div>
+          <div class="field"><label class="label" for="f-firma">Firma <span class="opt">(optional)</span></label><input id="f-firma" name="Firma" autocomplete="organization"></div>
+        </div>
+        <div class="field" style="margin-top:14px"><label class="label" for="f-anm">Anmerkungen <span class="opt">(optional)</span></label><textarea id="f-anm" name="Anmerkungen"></textarea></div>
+      </fieldset>
+
+      <fieldset class="fs"><legend>Zustimmungen</legend>
+        <div class="checks">
+          <label hidden><input type="checkbox" id="c-ds"> <span>Ich habe die <a href="https://www.parkhandling.de/datenschutz/" target="_blank" rel="noopener">Datenschutzerklärung</a> und die <a href="./datenschutz-buchung.html" target="_blank" rel="noopener">Datenschutzhinweise zur Onlinebuchung</a> gelesen.</span></label>
+          <label><input type="checkbox" id="c-agb" required> <span>Ich akzeptiere die <a href="https://www.parkhandling.de/agb/" target="_blank" rel="noopener">AGB</a> und habe die <a href="https://www.parkhandling.de/widerrufsrecht/" target="_blank" rel="noopener">Widerrufsbelehrung</a>, die <a href="https://www.parkhandling.de/datenschutz/" target="_blank" rel="noopener">Datenschutzerklärung</a> und die <a href="./datenschutz-buchung.html" target="_blank" rel="noopener">Datenschutzhinweise zur Onlinebuchung</a> gelesen.</span></label>
+          <label hidden><input type="checkbox" id="c-wr"> <span>Ich habe die <a href="https://www.parkhandling.de/widerrufsrecht/" target="_blank" rel="noopener">Widerrufsbelehrung</a> gelesen.</span></label>
+          <label id="c-lb-wrap" hidden><input type="checkbox" id="c-lb"> <span>Ich verlange ausdrücklich, dass die Leistung vor Ablauf der Widerrufsfrist beginnt (Anreise innerhalb von 14 Tagen).</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="fs" id="pay-choice" hidden><legend id="pay-legend">Zahlungsart</legend>
+        <div class="pay-opts" role="radiogroup" aria-labelledby="pay-legend">
+          <label><input type="radio" name="zahlart" value="stripe" checked> <span><strong id="pz-s">Karte, Apple Pay, Google Pay oder Klarna</strong><small id="pz-s2">Sichere Zahlung über Stripe, Buchungsnummer wird automatisch übernommen</small></span></label>
+          <label><input type="radio" name="zahlart" value="paypal"> <span><strong>PayPal</strong><small id="pz-p2">Weiterleitung zu PayPal mit fertigem Betrag</small></span></label>
+        </div>
+      </fieldset>
+
+      <div class="pay-row">
+        <div class="pay-sum">Zu zahlen<strong id="pay-total">–</strong></div>
+        <button type="submit" class="btn-dark" id="submit">Zahlungspflichtig buchen</button>
+      </div>
+      <p class="form-msg" id="form-msg" role="alert"></p>
+      <p class="note" id="pay-note">Nach dem Absenden öffnet sich PayPal mit dem fertigen Betrag. Bitte geben Sie dort Ihre Buchungsnummer als Mitteilung an.</p>
+      <p class="pay-logos" id="pay-logos" hidden>Sicher bezahlen mit Karte (Visa, Mastercard, American Express), Apple Pay, Google Pay oder Klarna</p>
+      </form>
+      <div id="done" class="done" hidden></div>
+    </section>
+  </div>
+<button type="button" class="float-price" id="float-price" aria-hidden="true" tabindex="-1"><span class="fp-l"><span class="fp-t" id="fp-t">Gesamtpreis</span><span class="fp-d" id="fp-d"></span></span><span class="fp-v" id="fp-v">–</span><span class="fp-a" aria-hidden="true">↑</span></button>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="wid" href="https://www.parkhandling.de/vertrag-widerrufen/">Vertrag widerrufen</a>
+    <div class="legal">
+      <a href="https://www.parkhandling.de/buchen/">Zurück zu den Tarifen</a>
+      <a href="https://www.parkhandling.de/impressum/">Impressum</a>
+      <a href="https://www.parkhandling.de/datenschutz/">Datenschutz</a>
+      <a href="./datenschutz-buchung.html">Datenschutz Onlinebuchung</a>
+      <a href="https://www.parkhandling.de/agb/">AGB</a>
+      <button type="button" class="cc-link" id="cc-open">Cookie-Einstellungen</button>
+    </div>
+  </div>
+</footer>
+
+<div class="cc" id="cc" role="dialog" aria-live="polite" aria-labelledby="cc-t" hidden>
+  <p id="cc-t">Wir möchten mit Google Analytics messen, wie Besucher unsere Seite nutzen und welche Werbung zu Buchungen führt. Dafür werden Cookies gesetzt. Ihre Einwilligung ist freiwillig und jederzeit widerrufbar. <a href="./datenschutz-buchung.html" target="_blank" rel="noopener">Mehr erfahren</a></p>
+  <div class="cc-b"><button type="button" id="cc-no">Ablehnen</button><button type="button" class="cc-ok" id="cc-yes">Akzeptieren</button></div>
+</div>
+<script>
+(function(){
+  var EN = new URLSearchParams(location.search).get('lang') === 'en';
+  var box = document.getElementById('cc'), yes = document.getElementById('cc-yes'), no = document.getElementById('cc-no'), open = document.getElementById('cc-open');
+  if (EN) {
+    document.getElementById('cc-t').innerHTML = 'We would like to use Google Analytics to measure how visitors use our site and which ads lead to bookings. This sets cookies. Your consent is voluntary and can be withdrawn at any time. <a href="./datenschutz-buchung.html?lang=en" target="_blank" rel="noopener">Learn more</a>';
+    yes.textContent = 'Accept'; no.textContent = 'Decline'; open.textContent = 'Cookie settings';
+  }
+  function set(v){
+    document.cookie = 'ph_consent=' + v + '; max-age=' + (v === 'granted' ? 31536000 : 15552000) + '; path=/; SameSite=Lax; Secure';
+    gtag('consent', 'update', { analytics_storage: v, ad_storage: v, ad_user_data: v, ad_personalization: v });
+    box.hidden = true;
+  }
+  yes.addEventListener('click', function(){ set('granted'); });
+  no.addEventListener('click', function(){ set('denied'); });
+  open.addEventListener('click', function(){ box.hidden = false; yes.focus(); });
+  if (!/(?:^|; )ph_consent=/.test(document.cookie)) box.hidden = false;
+})();
+</script>
+
+<script>
+  const burger=document.querySelector('.burger'), menu=document.getElementById('menu');
+  const LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de';
+  const EN = LANG === 'en';
+  const L = EN ? 'en-GB' : 'de-DE';
+  const T = (de, en) => EN ? en : de;
+  const WA_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2.1 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.3c-2.1 0-4.1-.6-5.9-1.7l-.4-.3-3.8 1.2 1.2-3.7-.3-.4c-1.2-1.8-1.9-3.9-1.9-6 0-5.9 4.9-10.6 11-10.6s11 4.8 11 10.6S22.1 26.3 16 26.3zm6-7.9c-.3-.2-2-1-2.3-1.1-.3-.1-.5-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.6-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.5c-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.8 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 2-.8 2.2-1.6.3-.8.3-1.4.2-1.6-.1-.1-.3-.2-.6-.4z"/></svg>';
+  // WhatsApp-Button für die Danke-Seite: Buchungsnummer vorausgefüllt (kein Check-in-Token)
+  const waBlock = ref => {
+    const msg = T(`Hallo ParkHandling, ich habe eine Frage zu meiner Buchung ${ref}.`, `Hello ParkHandling, I have a question about my booking ${ref}.`);
+    const href = 'https://wa.me/4915119148389?text=' + encodeURIComponent(msg);
+    return `<div class="wa-done"><a class="wa-btn" href="${esc(href)}" target="_blank" rel="noopener">${WA_ICON}${T('Fragen per WhatsApp','Questions via WhatsApp')}</a>
+      <p class="note">${T('Täglich 05:00–22:00 Uhr · Ihre Buchungsnummer ist bereits eingetragen.','Daily 05:00–22:00 · Your booking number is already included.')}</p></div>`;
+  };
+  (function(){
+    const q = new URLSearchParams(location.search);
+    const lk = document.getElementById('lang');
+    if (EN) { q.delete('lang'); lk.innerHTML = '<span class="opt" aria-hidden="true">DE</span><span class="opt on" aria-hidden="true">EN</span>'; lk.hreflang='de'; lk.lang='de'; lk.title='Deutsche Version'; lk.setAttribute('aria-label','Zur deutschen Version wechseln'); }
+    else { q.set('lang','en'); }
+    const qs = q.toString(); lk.href = location.pathname + (qs ? '?' + qs : '');
+    if (!EN) return;
+    document.documentElement.lang = 'en';
+    document.title = 'Price calculator | ParkHandling – Park & Fly Munich';
+    document.querySelector('meta[name=description]').content = 'Calculate your parking price at Munich Airport: choose a rate, enter arrival and departure, see the total price instantly.';
+    const set = (sel, html) => { const e = document.querySelector(sel); if (e) e.innerHTML = html; };
+    const nav = [['https://www.parkhandling.de/english/','ParkHandling'],['https://www.parkhandling.de/english/about-us/','About us'],['https://www.parkhandling.de/english/contact/','Contact'],['https://www.parkhandling.de/english/gallery/','Gallery'],['https://www.parkhandling.de/english/book-now/','Book now']];
+    document.querySelectorAll('#menu a').forEach((a,i) => { a.href = nav[i][0]; a.textContent = nav[i][1]; });
+    document.querySelector('.logo').href = 'https://www.parkhandling.de/english/';
+    document.querySelector('.logo').setAttribute('aria-label','ParkHandling home page');
+    document.querySelector('.nav').setAttribute('aria-label','Main navigation');
+    burger.setAttribute('aria-label','Open menu');
+    set('.hero h1','Your parking price at Munich Airport');
+    set('.hero p:not(.over):not(.trust)','Choose a rate, enter arrival and departure: the total price is calculated instantly. The arrival and departure days each count as a full day.');
+    set('#tr-1','102 customer reviews on Parkos'); set('#tr-2','Climate-controlled hall at car park prices'); set('#tr-3','Shuttle to the terminal in 15–18 min');
+    set('#q-h','What our customers say');
+    set('#h-auswahl','Rate and period');
+    set('#l-tarif','Rate');
+    set('label[for=von]','Arrival');
+    set('label[for=bis]','Departure');
+    set('.rules p','<strong>How it is calculated:</strong> The base price covers up to 5 days. From day 6 to day 14, each additional day is charged at the daily rate of the selected tariff, and from day 15 at a lower daily rate. The minimum duration is 5 days.');
+    set('#h-preis','Your price');
+    set('#book','Continue to booking');
+    set('.cta p','Rate, period and price are carried over to the booking. Secure online payment follows directly.');
+    set('#h-buchung','Your booking');
+    set('.book-card .intro','Rate, period and price from the calculator above are carried over automatically. After submitting, you will be redirected directly to the payment page.');
+    const lg = document.querySelectorAll('.fs legend'); ['Times','Vehicle','Transfer','Contact','Consents'].forEach((t,i) => lg[i] && (lg[i].textContent = t));
+    set('label[for=f-zeit-an]','Arrival time <span class="opt">(05:00–23:00)</span>');
+    set('label[for=f-zeit-ab]','Return time <span class="opt">(05:00–23:00)</span>');
+    ['f-zeit-an','f-zeit-ab'].forEach(id => { document.querySelector('#'+id+' option').textContent = 'Please choose'; });
+    set('label[for=f-kz]','Licence plate');
+    document.getElementById('f-kz').placeholder = 'e.g. M-AB 1234';
+    set('label[for=f-modell]','Vehicle model <span class="opt">(optional)</span>');
+    set('label[for=f-antrieb]','Drive type <span class="opt">(optional)</span>');
+    const op = document.querySelectorAll('#f-antrieb option'); ['Please choose','Petrol','Diesel','Electric','Hybrid'].forEach((t,i) => { if (op[i]) { if (i) op[i].value = op[i].textContent; op[i].textContent = t; } });
+    set('#ev-txt','<strong>EV charging</strong> during your trip: €10.00 session fee (added to the price right away) + €0.69 per kWh, consumption billed on return.');
+    set('label[for=f-ladeziel]','Desired charge level');
+    const zo = document.querySelectorAll('#f-ladeziel option'); ['80 % (recommended)','100 %'].forEach((t,i) => zo[i] && (zo[i].textContent = t));
+    set('#ev-hint','Please leave your charging cable in the vehicle if your car needs its own. We charge via AC wallbox or DC fast charger.');
+    set('#l-rueck','Vehicle return');
+    const rr = document.querySelectorAll('.radios label'); ['Shuttle to/from the terminal','Self drop-off/pick-up','Collection & return service'].forEach((t,i) => { if (rr[i]) rr[i].lastChild.textContent = ' ' + t; });
+    set('#shuttle-note','<strong>Shuttle:</strong> We take you directly to your departure terminal in one of our well-kept shuttle vehicles and pick you up there again.');
+    set('#valet-note','<strong>Collection & return service:</strong> We take over your car directly at the terminal and bring it back on time. No transfer time for you.');
+    set('#self-note','<strong>Self drop-off/pick-up:</strong> You come directly to us (<a href="https://www.google.com/maps/search/?api=1&amp;query=ParkHandling%2C%20M%C3%BCnchner%20Str.%2060%2C%2085467%20Neuching&amp;query_place_id=ChIJ1c7lW-MPnkcRkdHoN5bfD8A" target="_blank" rel="noopener">Google Maps</a>) and hand over your car to a ParkHandling team member. You organise your onward journey yourself.');
+    set('label[for=f-flug]','Flight numbers <span class="opt">(shuttle and collection & return service)</span>');
+    document.getElementById('f-flug').placeholder = 'e.g. LH 2020 / LH 2021';
+    set('label[for=f-pers]','Number of persons');
+    set('label[for=f-kinder]','Number of child seats (0–5)');
+    set('label[for=f-gep]','Number of pieces of luggage');
+    set('label[for=f-vn]','First name');
+    set('label[for=f-nn]','Last name');
+    set('label[for=f-mail]','Email');
+    set('label[for=f-tel]','Phone');
+    set('label[for=f-firma]','Company <span class="opt">(optional)</span>');
+    set('label[for=f-anm]','Comments <span class="opt">(optional)</span>');
+    const ck = document.querySelectorAll('.checks label span');
+    const ckT = ['I have read the <a href="https://www.parkhandling.de/datenschutz/" target="_blank" rel="noopener">privacy policy</a> and the <a href="./datenschutz-buchung.html?lang=en" target="_blank" rel="noopener">privacy notice for online booking</a>.','I accept the <a href="https://www.parkhandling.de/agb/" target="_blank" rel="noopener">terms and conditions</a> and have read the <a href="https://www.parkhandling.de/widerrufsrecht/" target="_blank" rel="noopener">cancellation policy</a>, the <a href="https://www.parkhandling.de/datenschutz/" target="_blank" rel="noopener">privacy policy</a> and the <a href="./datenschutz-buchung.html?lang=en" target="_blank" rel="noopener">privacy notice for online booking</a>.','I have read the <a href="https://www.parkhandling.de/widerrufsrecht/" target="_blank" rel="noopener">cancellation policy</a>.','I expressly request that the service begins before the end of the withdrawal period (arrival within 14 days).'];
+    ck.forEach((e,i) => { if (ckT[i]) e.innerHTML = ckT[i]; });
+    set('.pay-sum','To pay<strong id="pay-total">–</strong>');
+    set('#submit','Book with obligation to pay');
+    set('.note','After submitting, PayPal opens with the final amount. Please enter your booking number as the message there.');
+    set('footer .wid','Withdraw from contract');
+    const fl = document.querySelectorAll('footer .legal a'); [['https://www.parkhandling.de/english/book-now/','Back to the rates'],[null,'Legal notice'],[null,'Privacy policy'],['./datenschutz-buchung.html?lang=en','Privacy online booking'],[null,'Terms and conditions']].forEach(([h,t],i) => { if (fl[i]) { if (h) fl[i].href = h; fl[i].textContent = t; } });
+  })();
+  burger.addEventListener('click',()=>{const o=menu.classList.toggle('open');burger.setAttribute('aria-expanded',o);burger.setAttribute('aria-label',o?T('Menü schließen','Close menu'):T('Menü öffnen','Open menu'));});
+  const nm = n => n.replace(/\+/g,'<span class="plus">+</span>');
+  const TARIFE = [
+    { id:'economy',  name:'Economy',  typ:'Outdoor',            grund:49, tag:6,   tag15:4.5 },
+    { id:'carcover', name:'Economy +', typ:T('Outdoor mit Car-Cover','Outdoor with cover'),  grund:55, tag:6.5, tag15:5 },
+    { id:'business', name:'Business', typ:'Indoor',             grund:65, tag:7,   tag15:6 },
+    { id:'premium',  name:'Premium',  typ:'Indoor',             grund:89, tag:11,  tag15:10 }
+  ];
+  const INKL = 5;
+  // Preisstaffel (alle Tarife): Grundpreis bis 5 Tage, Tag 6–14 je Tagespreis, ab Tag 15 je reduzierter Tagespreis – identisch im Backend
+  const r2 = n => Math.round(n * 100) / 100;
+  function parkCalc(t, tage){
+    const mid = Math.max(0, Math.min(tage, 14) - INKL);
+    const late = Math.max(0, tage - 14);
+    const lines = [[T('Grundpreis bis '+INKL+' Tage','Base price up to '+INKL+' days'), t.grund]];
+    let txt = `Grundpreis ${eur(t.grund)}`;
+    if (mid) { lines.push([T('Tag 6–'+(INKL+mid)+': ','Day 6–'+(INKL+mid)+': ') + mid + ' × ' + eur(t.tag), r2(mid * t.tag)]); txt += ` + ${mid} × ${eur(t.tag)}`; }
+    if (late) { lines.push([T('Ab Tag 15: ','From day 15: ') + late + ' × ' + eur(t.tag15), r2(late * t.tag15)]); txt += ` + ${late} × ${eur(t.tag15)} (ab Tag 15)`; }
+    return { park: r2(t.grund + mid * t.tag + late * t.tag15), extra: mid + late, lines, txt };
+  }
+  const eur = n => n.toLocaleString(L,{style:'currency',currency:'EUR'});
+  const fmtD = d => d.toLocaleDateString(L,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+
+  const params = new URLSearchParams(location.search);
+  // Festpreis-Angebot per Link ?angebot=CODE (Betrag kommt ausschließlich aus dem Backend)
+  const OFFER_CODE = (params.get('angebot') || params.get('offer') || '').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  let OFFER = null;
+  const start = TARIFE.some(t=>t.id===params.get('tarif')) ? params.get('tarif') : 'economy';
+
+  const box = document.getElementById('tariffs');
+  box.innerHTML = TARIFE.map(t => `
+    <div class="tariff">
+      <input type="radio" name="tarif" id="t-${t.id}" value="${t.id}" ${t.id===start?'checked':''}>
+      <label for="t-${t.id}">
+        <span class="t-name">${nm(t.name)}</span>
+        <span class="t-type">${t.typ}</span>
+        <span class="t-price">${eur(t.grund) + ' · +' + eur(t.tag) + T('/Tag','/day')}</span>
+      </label>
+    </div>`).join('');
+
+  const von = document.getElementById('von'), bis = document.getElementById('bis');
+  const err = document.getElementById('error'), res = document.getElementById('result'), book = document.getElementById('book');
+
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+  const today = new Date(); today.setHours(0,0,0,0);
+  // ---------- Übernachtung am Campus (mit der Parkbuchung bezahlt, ParkHandling gibt sie an CarHandling Campus weiter) ----------
+  // Preise brutto pro Nacht; das Backend rechnet mit denselben Werten und ist allein maßgeblich
+  const CAMPUS_CATS = {
+    apt1: { de:'1-Zimmer-Apartment', en:'1-room apartment', dd:'für max. 2 Personen', de2:'for max. 2 guests', price:149, max:2 },
+    apt2: { de:'2-Zimmer-Apartment', en:'2-room apartment', dd:'für max. 3 Personen (oder 2 Erwachsene und 2 Kinder), 1 Schlafzimmer und getrenntes Wohnzimmer', de2:'for max. 3 guests (or 2 adults and 2 children), 1 bedroom and separate living room', price:179, max:4 },
+    apt3: { de:'3-Zimmer-Apartment', en:'3-room apartment', dd:'für max. 5 Personen, 2 Schlafzimmer und getrenntes Wohnzimmer', de2:'for max. 5 guests, 2 bedrooms and separate living room', price:209, max:5 }
+  };
+  const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const dShort = d => d.toLocaleDateString(EN ? 'en-GB' : 'de-DE', { weekday:'short', day:'2-digit', month:'2-digit' });
+  function campusRange(arr, dep, when, n){
+    // Nacht vor dem Abflug endet am Parkbeginn (z. B. Parkbeginn 17.12. → Nacht 16./17.12.)
+    return when === 'after' ? [dep, addD(dep, n)] : [addD(arr, -n), arr];
+  }
+  // Frühester Check-in: nicht am Buchungstag, mindestens 24 Stunden Vorlauf (= frühestens morgen, Europe/Berlin)
+  function campusMinCheckin(){ return addD(parse(new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Berlin' }).format(new Date())), 1); }
+  // Maximal mögliche Nächte vor dem Abflug (0 = nicht buchbar)
+  function campusMaxBefore(arr){ return Math.min(7, Math.round((arr - campusMinCheckin()) / 864e5)); }
+  function campusPersons(){ const v = Number(document.getElementById('f-pers')?.value); return Number.isInteger(v) && v > 0 ? v : 1; }
+  // Aktuelle Auswahl oder null
+  function campusSel(){
+    if ((OFFER_CODE && !OFFER) || !von.value || !bis.value || bis.value < von.value) return null;
+    const id = (document.querySelector('input[name=campus-cat]:checked') || {}).value || '';
+    const cat = CAMPUS_CATS[id]; if (!cat) return null;
+    const arr = parse(von.value), dep = parse(bis.value), min = campusMinCheckin(), stays = [];
+    [['before', 'campus-b', 'campus-nb'], ['after', 'campus-a', 'campus-na']].forEach(([when, cb, ns]) => {
+      const c = document.getElementById(cb); if (!c.checked || c.disabled) return;
+      const n = Number(document.getElementById(ns).value) || 1;
+      const [ci, co] = campusRange(arr, dep, when, n);
+      if (ci >= min) stays.push({ when, n, ci, co, amount: Math.round(cat.price * n * 100) / 100 });
+    });
+    if (!stays.length) return null;
+    const n = stays.reduce((x, y) => x + y.n, 0);
+    return { id, cat, stays, n, amount: Math.round(cat.price * n * 100) / 100, label: EN ? cat.en : cat.de,
+      before: (stays.find(x => x.when === 'before') || {}).n || 0, after: (stays.find(x => x.when === 'after') || {}).n || 0 };
+  }
+  // Preiszeilen je Übernachtung
+  function campRows(camp, prefix){
+    return camp.stays.map(st => `<div class="row"><span>${prefix}: ${camp.label}, ${st.when === 'before' ? T('vor dem Abflug','before departure') : T('nach der Rückkehr','after return')}, ${st.n} ${st.n===1?T('Nacht','night'):T('Nächte','nights')} × ${eur(camp.cat.price)}<br><small>${dShort(st.ci)} – ${dShort(st.co)}</small></span><span>${eur(st.amount)}</span></div>`).join('');
+  }
+  function updateCampus(){ try { updateCampusInner(); updateTravelFields(); } catch (err) { const b = document.getElementById('campus'); if (b) b.hidden = false; console.error('campus', err); } }
+  function updateCampusInner(){
+    const box = document.getElementById('campus');
+    if (!box) return;
+    box.hidden = false; box.removeAttribute('hidden');
+    const radios = document.querySelectorAll('input[name=campus-cat]');
+    const noDates = !von.value || !bis.value || bis.value < von.value;
+    if ((OFFER_CODE && !OFFER) || noDates) {
+      radios.forEach(r => { if (r.value) r.disabled = true; });
+      document.getElementById('campus-cfg').hidden = true;
+      document.getElementById('campus-warn').hidden = true;
+      document.getElementById('campus-note').textContent = (OFFER_CODE && !OFFER)
+        ? T('Die Apartments werden nach dem Laden des Angebots angezeigt.', 'Apartments are shown once the offer has loaded.')
+        : T('Bitte zuerst Anreise- und Abholdatum wählen, dann können Sie ein Apartment dazubuchen.', 'Please choose your arrival and pickup dates first, then you can add an apartment.');
+      return;
+    }
+    // Hol-/Bring-Service am Terminal: keine Apartment-Buchung möglich
+    if (returnMode() === 'valet') {
+      radios.forEach(r => { if (r.value) { r.disabled = true; if (r.checked) radios[0].checked = true; } });
+      document.getElementById('campus-cfg').hidden = true; document.getElementById('campus-warn').hidden = true;
+      document.getElementById('campus-note').textContent = T('Mit Hol-/Bring-Service am Terminal ist keine Apartment-Buchung möglich. Wählen Sie Shuttle oder Selbst bringen/abholen, um ein Apartment dazuzubuchen.', 'Apartments cannot be booked together with the collection & return service at the terminal. Choose shuttle or self drop-off/pick-up to add an apartment.');
+      return;
+    }
+    radios.forEach(r => { r.disabled = false; });
+    const arr = parse(von.value), dep = parse(bis.value);
+    // Vorlauf prüfen: Nacht vor dem Abflug nur, wenn der Check-in frühestens morgen liegt
+    const maxB = campusMaxBefore(arr), afterOk = dep >= campusMinCheckin();
+    const wB = document.getElementById('campus-b'), wA = document.getElementById('campus-a');
+    const nB = document.getElementById('campus-nb'), nA = document.getElementById('campus-na');
+    wB.disabled = maxB < 1; wA.disabled = !afterOk;
+    if (wB.disabled && wB.checked && afterOk && !wA.checked) wA.checked = true;
+    if (!afterOk && maxB < 1) {
+      radios.forEach(r => { if (r.value) { r.disabled = true; if (r.checked) radios[0].checked = true; } });
+      document.getElementById('campus-cfg').hidden = true; document.getElementById('campus-warn').hidden = true;
+      document.getElementById('campus-note').textContent = T('Apartments sind mit mindestens 24 Stunden Vorlauf buchbar, die Anreise ist frühestens am Tag nach der Buchung möglich.', 'Apartments can be booked at least 24 hours in advance; check-in is possible from the day after booking at the earliest.');
+      return;
+    }
+    [...nB.options].forEach(o => { o.disabled = Number(o.value) > maxB; });
+    if (maxB >= 1 && Number(nB.value) > maxB) nB.value = String(maxB);
+    nB.disabled = !wB.checked || wB.disabled; nA.disabled = !wA.checked || wA.disabled;
+    const fmt = r => `${dShort(r[0])} – ${dShort(r[1])}`;
+    const early = T('frühestens ab morgen buchbar', 'bookable from tomorrow at the earliest');
+    document.getElementById('campus-d1').textContent = maxB < 1 ? early : fmt(campusRange(arr, dep, 'before', Math.min(Number(nB.value) || 1, maxB)));
+    document.getElementById('campus-d2').textContent = afterOk ? fmt(campusRange(arr, dep, 'after', Number(nA.value) || 1)) : early;
+    const sel = campusSel(), pers = campusPersons();
+    const catId = (document.querySelector('input[name=campus-cat]:checked') || {}).value || '';
+    document.getElementById('campus-cfg').hidden = !catId;
+    const warn = document.getElementById('campus-warn');
+    // Belegung: 1-Zimmer max. 2, 2-Zimmer max. 3 (oder 2 Erwachsene + 2 Kinder = 4), 3-Zimmer max. 5
+    document.querySelectorAll('input[name=campus-cat]').forEach(r => { const c = CAMPUS_CATS[r.value]; if (c) r.disabled = pers > c.max && catId !== r.value; });
+    let wt = catId && !sel ? T('Bitte mindestens eine Nacht auswählen.', 'Please select at least one night.') : '';
+    if (wt) {}
+    else if (pers > 5) wt = T(`Unsere Apartments sind für max. 5 Personen. Für ${pers} Personen schreiben Sie uns bitte an fly@parkhandling.com.`, `Our apartments sleep max. 5 guests. For ${pers} guests please write to fly@parkhandling.com.`);
+    else if (sel && pers > sel.cat.max) wt = sel.id === 'apt1'
+      ? T(`Für ${pers} Personen bitte das ${pers > 4 ? '3' : '2- oder 3'}-Zimmer-Apartment wählen.`, `For ${pers} guests please choose the ${pers > 4 ? '3' : '2- or 3'}-room apartment.`)
+      : T(`Für ${pers} Personen bitte das 3-Zimmer-Apartment wählen.`, `For ${pers} guests please choose the 3-room apartment.`);
+    else if (sel && sel.id === 'apt2' && pers === 4) wt = T('Bei 4 Personen ist das 2-Zimmer-Apartment nur für 2 Erwachsene und 2 Kinder geeignet.', 'For 4 guests the 2-room apartment is only suitable for 2 adults and 2 children.');
+    warn.hidden = !wt; warn.textContent = wt;
+    const CAMPUS_LINK = '<a href="https://carhandling-campus.com/living/#:~:text=Unsere%20Apartments" target="_blank" rel="noopener">CarHandling Campus</a>';
+    if (sel) { document.getElementById('campus-note').innerHTML = T(`Die Übernachtung wird zusammen mit Ihrem Parkplatz bezahlt. Wir reservieren das Apartment für Sie bei unserem Partnerunternehmen ${CAMPUS_LINK} und senden Ihnen die Check-in-Details separat per E-Mail.`, `The stay is paid together with your parking. We reserve the apartment for you with our partner company ${CAMPUS_LINK} and send you the check-in details by separate email.`); return; }
+    document.getElementById('campus-note').textContent = sel ? ''
+      : T('Apartments mit Küche, Bad und WLAN, direkt neben dem Parkplatz. Wählen Sie eine Kategorie, der Preis wird oben hinzugerechnet.', 'Apartments with kitchen, bathroom and Wi-Fi right next to the car park. Choose a category and the price is added above.');
+  }
+  (function initCampus(){
+    if (EN) {
+      const s = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      s('campus-h', 'Stay at the Campus'); s('campus-t', 'Our apartments are right next to the car park. Ideal for early departures or late arrivals.');
+      s('campus-l1', 'Night before departure'); s('campus-l2', 'Night after your return'); s('campus-nl', 'Nights'); s('campus-none', 'No overnight stay');
+      document.querySelectorAll('.campus-seg select option').forEach(o => o.textContent = o.value + (o.value === '1' ? ' night' : ' nights'));
+      document.getElementById('campus-nb').setAttribute('aria-label', 'Nights before departure'); document.getElementById('campus-na').setAttribute('aria-label', 'Nights after return');
+      document.querySelectorAll('.campus-cat input[value^=apt]').forEach(i => { const c = CAMPUS_CATS[i.value], l = i.closest('label');
+        l.querySelector('.cc-t').textContent = c.en; l.querySelector('.cc-d').textContent = c.de2; l.querySelector('.cc-p small').textContent = ' per night';
+        l.querySelector('.cc-p').firstChild.textContent = '€' + c.price.toFixed(2); });
+      document.getElementById('campus-when-g').setAttribute('aria-label', 'When to stay');
+      const img = document.querySelector('.campus-img'); if (img) img.alt = 'Living and dining area in the Daimler apartment at CarHandling Campus';
+    }
+  })();
+  // ---------- Vorlauf und Servicezeiten (Zeitzone Europe/Berlin) ----------
+  const HOURS_FROM = '05:00', HOURS_TO = '23:00', LEAD_MS = 24*3600*1000;
+  const bParts = ms => { const o = {}; new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).forEach(p => o[p.type] = p.value); return { date:`${o.year}-${o.month}-${o.day}`, time:`${o.hour}:${o.minute}` }; };
+  function berlinToUtc(date, time){
+    const [y,m,d] = date.split('-').map(Number), [h,mi] = time.split(':').map(Number);
+    const guess = Date.UTC(y,m-1,d,h,mi), p = bParts(guess);
+    const [py,pm,pd] = p.date.split('-').map(Number), [ph,pmi] = p.time.split(':').map(Number);
+    return guess - (Date.UTC(py,pm-1,pd,ph,pmi) - guess);
+  }
+  const returnMode = () => { const r = document.querySelector('input[name="Rückgabe"]:checked'); return !r ? 'shuttle' : r.value === 'Selbst bringen/abholen' ? 'self' : r.value === 'Hol-/Bring-Service am Terminal' ? 'valet' : 'shuttle'; };
+  // 24 Stunden Vorlauf bei Shuttle und Valet, nicht bei Selbstabholung
+  const isShuttle = () => returnMode() !== 'self';
+  function earliestArrival(shuttle){
+    const base = Math.ceil((Date.now() + (shuttle ? LEAD_MS : 0)) / 300000) * 300000;
+    let e = bParts(base);
+    if (e.time < HOURS_FROM) e.time = HOURS_FROM;
+    else if (e.time > HOURS_TO) e = { date: bParts(berlinToUtc(e.date,'12:00') + 86400000).date, time: HOURS_FROM };
+    return e;
+  }
+  const leadHint = document.getElementById('lead-hint');
+  function updateLead(){
+    const sh = isShuttle(), e = earliestArrival(sh);
+    // Hinweis passend zur gewählten Transferoption (bei „Selbst bringen/abholen“ keiner)
+    const rmode = returnMode();
+    const sn = document.getElementById('shuttle-note'); if (sn) sn.hidden = rmode !== 'shuttle';
+    const vn = document.getElementById('valet-note'); if (vn) vn.hidden = rmode !== 'valet';
+    const sfn = document.getElementById('self-note'); if (sfn) sfn.hidden = rmode !== 'self';
+    von.min = e.date;
+    const sel = document.getElementById('f-zeit-an');
+    let cleared = false;
+    [...sel.options].forEach(o => {
+      if (!o.value) return;
+      const dis = !!von.value && (von.value < e.date || (von.value === e.date && o.value < e.time));
+      o.disabled = dis;
+      if (dis && o.selected) cleared = true;
+    });
+    if (cleared){
+      sel.value = '';
+      const host = sel.closest('.field');
+      if (host && !host.querySelector('.lead-err')){ const sp = document.createElement('span'); sp.className = 'field-err lead-err'; sp.textContent = T('Diese Uhrzeit ist nicht mehr buchbar. Bitte eine spätere Uhrzeit wählen.','This time is no longer available. Please choose a later time.'); host.appendChild(sp); }
+    }
+    const when = fmtD(parse(e.date)) + ', ' + e.time + T(' Uhr','');
+    leadHint.textContent = sh
+      ? T('Mit Shuttle oder Hol-/Bring-Service buchen Sie mindestens 24 Stunden im Voraus. Früheste Anreise: ','Shuttle and collection & return bookings require at least 24 hours\' notice. Earliest arrival: ') + when + '.'
+      : T('Wenn Sie selbst bringen und abholen, ist auch eine kurzfristige Anreise möglich, frühestens ','With self drop-off/pick-up, short-notice arrival is possible, at the earliest ') + when + '.';
+    return { sh, mode: returnMode(), e, tooEarly: !!von.value && von.value < e.date };
+  }
+  if (params.get('von')) von.value = params.get('von');
+  if (params.get('bis')) bis.value = params.get('bis');
+
+  let current = null;
+  const payTotal = document.getElementById('pay-total');
+  function calc(){
+    const t = TARIFE.find(x => x.id === document.querySelector('input[name=tarif]:checked').value);
+    err.textContent = '';
+    const lead = updateLead();
+    if (von.value) bis.min = von.value;
+    if (!von.value || !bis.value){
+      const ex = parkCalc(t, 8).park; res.innerHTML = '<div class="example"><p class="ex-n">'+T('Beispiel: 8 Tage '+t.name,'Example: 8 days '+t.name)+'</p><p class="ex-p">'+eur(ex)+'</p><p class="ex-n">'+T('inkl. Shuttle zum Terminal und zurück. Wählen Sie Anreise und Abreise für Ihren genauen Preis.','incl. shuttle to the terminal and back. Choose arrival and departure for your exact price.')+'</p></div>';
+      book.setAttribute('aria-disabled','true'); current = null; payTotal.textContent = '–'; window.__fpLast = null; if (window.__fpUpdate) window.__fpUpdate(null); return;
+    }
+    if (lead.tooEarly){
+      err.textContent = lead.sh
+        ? T('Mit Shuttle oder Hol-/Bring-Service ist die früheste Anreise am ' + fmtD(parse(lead.e.date)) + '. Bitte ein späteres Datum wählen.','With shuttle or collection & return service the earliest arrival is ' + fmtD(parse(lead.e.date)) + '. Please choose a later date.')
+        : T('Die Anreise darf nicht in der Vergangenheit liegen.','Arrival cannot be in the past.');
+      res.innerHTML = '<p class="empty">'+T('Bitte Zeitraum prüfen.','Please check the period.')+'</p>';
+      book.setAttribute('aria-disabled','true'); current = null; payTotal.textContent = '–'; window.__fpLast = null; if (window.__fpUpdate) window.__fpUpdate(null); return;
+    }
+    const a = parse(von.value), b = parse(bis.value);
+    if (b < a){
+      err.textContent = T('Die Abreise muss am oder nach dem Anreisetag liegen.','Departure must be on or after the arrival day.');
+      res.innerHTML = '<p class="empty">'+T('Bitte Zeitraum prüfen.','Please check the period.')+'</p>';
+      book.setAttribute('aria-disabled','true'); current = null; payTotal.textContent = '–'; window.__fpLast = null; if (window.__fpUpdate) window.__fpUpdate(null); return;
+    }
+    const tage = Math.round((b - a) / 86400000) + 1;
+    const pc = parkCalc(t, tage);
+    const extra = pc.extra;
+    const park = pc.park;
+    // Hol-/Bring-Service: Pauschale 24,50 € in jedem Tarif (wie im Backend)
+    const valet = lead.mode === 'valet' ? 24.5 : 0;
+    // Selbst bringen/abholen: 10 % Nachlass auf den Parkpreis (gleiche Rundung wie im Backend)
+    const rabatt = lead.mode === 'self' ? Math.round(park * 10) / 100 : 0;
+    // E-Auto laden: 10,00 € Ladepauschale sofort im Preis, kWh-Verbrauch wird bei Rückgabe abgerechnet
+    const lade = document.getElementById('f-laden')?.checked ? 10 : 0;
+    const camp = campusSel();
+    const summe = Math.round((park + valet - rabatt + lade + (camp ? camp.amount : 0)) * 100) / 100;
+    current = { t, a, b, tage, extra, park, pc, valet, rabatt, lade, camp, summe };
+    payTotal.textContent = eur(summe);
+    window.__fpLast = [eur(summe), nm(t.name) + ' · ' + tage + ' ' + (tage===1?T('Tag','day'):T('Tage','days')) + (valet ? ' · ' + T('Hol-/Bring-Service','Collection & return') : '') + (lade ? ' · ' + T('E-Auto laden','EV charging') : '') + (camp ? ' · ' + T('Übernachtung','Stay') : '')]; if (window.__fpUpdate) window.__fpUpdate.apply(null, window.__fpLast);
+    res.innerHTML = `
+      <div class="rows">
+        <div class="row"><span>${T('Tarif','Rate')}</span><span>${nm(t.name)} (${t.typ})</span></div>
+        <div class="row"><span>${T('Zeitraum','Period')}</span><span>${fmtD(a)} – ${fmtD(b)}</span></div>
+        <div class="row"><span>${T('Dauer','Duration')}</span><span>${tage} ${tage===1?T('Tag','day'):T('Tage','days')}</span></div>
+        ${pc.lines.map(([l, v]) => `<div class="row"><span>${l}</span><span>${eur(v)}</span></div>`).join('')}
+        ${valet ? `<div class="row"><span>${T('Hol-/Bring-Service','Collection & return service')}</span><span>${eur(valet)}</span></div>` : ''}
+        ${rabatt ? `<div class="row"><span>${T('Nachlass Selbst bringen/abholen','Self drop-off/pick-up discount')}</span><span>−${eur(rabatt)}</span></div>` : ''}
+        ${lade ? `<div class="row"><span>${T('E-Auto laden (Ladepauschale)','EV charging (session fee)')}</span><span>${eur(lade)}</span></div>` : ''}
+        ${camp ? campRows(camp, T('Übernachtung Campus','Campus stay')) : ''}
+      </div>
+      <div class="total"><span class="t">${T('Gesamt','Total')}</span><span class="v">${eur(summe)}</span></div>
+      ${lead.mode === 'self' ? '' : `<p class="vat">${valet ? T('inklusive Hol-/Bring-Service direkt am Terminal MUC','including collection & return service directly at MUC terminal') : T('inklusive Shuttle/Transfer zum/vom Terminal MUC','including shuttle/transfer to/from MUC terminal')}</p>`}
+      ${lade ? '<p class="vat">'+T('zzgl. Ladestrom 0,69 € pro kWh, Abrechnung bei Rückgabe','plus electricity at €0.69 per kWh, billed on return')+'</p>' : ''}
+      ${tage < INKL ? '<p class="vat">'+T('Mindestdauer 5 Tage: Es gilt der Grundpreis.','Minimum duration 5 days: the base price applies.')+'</p>' : ''}`;
+    book.setAttribute('aria-disabled','false');
+    if (OFFER) {
+      const ctot = Math.round((Number(OFFER.amount) + (camp ? camp.amount : 0)) * 100) / 100;
+      current.summe = ctot; current.offer = OFFER;
+      payTotal.textContent = eur(ctot);
+      window.__fpLast = [eur(ctot), T('Festpreis laut Angebot','Fixed price as offered') + (OFFER.offer_no ? ' ' + OFFER.offer_no : '') + (camp ? ' · ' + T('Übernachtung','Stay') : '')]; if (window.__fpUpdate) window.__fpUpdate.apply(null, window.__fpLast);
+      res.innerHTML = `
+      <div class="rows">
+        ${OFFER.offer_no ? `<div class="row"><span>${T('Angebot','Offer')}</span><span>${OFFER.offer_no.replace(/[&<>"']/g,'')}</span></div>` : ''}
+        <div class="row"><span>${T('Tarif','Rate')}</span><span>${nm(t.name)} (${t.typ})</span></div>
+        <div class="row"><span>${T('Zeitraum','Period')}</span><span>${fmtD(a)} – ${fmtD(b)}</span></div>
+        <div class="row"><span>${T('Dauer','Duration')}</span><span>${tage} ${tage===1?T('Tag','day'):T('Tage','days')}</span></div>
+        <div class="row"><span>${T('Leistungen','Services')}</span><span>${T('laut Angebot','as offered')}</span></div>
+        ${camp ? `<div class="row"><span>${T('Festpreis laut Angebot','Fixed price as offered')}</span><span>${eur(OFFER.amount)}</span></div>
+        ${campRows(camp, T('Zusätzlich: Übernachtung Campus','Additional: Campus stay'))}` : ''}
+      </div>
+      <div class="total"><span class="t">${camp ? T('Gesamt','Total') : T('Festpreis','Fixed price')}</span><span class="v">${eur(ctot)}</span></div>
+      <p class="vat">${camp ? T('Festpreis laut Ihrem persönlichen Angebot zzgl. Übernachtung, inkl. MwSt.','Fixed price according to your personal offer plus stay, incl. VAT') : T('Gesamtpreis inkl. MwSt. laut Ihrem persönlichen Angebot','Total price incl. VAT according to your personal offer')}</p>`;
+    }
+  }
+  function syncLang(){
+    const q = new URLSearchParams();
+    const tc = document.querySelector('input[name=tarif]:checked'); if (tc) q.set('tarif', tc.value);
+    if (von.value) q.set('von', von.value); if (bis.value) q.set('bis', bis.value);
+    if (!EN) q.set('lang','en');
+    if (params.get('env')) q.set('env', params.get('env'));
+    if (['stripe','paypal'].includes(params.get('pay'))) q.set('pay', params.get('pay'));
+    if (OFFER_CODE) q.set('angebot', OFFER_CODE);
+    document.getElementById('lang').href = location.pathname + '?' + q.toString();
+  }
+  document.addEventListener('change', syncLang); syncLang();
+  // Selbst bringen/abholen: Flug-, Kindersitz- und Gepäckangaben entfallen; Personen nur bei Apartment-Buchung
+  function updateTravelFields(){
+    const self = returnMode() === 'self';
+    const apt = !!((document.querySelector('input[name=campus-cat]:checked') || {}).value);
+    const show = (id, on) => { const el = document.getElementById(id); el.disabled = !on; el.closest('.field').hidden = !on; };
+    show('f-flug', !self); show('f-kinder', !self); show('f-gep', !self); show('f-pers', !self || apt);
+    const pl = document.querySelector('label[for=f-pers]');
+    if (pl) pl.textContent = self && apt ? T('Anzahl Personen im Apartment', 'Number of guests in the apartment') : T('Anzahl Personen', 'Number of persons');
+    document.getElementById('travel-g').hidden = self && !apt;
+  }
+  document.addEventListener('change', calc);
+  document.addEventListener('input', calc);
+  document.addEventListener('change', updateCampus);
+  document.addEventListener('input', e => { if (e.target.id === 'f-pers') e.target.dataset.touched = '1'; if (e.target === von || e.target === bis || e.target.id === 'f-pers') updateCampus(); });
+  ['input','change','blur','keyup'].forEach(ev => { von.addEventListener(ev, updateCampus); bis.addEventListener(ev, updateCampus); });
+  window.addEventListener('pageshow', () => { updateCampus(); calc(); });
+  updateCampus();
+  calc();
+
+  // ---------- Buchung + PayPal ----------
+  const MAIL_ENDPOINT = 'https://form.taxi/s/2btl7asp';
+  // Backend: Standard = Live; Test mit ?env=staging
+  const BACKENDS = {
+    live:    { url:'https://jckewvwnnfwasnxghxsy.supabase.co', key:'sb_publishable_8ypx-BwT4WGrzPEFzBSU_g_rzfSLcgu' },
+    staging: { url:'https://dfukunnkwnckiisdgwnf.supabase.co', key:'sb_publishable_qTC94SRmn0UEzKnv0lTE1w_0DMM6LEJ' }
+  };
+  // Neues Buchungsbackend (Organisation CarHandling, Frankfurt) mit Stripe – aktiv bei ?pay=stripe
+  BACKENDS.carhandling = { url:'https://orqkeiveksshijktxepv.supabase.co', key:'sb_publishable_rgbppyLVrYvHbIOn2YR8CA_M1pD__6b' };
+  let BACKEND = new URLSearchParams(location.search).get('pay') === 'stripe' ? BACKENDS.carhandling
+    : BACKENDS[new URLSearchParams(location.search).get('env') === 'staging' ? 'staging' : 'live'];
+  let CHECKOUT_URL = BACKEND.url + '/functions/v1/booking-checkout';
+  const PAYPAL = 'https://paypal.me/CarHandling/';
+  // Zahlungsart: Stripe Checkout, sobald das Backend Stripe live als Standard meldet; sonst PayPal.me.
+  // ?pay=stripe erzwingt Stripe (Test), ?pay=paypal erzwingt PayPal.
+  const QS = new URLSearchParams(location.search);
+  let PAY_MODE = QS.get('pay') === 'stripe' ? 'stripe' : 'paypal';
+  // Angebote liegen im CarHandling-Backend; Zahlungsart wählt der Kunde selbst (Stripe oder PayPal)
+  if (OFFER_CODE) { BACKEND = BACKENDS.carhandling; CHECKOUT_URL = BACKEND.url + '/functions/v1/booking-checkout'; PAY_MODE = 'stripe'; }
+  const PAY_READY = (QS.get('pay') || QS.get('env') === 'staging' || OFFER_CODE) ? Promise.resolve() : (async () => {
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 3000);
+      const k = BACKENDS.carhandling.key;
+      const r = await fetch(BACKENDS.carhandling.url + '/functions/v1/booking-checkout', { method:'POST', signal: ctl.signal,
+        headers:{ 'Content-Type':'application/json', 'apikey':k, 'Authorization':'Bearer '+k }, body: JSON.stringify({ action:'config' }) });
+      clearTimeout(tm);
+      const j = await r.json();
+      if (r.ok && j && j.stripe_default === true) {
+        PAY_MODE = 'stripe'; BACKEND = BACKENDS.carhandling; CHECKOUT_URL = BACKEND.url + '/functions/v1/booking-checkout';
+        applyStripeUI();
+      }
+    } catch(_) { /* Backend nicht erreichbar: PayPal bleibt */ }
+  })();
+  const form = document.getElementById('bform'), msg = document.getElementById('form-msg');
+  const submitBtn = document.getElementById('submit'), done = document.getElementById('done');
+  const lbWrap = document.getElementById('c-lb-wrap'), lb = document.getElementById('c-lb');
+  const fmtShort = d => d.toLocaleDateString(L,{day:'2-digit',month:'2-digit',year:'numeric'});
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function updateLb(){
+    if (!von.value){ lbWrap.hidden = true; lb.required = false; return; }
+    const diff = (parse(von.value) - today) / 86400000;
+    const need = diff <= 14;
+    lbWrap.hidden = !need; lb.required = need;
+  }
+  document.addEventListener('change', updateLb); updateLb();
+
+
+  book.addEventListener('click', e => {
+    if (book.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+  });
+
+  const fLaden = document.getElementById('f-laden'), evZiel = document.getElementById('ev-ziel'), fAntrieb = document.getElementById('f-antrieb');
+  fLaden.addEventListener('change', () => { calc(); evZiel.hidden = !fLaden.checked; if (fLaden.checked && !fAntrieb.value) fAntrieb.selectedIndex = 3; });
+  if (new URLSearchParams(location.search).get('laden') === '1') { fLaden.checked = true; evZiel.hidden = false; fAntrieb.selectedIndex = 3; calc(); }
+  // ---------- Feldfehler aus dem Backend ----------
+  let registered = null;
+  const FIELD_EL = {
+    campus:'campus-cats',
+    tariff_code:'tariffs', arrival_date:'von', pickup_date:'bis', arrival_time:'f-zeit-an', pickup_time:'f-zeit-ab',
+    plate:'f-kz', vehicle_model:'f-modell', fuel_type:'f-antrieb', charging:'f-laden', return_mode:'l-rueck',
+    flights:'f-flug', persons:'f-pers', child_seats:'f-kinder', luggage:'f-gep', first_name:'f-vn', last_name:'f-nn',
+    email:'f-mail', phone:'f-tel', company:'f-firma', notes:'f-anm', consent_privacy:'c-agb', consent_agb:'c-agb', consent_withdrawal:'c-agb'
+  };
+  function clearFieldErrors(){
+    document.querySelectorAll('.field-err').forEach(e => e.remove());
+    document.querySelectorAll('[aria-invalid=true]').forEach(e => { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-describedby'); });
+  }
+  function showFieldErrors(fields){
+    clearFieldErrors();
+    let first = null;
+    Object.entries(fields).forEach(([name, text]) => {
+      const el = document.getElementById(FIELD_EL[name] || '');
+      if (!el) { msg.textContent += ' ' + text; return; }
+      const p = document.createElement('span');
+      p.className = 'field-err'; p.id = 'err-' + name; p.textContent = String(text);
+      const host = el.closest('.checks label') || el.closest('.ev-opt') || el.closest('.field') || el;
+      if (host === el && el.id === 'tariffs') el.after(p); else host.appendChild(p);
+      if (el.matches('input,select,textarea')) { el.setAttribute('aria-invalid','true'); el.setAttribute('aria-describedby', p.id); }
+      const focusEl = el.matches('input,select,textarea') ? el : (el.querySelector('input') || host.querySelector('input'));
+      if (!first && focusEl) first = focusEl;
+    });
+    return first;
+  }
+  document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('.field,.checks label,.ev-opt'); if (f) f.querySelectorAll('.field-err').forEach(x => x.remove()); if (e.target.removeAttribute) e.target.removeAttribute('aria-invalid'); });
+  document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('.field,.checks label,.ev-opt'); if (f) f.querySelectorAll('.field-err').forEach(x => x.remove()); if (e.target.removeAttribute) e.target.removeAttribute('aria-invalid'); });
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    await PAY_READY;
+    if (OFFER) { const z = document.querySelector('input[name=zahlart]:checked'); PAY_MODE = z && z.value === 'paypal' ? 'paypal' : 'stripe'; }
+    msg.textContent = '';
+    clearFieldErrors();
+    if (!current){ msg.textContent = T('Bitte oben Tarif, Anreise und Abreise wählen.','Please choose rate, arrival and departure above.'); document.getElementById('von').focus(); return; }
+    const zan = document.getElementById('f-zeit-an').value;
+    if (zan){
+      const start = berlinToUtc(von.value, zan);
+      if (isShuttle() && start - Date.now() < LEAD_MS){ msg.textContent = T('Mit Shuttle oder Hol-/Bring-Service muss die Anreise mindestens 24 Stunden in der Zukunft liegen.','With shuttle or collection & return service, arrival must be at least 24 hours in the future.'); document.getElementById('f-zeit-an').focus(); return; }
+      if (start < Date.now()){ msg.textContent = T('Die Anreise darf nicht in der Vergangenheit liegen.','Arrival cannot be in the past.'); document.getElementById('f-zeit-an').focus(); return; }
+    }
+    if (!form.checkValidity()){
+      document.body.classList.add('tried');
+      const bad = form.querySelector('input:invalid,select:invalid,textarea:invalid');
+      msg.textContent = bad && bad.type === 'checkbox' ? T('Bitte bestätigen Sie die erforderlichen Zustimmungen.','Please confirm the required consents.') : T('Bitte füllen Sie alle Pflichtfelder korrekt aus.','Please fill in all required fields correctly.');
+      if (bad) bad.focus(); return;
+    }
+    const c = current;
+    const fd = new FormData(form);
+    const val = id => document.getElementById(id).value.trim();
+    const FUEL = ['', 'combustion', 'combustion', 'electric', 'hybrid'];
+    const payload = {
+      tariff_code: c.t.id,
+      arrival_date: von.value,
+      pickup_date: bis.value,
+      arrival_time: val('f-zeit-an'),
+      pickup_time: val('f-zeit-ab'),
+      plate: val('f-kz'),
+      vehicle_model: val('f-modell'),
+      fuel_type: FUEL[fAntrieb.selectedIndex] || '',
+      charging: fLaden.checked,
+      return_mode: returnMode(),
+      flights: returnMode() === 'self' ? '' : val('f-flug'),
+      persons: Number(val('f-pers')),
+      child_seats: returnMode() === 'self' ? 0 : Number(val('f-kinder')),
+      luggage: returnMode() === 'self' ? 0 : Number(val('f-gep')),
+      first_name: val('f-vn'),
+      last_name: val('f-nn'),
+      email: val('f-mail'),
+      phone: val('f-tel'),
+      company: val('f-firma'),
+      notes: val('f-anm'),
+      consent_privacy: document.getElementById('c-agb').checked,
+      consent_agb: document.getElementById('c-agb').checked,
+      consent_withdrawal: document.getElementById('c-agb').checked,
+      language: LANG,
+      offer_code: OFFER ? OFFER.code : undefined,
+      campus: c.camp ? { category: c.camp.id, before: c.camp.before, after: c.camp.after } : undefined,
+      website: ''
+    };
+    const resetBtn = () => { submitBtn.disabled = false; submitBtn.textContent = T('Zahlungspflichtig buchen','Book with obligation to pay'); };
+    submitBtn.disabled = true; submitBtn.textContent = T('Wird gesendet …','Sending …');
+
+    // 1) Buchung im Backend registrieren (bei erneutem Versuch nach Form.taxi-Fehler wiederverwenden)
+    const sig = JSON.stringify(payload);
+    let reg = registered && registered.sig === sig ? registered : null;
+    if (!reg) {
+      let r, j = {};
+      try {
+        r = await fetch(CHECKOUT_URL, { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':BACKEND.key, 'Authorization':'Bearer '+BACKEND.key }, body: JSON.stringify({ action:'register', form:payload }) });
+        j = await r.json().catch(() => ({}));
+      } catch(_) { r = null; }
+      if (r && r.status === 200 && j.booking_ref && typeof j.amount === 'number') {
+        reg = registered = { sig, ref: String(j.booking_ref), amount: j.amount, token: j.checkin_token || '' };
+      } else {
+        resetBtn();
+        if (r && r.status === 422 && j.fields && typeof j.fields === 'object') {
+          const first = showFieldErrors(j.fields);
+          msg.textContent = j.error || T('Bitte die markierten Felder prüfen.','Please check the highlighted fields.');
+          if (first) { first.focus(); first.scrollIntoView({behavior:'smooth', block:'center'}); }
+        } else if (r && r.status === 429) {
+          msg.textContent = j.error || T('Zu viele Buchungsversuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.','Too many booking attempts. Please wait a moment and try again.');
+        } else {
+          msg.textContent = (j && j.error) || T('Die Buchung konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut oder schreiben Sie an fly@parkhandling.com.','The booking could not be processed. Please try again or write to fly@parkhandling.com.');
+        }
+        return;
+      }
+    }
+    const nr = reg.ref, amount = reg.amount, betrag = amount.toFixed(2);
+
+    // 2) An Form.taxi senden
+    const data = {
+      'Betreff': `Neue Buchung ${nr}${OFFER ? ' (Angebot ' + (OFFER.offer_no || OFFER.code) + ')' : ''}: ${c.t.name}, ${fmtShort(c.a)} – ${fmtShort(c.b)}, ${eur(amount)}`,
+      'buchungsnummer': nr,
+      'Check-in-Link': reg.token ? 'https://parkhandling-rechner.pplx.app/ticket.html#' + reg.token : '–',
+      'betrag': betrag,
+      'Sprache': EN ? 'Englisch' : 'Deutsch',
+      'Zahlung': PAY_MODE === 'stripe' ? 'Stripe Checkout – Status siehe Stripe-Dashboard / Backend' : `PayPal (paypal.me/CarHandling) – Zahlungseingang bitte prüfen`,
+      'Tarif': `${c.t.name} (${c.t.typ})`,
+      'Anreise': `${fmtShort(c.a)}, ${fd.get('Uhrzeit Anreise')} Uhr`,
+      'Rückkehr': `${fmtShort(c.b)}, ${fd.get('Uhrzeit Rückkehr')} Uhr`,
+      'Dauer': `${c.tage} Tage`,
+      'Preis': OFFER ? `${eur(amount)} – Festpreis laut Angebot ${OFFER.offer_no || OFFER.code}: ${OFFER.title} (${eur(Number(OFFER.amount))})${c.camp ? ` + Übernachtung Campus ${eur(c.camp.amount)} zusätzlich` : ''}` : `${eur(amount)} (${c.t.name}: ${c.pc.txt}${c.valet ? ` + Hol-/Bring-Service ${eur(c.valet)}` : ''}${c.rabatt ? ` − Nachlass Selbst bringen/abholen ${eur(c.rabatt)}` : ''}${c.lade ? ` + Ladepauschale ${eur(c.lade)}` : ''}${c.camp ? ` + Übernachtung Campus ${eur(c.camp.amount)}` : ''})`
+    };
+    ['Kennzeichen','Fahrzeugmodell','Antrieb','E-Auto laden','Rückgabe','Flugnummern','Anzahl Personen','Anzahl Kindersitze','Anzahl Gepäckstücke','Vorname','Nachname','E-Mail','Telefon','Firma','Anmerkungen'].forEach(k => { const v = (fd.get(k)||'').toString().trim(); data[k] = v || '–'; });
+    if (fd.get('E-Auto laden')) { data['E-Auto laden'] = 'Ja – Ladeziel ' + fd.get('Ladeziel') + ', Ladepauschale 10,00 € im Preis enthalten, Strom 0,69 €/kWh Abrechnung bei Rückgabe'; } else { data['E-Auto laden'] = 'Nein'; }
+    if (c.camp) data['Übernachtung Campus'] = `${CAMPUS_CATS[c.camp.id].de}: ` + c.camp.stays.map(st => `${st.when === 'before' ? 'vor dem Abflug' : 'nach der Rückkehr'} ${fmtShort(st.ci)} – ${fmtShort(st.co)} (${st.n} ${st.n===1?'Nacht':'Nächte'}, ${eur(st.amount)})`).join(' und ') + `, ${val('f-pers')} Pers., gesamt ${eur(c.camp.amount)} – bitte an CarHandling Campus weitergeben`;
+    data['Zustimmungen'] = ['Datenschutzerklärung gelesen','AGB akzeptiert','Widerrufsbelehrung gelesen'].concat(lb.required && lb.checked ? ['Leistungsbeginn vor Ablauf der Widerrufsfrist'] : []).join(', ');
+
+    try {
+      const body = new URLSearchParams(); Object.entries(data).forEach(([k,v]) => body.append(k, v));
+      const r = await fetch(MAIL_ENDPOINT, { method:'POST', headers:{'Accept':'application/json'}, body });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.success !== true) throw new Error(j.error_msg || j.error || 'Fehler');
+    } catch(_) {
+      resetBtn();
+      msg.textContent = T('Die Buchung konnte nicht gesendet werden. Bitte versuchen Sie es erneut oder schreiben Sie an fly@parkhandling.com.','The booking could not be sent. Please try again or write to fly@parkhandling.com.');
+      return;
+    }
+
+    if (PAY_MODE === 'stripe') { await startStripe(nr, amount, c); return; }
+
+    // GA4: abgeschlossene Buchung als Kauf melden (Import als Google-Ads-Conversion)
+    sendPurchase(nr, Number(betrag), c.t.id, c.t.name);
+
+    // 3) PayPal öffnen
+    const payUrl = `${PAYPAL}${betrag}EUR`;
+    form.hidden = true; done.hidden = false;
+    done.innerHTML = `
+      <h2>${T('Vielen Dank für Ihre Buchung','Thank you for your booking')}</h2>
+      <p>${T('Ihre Buchungsnummer:','Your booking number:')}</p>
+      <p class="nr">${esc(nr)}</p>
+      <p>${c.offer ? esc(c.offer.title) : nm(esc(c.t.name))} · ${fmtShort(c.a)} – ${fmtShort(c.b)} · <strong>${eur(amount)}</strong></p>
+      <p class="note">${T('Sie werden gleich zu PayPal weitergeleitet. Bitte geben Sie dort Ihre Buchungsnummer <strong>'+esc(nr)+'</strong> als Mitteilung an.','You will be redirected to PayPal shortly. Please enter your booking number <strong>'+esc(nr)+'</strong> as the message there.')}</p>
+      <a class="btn-dark" href="${payUrl}" rel="noopener">${T('Jetzt '+eur(amount)+' mit PayPal bezahlen','Pay '+eur(amount)+' now with PayPal')}</a>
+      ${waBlock(nr)}`;
+    done.scrollIntoView({behavior:'smooth', block:'start'});
+    setTimeout(() => { location.href = payUrl; }, 5000);
+  });
+
+  // ---------- GA4 purchase (einmal je Buchungsnummer) ----------
+  // Doppelte Meldung je Seitenaufruf verhindern; GA4 entfernt zusätzlich Duplikate über transaction_id
+  const SENT_PURCHASES = new Set();
+  function sendPurchase(ref, value, itemId, itemName){
+    try {
+      if (SENT_PURCHASES.has(ref)) return;
+      gtag('event', 'purchase', {
+        transaction_id: ref, value: value, currency: 'EUR',
+        items: [{ item_id: itemId, item_name: itemName, item_category: 'Park & Fly', price: value, quantity: 1 }],
+        transport_type: 'beacon'
+      });
+      SENT_PURCHASES.add(ref);
+    } catch(_) {}
+  }
+
+  // ---------- Stripe Checkout ----------
+  async function callBackend(body){
+    const r = await fetch(CHECKOUT_URL, { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':BACKEND.key, 'Authorization':'Bearer '+BACKEND.key }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+  function returnBase(){
+    const q = new URLSearchParams();
+    if (EN) q.set('lang','en');
+    if (QS.get('env') === 'staging') q.set('env','staging');
+    q.set('pay','stripe');
+    return location.origin + location.pathname + '?' + q.toString();
+  }
+  function showPayBox(html){
+    form.hidden = true; done.hidden = false; done.innerHTML = html;
+    done.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  function paypalFallback(ref, amount){
+    return `<p class="note">${T('Alternativ per PayPal:','Alternatively via PayPal:')} <a href="${PAYPAL}${Number(amount).toFixed(2)}EUR" rel="noopener">${T('mit PayPal bezahlen','pay with PayPal')}</a> – ${T('bitte Buchungsnummer','please enter booking number')} <strong>${esc(ref)}</strong> ${T('als Mitteilung angeben.','as the message.')}</p>`;
+  }
+  async function startStripe(ref, amount, c){
+    showPayBox(`
+      <h2>${T('Buchung angelegt','Booking created')}</h2>
+      <p>${T('Ihre Buchungsnummer:','Your booking number:')}</p>
+      <p class="nr">${esc(ref)}</p>
+      ${c ? `<p>${c.offer ? esc(c.offer.title) : nm(esc(c.t.name))} · ${fmtShort(c.a)} – ${fmtShort(c.b)} · <strong>${eur(amount)}</strong></p>` : `<p><strong>${eur(amount)}</strong></p>`}
+      <p class="note">${T('Sie werden zur sicheren Zahlung weitergeleitet (Karte, Apple Pay, Google Pay, Klarna) …','Redirecting you to secure payment (card, Apple Pay, Google Pay, Klarna) …')}</p>`);
+    try {
+      const base = returnBase();
+      const j = await callBackend({ action:'create_checkout', booking_ref: ref, language: LANG,
+        success_url: base + '&paid=1&ref=' + encodeURIComponent(ref)  + '&session_id={CHECKOUT_SESSION_ID}',
+        cancel_url: base + '&cancelled=1&ref=' + encodeURIComponent(ref) });
+      if (!j.url) throw new Error('no url');
+      location.href = j.url;
+    } catch(_) {
+      done.innerHTML += `<p class="form-msg">${T('Die Zahlungsseite konnte nicht geöffnet werden.','The payment page could not be opened.')}</p>
+        <button type="button" class="btn-dark" id="pay-retry">${T('Erneut versuchen','Try again')}</button>` + paypalFallback(ref, amount);
+      document.getElementById('pay-retry').onclick = () => startStripe(ref, amount, c);
+    }
+  }
+  async function handleStripeReturn(){
+    const ref = QS.get('ref'); if (!ref) return;
+    if (QS.get('cancelled') === '1') {
+      showPayBox(`<h2>${T('Zahlung abgebrochen','Payment cancelled')}</h2>
+        <p>${T('Ihre Buchung','Your booking')} <strong>${esc(ref)}</strong> ${T('ist noch nicht bezahlt und erst nach Zahlungseingang verbindlich reserviert.','is not paid yet and is only reserved once payment is received.')}</p>
+        <button type="button" class="btn-dark" id="pay-retry">${T('Jetzt bezahlen','Pay now')}</button>`);
+      document.getElementById('pay-retry').onclick = async () => {
+        try { const s = await callBackend({ action:'checkout_status', booking_ref: ref }); await startStripe(ref, s.amount, null); }
+        catch(_) { await startStripe(ref, 0, null); }
+      };
+      return;
+    }
+    if (QS.get('paid') === '1') {
+      showPayBox(`<h2>${T('Zahlung wird geprüft …','Checking payment …')}</h2><p class="nr">${esc(ref)}</p>`);
+      let s = null;
+      for (let i = 0; i < 5; i++) {
+        try { s = await callBackend({ action:'checkout_status', booking_ref: ref, session_id: QS.get('session_id') || '' }); } catch(_) { s = null; }
+        if (s && s.paid) break;
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      if (s && s.paid) {
+        sendPurchase(ref, Number(s.amount), s.tariff_code || 'unbekannt', s.tariff_name || s.tariff_code || 'Park & Fly');
+        showPayBox(`<h2>${T('Vielen Dank – Ihre Zahlung ist eingegangen','Thank you – your payment has been received')}</h2>
+          <p>${T('Ihre Buchungsnummer:','Your booking number:')}</p><p class="nr">${esc(ref)}</p>
+          <p><strong>${eur(Number(s.amount))}</strong> ${T('bezahlt','paid')}</p>
+          ${s.checkin_token ? `<div class="qr-done"><div class="qr-img"><img id="qr-done-img" alt="QR-Code"></div>
+            <p><strong>${T('Ihr Check-in-Code','Your check-in code')}</strong><br>${T('Bitte halten Sie diesen QR-Code bei Ihrer Ankunft bereit. Sie erhalten ihn zusätzlich mit der Buchungsbestätigung per E-Mail.','Please have this QR code ready when you arrive. You will also receive it with your booking confirmation by email.')}</p>
+            <a class="btn-dark" href="./ticket.html#${esc(s.checkin_token)}" target="_blank" rel="noopener">${T('QR-Code öffnen und speichern','Open and save QR code')}</a></div>`
+          : `<p class="note">${T('Die Buchungsbestätigung erhalten Sie per E-Mail.','You will receive the booking confirmation by email.')}</p>`}
+          ${waBlock(ref)}`);
+        if (s.checkin_token && window.phQr) phQr.render('https://parkhandling-rechner.pplx.app/ticket.html#' + s.checkin_token, document.getElementById('qr-done-img'), 220);
+      } else {
+        showPayBox(`<h2>${T('Zahlung noch nicht bestätigt','Payment not yet confirmed')}</h2>
+          <p>${T('Für Buchung','For booking')} <strong>${esc(ref)}</strong> ${T('liegt noch keine Zahlungsbestätigung vor. Falls Sie bezahlt haben, erhalten Sie die Bestätigung per E-Mail. Fragen: fly@parkhandling.com','no payment confirmation is available yet. If you have paid, you will receive the confirmation by email. Questions: fly@parkhandling.com')}</p>
+          ${waBlock(ref)}`);
+      }
+    }
+  }
+  function qrSvgTag(text){
+    try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 5, margin: 4, scalable: true, alt: 'QR-Code' }); } catch(_) { return ''; }
+  }
+  function applyStripeUI(){
+    const n = document.getElementById('pay-note');
+    if (n) n.textContent = T('Nach dem Absenden zahlen Sie sicher per Karte, Apple Pay, Google Pay oder Klarna. Die Buchungsnummer wird automatisch übernommen.','After submitting you pay securely by card, Apple Pay, Google Pay or Klarna. Your booking number is transferred automatically.');
+    const lg = document.getElementById('pay-logos'); if (lg) lg.hidden = false;
+    const cp = document.querySelector('.cta p');
+    if (cp) cp.textContent = T('Tarif, Zeitraum und Preis werden in die Buchung übernommen. Bezahlung direkt im Anschluss sicher per Karte, Apple Pay, Google Pay oder Klarna.','Rate, period and price are carried over to the booking. Payment follows directly and securely by card, Apple Pay, Google Pay or Klarna.');
+  }
+
+  // ---------- Festpreis-Angebot laden und Rechner vorbelegen ----------
+  const codeOpen = document.getElementById('code-open'), codeForm = document.getElementById('code-form'), codeIn = document.getElementById('code-in');
+  if (EN) { codeOpen.textContent = 'Do you have an offer code?'; codeIn.placeholder = 'e.g. K7QM3XPA2B'; document.getElementById('code-go').textContent = 'Redeem';
+    document.getElementById('pay-legend').textContent = 'Payment method'; document.getElementById('pz-s').textContent = 'Card, Apple Pay, Google Pay or Klarna';
+    document.getElementById('pz-s2').textContent = 'Secure payment via Stripe, booking number is transferred automatically'; document.getElementById('pz-p2').textContent = 'Redirect to PayPal with the final amount'; }
+  codeOpen.addEventListener('click', () => { codeForm.hidden = !codeForm.hidden; codeOpen.setAttribute('aria-expanded', String(!codeForm.hidden)); if (!codeForm.hidden) codeIn.focus(); });
+  codeForm.addEventListener('submit', e => { e.preventDefault(); const v = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g,''); if (v.length < 6) { codeIn.focus(); return; }
+    const q = new URLSearchParams(); q.set('angebot', v); if (EN) q.set('lang','en'); location.href = location.pathname + '?' + q.toString(); });
+
+  async function loadOffer(){
+    if (!OFFER_CODE || QS.get('paid') || QS.get('cancelled')) return;
+    const wrap = document.getElementById('offer-wrap'), box = document.getElementById('offer');
+    wrap.hidden = false; box.innerHTML = `<p class="empty">${T('Ihr Angebot wird geladen …','Loading your offer …')}</p>`;
+    let r = null, j = {};
+    try {
+      const k = BACKENDS.carhandling.key;
+      r = await fetch(BACKENDS.carhandling.url + '/functions/v1/booking-checkout', { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':k, 'Authorization':'Bearer '+k }, body: JSON.stringify({ action:'offer_get', code: OFFER_CODE, language: LANG }) });
+      j = await r.json().catch(() => ({}));
+    } catch(_) { r = null; }
+    if (r && r.ok && j.paid) {
+      box.innerHTML = `<p class="o-over">${T('Angebot','Offer')} ${esc((j.offer && j.offer.offer_no) || '')}</p><h2>${T('Bereits gebucht und bezahlt','Already booked and paid')}</h2>
+        <p class="o-lead">${T('Zu diesem Angebot liegt bereits eine bezahlte Buchung vor:','A paid booking already exists for this offer:')} <strong>${esc(j.booking_ref)}</strong>. ${T('Die Bestätigung haben Sie per E-Mail erhalten.','You have received the confirmation by email.')}</p>${waBlock(j.booking_ref)}`;
+      return;
+    }
+    if (!r || !r.ok || !j.offer) {
+      box.innerHTML = `<h2>${T('Angebot nicht verfügbar','Offer not available')}</h2><p class="o-lead">${esc((j && j.error) || T('Das Angebot konnte nicht geladen werden. Bitte versuchen Sie es erneut oder schreiben Sie an fly@parkhandling.com.','The offer could not be loaded. Please try again or write to fly@parkhandling.com.'))}</p>`;
+      return;
+    }
+    OFFER = j.offer; applyOffer(box);
+  }
+  function applyOffer(box){
+    const o = OFFER, p = o.prefill || {};
+    document.body.classList.add('offer-mode');
+    const h1 = document.querySelector('.hero h1'); if (h1) h1.textContent = T('Ihr persönliches Angebot','Your personal offer');
+    const hp = document.querySelector('.hero p:not(.over)'); if (hp) hp.textContent = T('Alle Leistungen und der vereinbarte Gesamtpreis sind bereits eingetragen. Sie ergänzen nur noch fehlende Angaben und wählen die Zahlungsart.','All services and the agreed total price are already filled in. Just complete any missing details and choose how to pay.');
+    // Vorbelegen
+    if (p.tariff_code) { const r = document.getElementById('t-' + p.tariff_code); if (r) r.checked = true; }
+    if (p.arrival_date) von.value = p.arrival_date;
+    if (p.pickup_date) bis.value = p.pickup_date;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && v !== '') el.value = v; };
+    const RM = { shuttle:'Shuttle zum/vom Terminal', self:'Selbst bringen/abholen', valet:'Hol-/Bring-Service am Terminal' };
+    if (p.return_mode) { const r = document.querySelector(`input[name="Rückgabe"][value="${RM[p.return_mode]}"]`); if (r) r.checked = true; }
+    if (p.charging !== undefined) { fLaden.checked = !!p.charging; evZiel.hidden = !fLaden.checked; }
+    const FI = { combustion:1, electric:3, hybrid:4 };
+    if (p.fuel_type && FI[p.fuel_type]) fAntrieb.selectedIndex = FI[p.fuel_type]; else if (p.charging) fAntrieb.selectedIndex = 3;
+    setVal('f-vn', p.first_name); setVal('f-nn', p.last_name); setVal('f-mail', p.email); setVal('f-tel', p.phone); setVal('f-firma', p.company);
+    setVal('f-kz', p.plate); setVal('f-modell', p.vehicle_model); setVal('f-flug', p.flights);
+    setVal('f-pers', p.persons); setVal('f-kinder', p.child_seats); setVal('f-gep', p.luggage);
+    updateLead();
+    const zSel = (id, v) => { const el = document.getElementById(id); if (el && v && [...el.options].some(x => x.value === v && !x.disabled)) el.value = v; };
+    zSel('f-zeit-an', p.arrival_time); zSel('f-zeit-ab', p.pickup_time);
+    // Festgelegte Leistungen sperren
+    if (o.lock_dates) {
+      const tb = document.getElementById('tariffs'); tb.classList.add('locked'); tb.inert = true;
+      if (p.arrival_date) { von.readOnly = true; von.classList.add('locked-in'); }
+      if (p.pickup_date) { bis.readOnly = true; bis.classList.add('locked-in'); }
+      if (p.return_mode) { const rd = document.querySelector('.radios'); if (rd) { rd.classList.add('locked'); rd.inert = true; } }
+      const ev = document.querySelector('.ev-opt'); if (ev && p.charging !== undefined) { ev.classList.add('locked'); ev.inert = true; }
+      const hint = document.createElement('p'); hint.className = 'lock-hint';
+      hint.textContent = T('Tarif und Zeitraum sind laut Angebot festgelegt. Änderungen bitte an fly@parkhandling.com.','Rate and period are fixed as offered. For changes please write to fly@parkhandling.com.');
+      document.getElementById('tariffs').after(hint);
+    }
+    const rules = document.querySelector('.rules p'); if (rules) rules.hidden = true;
+    const cr = document.getElementById('code-redeem'); if (cr) cr.hidden = true;
+    const ctaP = document.querySelector('.cta p'); if (ctaP) ctaP.textContent = T('Leistungen und Festpreis werden in die Buchung übernommen. Danach wählen Sie Karte, Apple Pay, Google Pay, Klarna oder PayPal.','Services and fixed price are carried over to the booking. Then choose card, Apple Pay, Google Pay, Klarna or PayPal.');
+    document.getElementById('pay-choice').hidden = false;
+    const pn = document.getElementById('pay-note'); if (pn) pn.textContent = T('Nach dem Absenden werden Sie direkt zur gewählten Zahlungsart weitergeleitet. Die Buchungsnummer wird automatisch übernommen.','After submitting you are taken straight to the chosen payment method. Your booking number is transferred automatically.');
+    const lg = document.getElementById('pay-logos'); if (lg) lg.hidden = true;
+    const intro = document.querySelector('.book-card .intro'); if (intro) intro.textContent = T('Ihre Angaben aus dem Angebot sind bereits eingetragen. Bitte prüfen und ergänzen Sie die Felder, bestätigen Sie die Hinweise und wählen Sie die Zahlungsart.','The details from your offer are already filled in. Please check and complete the fields, confirm the notices and choose a payment method.');
+    // Angebotskarte
+    const items = (o.items || []).map(it => `<li><span>${esc(it.label)}</span><span>${esc(it.amount || '')}</span></li>`).join('');
+    const vu = o.valid_until ? fmtShort(parse(o.valid_until)) : '';
+    box.innerHTML = `
+      <p class="o-over">${T('Persönliches Angebot','Personal offer')}${o.offer_no ? ' ' + esc(o.offer_no) : ''}${vu ? ' · ' + T('gültig bis ','valid until ') + vu : ''}</p>
+      <h2>${esc(o.title)}</h2>
+      ${p.first_name || p.last_name ? `<p class="o-lead">${T('für','for')} ${esc([p.first_name, p.last_name].filter(Boolean).join(' '))}</p>` : ''}
+      <div class="o-grid">
+        <div>${items ? `<ul class="o-items">${items}</ul>` : ''}</div>
+        <div class="o-side">
+          <div class="o-total"><span class="t">${T('Gesamtpreis','Total price')}</span><span class="v">${eur(o.amount)}</span></div>
+          <p class="vat">${T('inkl. MwSt. · Zahlung per Karte, Apple Pay, Google Pay, Klarna oder PayPal','incl. VAT · pay by card, Apple Pay, Google Pay, Klarna or PayPal')}</p>
+          <a class="btn" id="offer-go" href="#buchung">${T('Fahrzeug- und Flugdaten eingeben','Enter vehicle and flight details')}</a>
+        </div>
+      </div>`;
+    document.getElementById('offer-go').addEventListener('click', e => {
+      e.preventDefault();
+      const firstEmpty = [...form.querySelectorAll('input[required],select[required]')].find(el => el.type !== 'checkbox' && el.type !== 'radio' && !el.value);
+      const target = firstEmpty || document.getElementById('c-agb');
+      ((firstEmpty || target).closest('.fs') || target).scrollIntoView({ behavior:'smooth', block:'start' });
+      setTimeout(() => target.focus({ preventScroll:true }), 450);
+    });
+    updateCampus(); calc(); updateLb(); syncLang();
+  }
+  loadOffer();
+  if (PAY_MODE === 'stripe') { applyStripeUI(); handleStripeReturn(); }
+</script>
+<script>
+// Mitlaufende Preisanzeige: erscheint, sobald der Preis-Kasten und die Zahlzeile aus dem Bild sind
+(function(){
+  var fp = document.getElementById('float-price'); if (!fp) return;
+  var EN = new URLSearchParams(location.search).get('lang') === 'en' || document.documentElement.lang === 'en';
+  document.getElementById('fp-t').textContent = EN ? 'Total price' : 'Gesamtpreis';
+  fp.setAttribute('aria-label', EN ? 'Show price details' : 'Zur Preisübersicht');
+  var has = false, sumVis = true, payVis = false;
+  var summary = document.querySelector('.summary'), pay = document.querySelector('.pay-row'), cc = document.getElementById('cc');
+  function render(){
+    var ccOpen = cc && !cc.hidden;
+    var on = has && !sumVis && !payVis && !ccOpen;
+    fp.classList.toggle('show', on);
+    fp.setAttribute('aria-hidden', on ? 'false' : 'true');
+    fp.tabIndex = on ? 0 : -1;
+  }
+  window.__fpUpdate = function(v, d){
+    has = !!v;
+    if (v){ document.getElementById('fp-v').textContent = v; document.getElementById('fp-d').textContent = d || ''; }
+    render();
+  };
+  if (window.__fpLast) window.__fpUpdate.apply(null, window.__fpLast);
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.target === summary) sumVis = e.isIntersecting; else if (e.target === pay) payVis = e.isIntersecting; });
+      render();
+    }, {threshold: 0.15});
+    if (summary) io.observe(summary); if (pay) io.observe(pay);
+  }
+  if (cc) new MutationObserver(render).observe(cc, {attributes:true, attributeFilter:['hidden']});
+  fp.addEventListener('click', function(){ var t = document.getElementById('h-preis') || summary; if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); });
+})();
+</script>
+</body>
+</html>

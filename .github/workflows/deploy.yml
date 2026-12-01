@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'landing/**'
+      - 'rechner/**'
       - '.github/workflows/deploy-landing.yml'
   pull_request:
     branches: [main]

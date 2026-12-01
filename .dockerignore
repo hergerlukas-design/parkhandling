@@ -10,3 +10,6 @@ supabase/tests
 supabase/*.sql
 mockup
 landing
+
+# Rechner-Kopie gehört nicht ins Dashboard-Image
+rechner

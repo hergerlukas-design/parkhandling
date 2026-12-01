@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PH Check-in">
+<title>Check-in | ParkHandling</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="apple-touch-icon" href="./favicon.png">
+<link rel="stylesheet" href="./ph-staff.css">
+<style>
+  .tabs button{padding:12px 4px;font-size:13px}
+  .plabel{font-family:var(--head);font-weight:600;font-size:16px;min-width:9.5em;text-align:center}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+  .kpi{background:rgba(0,0,0,.18);border:1px solid var(--line);padding:10px 12px}
+  .kpi span{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .kpi b{font-family:var(--head);font-size:22px;font-weight:600}
+  .kpi small{display:block;font-size:12px;color:var(--faint)}
+  .wday h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+  .wday h3 a{text-decoration:none}
+  .wday.today{border-color:var(--red)}
+  .wday .sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 0}
+  table.mt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  table.mt th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line-strong)}
+  table.mt th:first-child,table.mt td:first-child{text-align:left}
+  table.mt td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+  table.mt tr.dl{cursor:pointer}
+  table.mt tr.dl:hover td{background:rgba(255,255,255,.05)}
+  table.mt tr.we td:first-child{color:var(--muted)}
+  table.mt tr.td td{background:rgba(216,38,46,.14);font-weight:700}
+  table.mt tr.td td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+  table.mt td.z{color:var(--faint)}
+  table.mt tfoot td{font-weight:700;border-top:1px solid var(--line-strong);border-bottom:0}
+  .bar{display:inline-block;height:6px;background:var(--red);vertical-align:middle;margin-right:6px;opacity:.8}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./checkin.html"><img src="./logo.png" alt=""><b>Check-<span>in</span></b></a>
+  <div class="act" id="topact"></div>
+</header>
+<main class="wrap">
+  <section id="login" hidden>
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h2 style="margin-bottom:6px">Mitarbeiter-Anmeldung</h2>
+      <p class="muted" style="font-size:14px;margin-bottom:16px">Nur für ParkHandling-Mitarbeiter. Die Anmeldung gilt 30 Tage auf diesem Gerät.</p>
+      <form id="lf">
+        <label class="l" for="pin">PIN</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required>
+        <button class="btn primary" style="width:100%;margin-top:14px" type="submit">Anmelden</button>
+        <p class="msg" id="lm"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="main" hidden>
+    <div class="tabs" role="tablist">
+      <button data-tab="day" class="on">Tag</button>
+      <button data-tab="week">Woche</button>
+      <button data-tab="month">Monat</button>
+      <button data-tab="scan">Scannen</button>
+      <button data-tab="search">Suchen</button>
+    </div>
+
+    <div id="tab-day">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div class="row"><button class="btn small" id="prev" aria-label="Vortag">‹</button><input type="date" id="day" style="width:auto"><button class="btn small" id="next" aria-label="Folgetag">›</button><button class="btn small" id="today">Heute</button></div>
+          <div class="stat"><span>Auf dem Gelände: <b id="parked">–</b></span></div>
+        </div>
+      </div>
+      <div class="card"><h3 style="margin-bottom:6px">Anreisen <span class="faint" id="na"></span></h3><ul class="list" id="arr"></ul></div>
+      <div class="card"><h3 style="margin-bottom:6px">Rückkehrer <span class="faint" id="nr"></span></h3><ul class="list" id="ret"></ul></div>
+    </div>
+
+    <div id="tab-week" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div class="row"><button class="btn small" id="wprev" aria-label="Vorwoche">‹</button><b id="wlabel" class="plabel">–</b><button class="btn small" id="wnext" aria-label="Folgewoche">›</button><button class="btn small" id="wtoday">Diese Woche</button></div>
+        </div>
+        <div class="kpis" id="wkpi"></div>
+      </div>
+      <div id="wdays"></div>
+    </div>
+
+    <div id="tab-month" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div class="row"><button class="btn small" id="mprev" aria-label="Vormonat">‹</button><b id="mlabel" class="plabel">–</b><button class="btn small" id="mnext" aria-label="Folgemonat">›</button><button class="btn small" id="mtoday">Dieser Monat</button></div>
+        </div>
+        <div class="kpis" id="mkpi"></div>
+      </div>
+      <div class="card"><h3 style="margin-bottom:10px">Nach Tarif</h3><div id="mtar"></div></div>
+      <div class="card"><h3 style="margin-bottom:10px">Nach Service</h3><div id="msvc"></div></div>
+      <div class="card"><h3 style="margin-bottom:4px">Tag für Tag</h3><p class="faint" style="font-size:13px;margin-bottom:10px">Belegung = gebuchte Fahrzeuge an diesem Tag (An- und Rückreisetag zählen mit). Tippen öffnet die Tagesliste.</p><div id="mdays"></div></div>
+    </div>
+
+    <div id="tab-scan" hidden>
+      <div class="card">
+        <video id="vid" playsinline muted></video>
+        <canvas id="cv" hidden></canvas>
+        <p class="muted" id="sm" style="margin-top:10px;font-size:14px">QR-Code des Kunden vor die Kamera halten. Alternativ funktioniert auch die normale iPhone-Kamera.</p>
+        <button class="btn" id="scan-start" style="margin-top:10px">Kamera starten</button>
+      </div>
+    </div>
+
+    <div id="tab-search" hidden>
+      <div class="card">
+        <form id="sf" class="row"><input id="q" placeholder="Kennzeichen, Nachname oder Buchungsnummer (PH…)" style="flex:1;min-width:200px" autocomplete="off"><button class="btn primary" type="submit">Suchen</button></form>
+        <ul class="list" id="sr" style="margin-top:10px"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="./vendor/jsQR.js"></script>
+<script src="./ph-common.js"></script>
+<script>
+(function(){
+  const { call, scall, staff, esc, d, wd } = PH;
+  const $ = id => document.getElementById(id);
+  const next = new URLSearchParams(location.search).get('next');
+  const topact = $('topact');
+
+  function showLogin(){ $('login').hidden = false; $('main').hidden = true; topact.innerHTML = ''; setTimeout(() => $('pin').focus(), 50); }
+  function showMain(){
+    if (next && /^\/ticket\.html#[0-9a-f]{32}$/.test(next)) { location.replace(next); return; }
+    $('login').hidden = true; $('main').hidden = false;
+    topact.innerHTML = '<button class="btn small" id="logout">Abmelden</button>';
+    $('logout').onclick = () => { if (confirm('Auf diesem Gerät abmelden?')) { staff.clear(); location.href = './checkin.html'; } };
+    const h = location.hash.slice(1);
+    setTab(['scan','search','week','month'].includes(h) ? h : 'day');
+  }
+  $('lf').onsubmit = async (e) => {
+    e.preventDefault(); $('lm').textContent = '';
+    try { const r = await call({ action:'staff_login', pin: $('pin').value.trim() }); staff.set(r.staff_token); $('pin').value = ''; showMain(); }
+    catch(err){ $('lm').textContent = err.status === 429 ? 'Zu viele Versuche. Bitte später erneut versuchen.' : 'PIN falsch.'; }
+  };
+
+  // Tabs
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { history.replaceState(null, '', '#' + b.dataset.tab); setTab(b.dataset.tab); });
+  function setTab(t){
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    ['day','week','month','scan','search'].forEach(x => $('tab-' + x).hidden = x !== t);
+    if (t !== 'scan') stopScan();
+    if (t === 'day') loadDay();
+    if (t === 'week') loadWeek();
+    if (t === 'month') loadMonth();
+    if (t === 'scan') startScan();
+    if (t === 'search') setTimeout(() => $('q').focus(), 50);
+  }
+
+  // Tagesliste
+  const dayIn = $('day');
+  dayIn.value = PH.today();
+  const shift = n => { const x = new Date(dayIn.value + 'T12:00:00'); x.setDate(x.getDate() + n); dayIn.value = x.toISOString().slice(0,10); loadDay(); };
+  $('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
+  $('today').onclick = () => { dayIn.value = PH.today(); loadDay(); };
+  dayIn.onchange = loadDay;
+  function badge(b, kind){
+    if (b.status !== 'paid') return '<span class="badge open">OFFEN</span>';
+    if (b.checked_out_at) return '<span class="badge out">ZURÜCK</span>';
+    if (b.checked_in_at) return kind === 'arr' ? '<span class="badge paid">ANGENOMMEN</span>' : '<span class="badge in">AUF GELÄNDE</span>';
+    return kind === 'arr' ? '<span class="badge in">ERWARTET</span>' : '<span class="badge bad">NICHT EINGECHECKT</span>';
+  }
+  function item(b, kind){
+    const time = kind === 'arr' ? b.arrival_time : b.pickup_time;
+    const extra = [b.tariff, b.return_mode_label, b.charging ? 'E-Auto laden' : '', b.persons ? b.persons + ' Pers.' : '', b.flights].filter(Boolean).map(esc).join(' · ');
+    return `<li><a href="./ticket.html#${esc(b.token)}"><span class="t">${esc(time)}</span><span><span class="n">${esc(b.plate)}</span> · ${esc(b.first_name)} ${esc(b.last_name)}<br><span class="s">${extra}</span></span>${badge(b, kind)}</a></li>`;
+  }
+  async function loadDay(){
+    $('arr').innerHTML = $('ret').innerHTML = '<li class="faint">Wird geladen …</li>';
+    try {
+      const r = await scall({ action:'staff_day', date: dayIn.value });
+      $('parked').textContent = r.parked;
+      $('na').textContent = '(' + r.arrivals.length + ')'; $('nr').textContent = '(' + r.returns.length + ')';
+      $('arr').innerHTML = r.arrivals.map(b => item(b, 'arr')).join('') || '<li class="faint">Keine Anreisen</li>';
+      $('ret').innerHTML = r.returns.map(b => item(b, 'ret')).join('') || '<li class="faint">Keine Rückkehrer</li>';
+    } catch(e){ if (e.status !== 401) $('arr').innerHTML = '<li class="msg">' + esc(e.message) + '</li>'; }
+  }
+
+  // ---------- Woche und Monat ----------
+  // Datumsrechnung rein auf JJJJ-MM-TT (UTC), damit Sommerzeit keine Rolle spielt
+  const D = iso => new Date(iso + 'T00:00:00Z');
+  const iso = x => x.toISOString().slice(0,10);
+  const add = (s, n) => { const x = D(s); x.setUTCDate(x.getUTCDate() + n); return iso(x); };
+  const monday = s => { const x = D(s); const k = (x.getUTCDay() + 6) % 7; return add(s, -k); };
+  const kw = s => { const x = D(s); const t = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate() + 3 - (x.getUTCDay() + 6) % 7)); const y1 = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - y1) / 86400000 - 3 + (y1.getUTCDay() + 6) % 7) / 7); };
+  const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const dm = s => s.slice(8,10) + '.' + s.slice(5,7) + '.';
+  const wdn = s => WD[D(s).getUTCDay()];
+  const eur = n => (Math.round(n * 100) / 100).toLocaleString('de-DE', { style:'currency', currency:'EUR' });
+  const kpi = (l, v, sm) => `<div class="kpi"><span>${l}</span><b>${v}</b>${sm ? '<small>' + sm + '</small>' : ''}</div>`;
+  const onSite = (list, day) => list.filter(b => b.arrival_date <= day && b.pickup_date >= day).length;
+  const openDay = day => { dayIn.value = day; history.replaceState(null, '', '#day'); setTab('day'); };
+  const err = (el, e) => { if (e.status !== 401) $(el).innerHTML = '<div class="card msg">' + esc(e.message) + '</div>'; };
+
+  let wStart = monday(PH.today());
+  $('wprev').onclick = () => { wStart = add(wStart, -7); loadWeek(); };
+  $('wnext').onclick = () => { wStart = add(wStart, 7); loadWeek(); };
+  $('wtoday').onclick = () => { wStart = monday(PH.today()); loadWeek(); };
+  async function loadWeek(){
+    const from = wStart, to = add(wStart, 6);
+    $('wlabel').textContent = 'KW ' + kw(from) + ' · ' + dm(from) + '–' + dm(to) + to.slice(0,4);
+    $('wdays').innerHTML = '<div class="card faint">Wird geladen …</div>'; $('wkpi').innerHTML = '';
+    try {
+      const r = await scall({ action:'staff_range', from, to });
+      const L = r.bookings, today = r.today || PH.today();
+      const arrs = L.filter(b => b.arrival_date >= from && b.arrival_date <= to);
+      const rets = L.filter(b => b.pickup_date >= from && b.pickup_date <= to);
+      let peak = 0, peakDay = from; for (let i = 0; i < 7; i++) { const dd = add(from, i), n = onSite(L, dd); if (n > peak) { peak = n; peakDay = dd; } }
+      $('wkpi').innerHTML = kpi('Anreisen', arrs.length) + kpi('Rückkehrer', rets.length) + kpi('Höchste Belegung', peak, peak ? wdn(peakDay) + ' ' + dm(peakDay) : '') + kpi('Offen', L.filter(b => b.status !== 'paid' && (arrs.includes(b))).length, 'Anreisen ohne Zahlung');
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const dd = add(from, i);
+        const a = arrs.filter(b => b.arrival_date === dd).sort((x, y) => (x.arrival_time || '').localeCompare(y.arrival_time || ''));
+        const rt = rets.filter(b => b.pickup_date === dd).sort((x, y) => (x.pickup_time || '').localeCompare(y.pickup_time || ''));
+        html += `<div class="card wday${dd === today ? ' today' : ''}"><h3><a href="#day" data-day="${dd}">${wdn(dd)} ${dm(dd)}${dd === today ? ' · Heute' : ''}</a><span class="faint" style="font-size:13px">${a.length} An · ${rt.length} Ab · Belegung ${onSite(L, dd)}</span></h3>`
+          + (a.length ? '<p class="sub">Anreisen</p><ul class="list">' + a.map(b => item(b, 'arr')).join('') + '</ul>' : '')
+          + (rt.length ? '<p class="sub">Rückkehrer</p><ul class="list">' + rt.map(b => item(b, 'ret')).join('') + '</ul>' : '')
+          + (!a.length && !rt.length ? '<p class="faint" style="font-size:14px">Keine Anreisen oder Rückkehrer</p>' : '') + '</div>';
+      }
+      $('wdays').innerHTML = html;
+      $('wdays').querySelectorAll('[data-day]').forEach(x => x.onclick = ev => { ev.preventDefault(); openDay(x.dataset.day); });
+    } catch(e){ err('wdays', e); }
+  }
+
+  let mStart = PH.today().slice(0,7) + '-01';
+  const mShift = n => { const x = D(mStart); x.setUTCMonth(x.getUTCMonth() + n); mStart = iso(x); };
+  $('mprev').onclick = () => { mShift(-1); loadMonth(); };
+  $('mnext').onclick = () => { mShift(1); loadMonth(); };
+  $('mtoday').onclick = () => { mStart = PH.today().slice(0,7) + '-01'; loadMonth(); };
+  const TAR = { economy:'Economy', carcover:'Economy +', business:'Business', premium:'Premium' };
+  const SVC = { shuttle:'Shuttle', self:'Selbst bringen/abholen', valet:'Hol-/Bring-Service' };
+  async function loadMonth(){
+    const from = mStart, x = D(mStart); x.setUTCMonth(x.getUTCMonth() + 1); x.setUTCDate(0); const to = iso(x);
+    $('mlabel').textContent = MON[D(from).getUTCMonth()] + ' ' + from.slice(0,4);
+    ['mkpi','mtar','msvc'].forEach(k => $(k).innerHTML = ''); $('mdays').innerHTML = '<p class="faint">Wird geladen …</p>';
+    try {
+      const r = await scall({ action:'staff_range', from, to });
+      const L = r.bookings, today = r.today || PH.today();
+      const arrs = L.filter(b => b.arrival_date >= from && b.arrival_date <= to);
+      const rets = L.filter(b => b.pickup_date >= from && b.pickup_date <= to);
+      const paidA = arrs.filter(b => b.status === 'paid');
+      const rev = paidA.reduce((n, b) => n + Number(b.paid_amount ?? b.amount ?? 0), 0);
+      const openA = arrs.filter(b => b.status !== 'paid');
+      // Parktage innerhalb des Monats (An- und Rückreisetag zählen voll)
+      const pdays = L.reduce((n, b) => { const a = b.arrival_date > from ? b.arrival_date : from, e = b.pickup_date < to ? b.pickup_date : to; return n + Math.max(0, (D(e) - D(a)) / 86400000 + 1); }, 0);
+      const nDays = Number(to.slice(8,10));
+      const occ = []; let peak = 0, peakDay = from;
+      for (let i = 0; i < nDays; i++) { const dd = add(from, i), n = onSite(L, dd); occ.push(n); if (n > peak) { peak = n; peakDay = dd; } }
+      const avg = occ.reduce((a, b) => a + b, 0) / nDays;
+      $('mkpi').innerHTML = kpi('Anreisen', arrs.length, openA.length ? openA.length + ' ohne Zahlung' : 'alle bezahlt')
+        + kpi('Rückkehrer', rets.length)
+        + kpi('Umsatz', eur(rev), 'bezahlte Anreisen im Monat')
+        + kpi('Ø Preis', paidA.length ? eur(rev / paidA.length) : '–', 'je bezahlter Buchung')
+        + kpi('Parktage', pdays, 'im Monat')
+        + kpi('Belegung', 'Ø ' + avg.toLocaleString('de-DE', { maximumFractionDigits: 1 }), 'Spitze ' + peak + (peak ? ' am ' + dm(peakDay) : ''))
+        + kpi('E-Auto laden', arrs.filter(b => b.charging).length, 'Anreisen');
+      const group = (key, names) => {
+        const keys = Object.keys(names).concat([...new Set(arrs.map(b => b[key]))].filter(k => !(k in names)));
+        const rows = keys.map(k => { const g = arrs.filter(b => b[key] === k), gp = g.filter(b => b.status === 'paid'); return { n: names[k] || k || '–', c: g.length, r: gp.reduce((n, b) => n + Number(b.paid_amount ?? b.amount ?? 0), 0) }; }).filter(x => x.c);
+        if (!rows.length) return '<p class="faint" style="font-size:14px">Keine Anreisen in diesem Monat</p>';
+        const max = Math.max(...rows.map(x => x.c));
+        return '<table class="mt"><thead><tr><th></th><th>Anreisen</th><th>Umsatz</th></tr></thead><tbody>' + rows.map(x => `<tr><td><span class="bar" style="width:${Math.round(40 * x.c / max)}px"></span>${esc(x.n)}</td><td>${x.c}</td><td>${eur(x.r)}</td></tr>`).join('') + '</tbody></table>';
+      };
+      $('mtar').innerHTML = group('tariff_code', TAR);
+      $('msvc').innerHTML = group('return_mode', SVC);
+      let rows = '', ta = 0, tr = 0;
+      for (let i = 0; i < nDays; i++) {
+        const dd = add(from, i), a = arrs.filter(b => b.arrival_date === dd).length, rt = rets.filter(b => b.pickup_date === dd).length, wdx = D(dd).getUTCDay();
+        ta += a; tr += rt;
+        rows += `<tr class="dl${wdx === 0 || wdx === 6 ? ' we' : ''}${dd === today ? ' td' : ''}" data-day="${dd}"><td>${wdn(dd)} ${dm(dd)}</td><td class="${a ? '' : 'z'}">${a}</td><td class="${rt ? '' : 'z'}">${rt}</td><td class="${occ[i] ? '' : 'z'}">${occ[i]}</td></tr>`;
+      }
+      $('mdays').innerHTML = `<table class="mt"><thead><tr><th>Tag</th><th>An</th><th>Ab</th><th>Belegung</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Summe</td><td>${ta}</td><td>${tr}</td><td>Ø ${avg.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</td></tr></tfoot></table>`;
+      $('mdays').querySelectorAll('tr[data-day]').forEach(x => x.onclick = () => openDay(x.dataset.day));
+    } catch(e){ err('mdays', e); }
+  }
+
+  // Suche
+  $('sf').onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $('q').value.trim(); if (q.length < 3) { $('sr').innerHTML = '<li class="faint">Mindestens 3 Zeichen eingeben</li>'; return; }
+    $('sr').innerHTML = '<li class="faint">Sucht …</li>';
+    try {
+      const r = await scall({ action:'staff_lookup', q });
+      $('sr').innerHTML = r.bookings.map(b => `<li><a href="./ticket.html#${esc(b.token)}"><span class="t" style="font-size:14px">${d(b.arrival_date).slice(0,6)}</span><span><span class="n">${esc(b.plate)}</span> · ${esc(b.first_name)} ${esc(b.last_name)}<br><span class="s">${esc(b.booking_ref)} · ${d(b.arrival_date)} – ${d(b.pickup_date)} · ${esc(b.tariff)}</span></span>${badge(b, b.checked_in_at ? 'ret' : 'arr')}</a></li>`).join('') || '<li class="faint">Keine Treffer</li>';
+    } catch(e){ $('sr').innerHTML = '<li class="msg">' + esc(e.message) + '</li>'; }
+  };
+
+  // Scanner
+  let stream = null, raf = 0;
+  const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
+  $('scan-start').onclick = startScan;
+  async function startScan(){
+    if (stream) return;
+    $('sm').textContent = 'Kamera wird gestartet …';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      vid.srcObject = stream; await vid.play();
+      $('scan-start').hidden = true;
+      $('sm').textContent = 'QR-Code des Kunden vor die Kamera halten.';
+      tick();
+    } catch(e){ stream = null; $('scan-start').hidden = false; $('sm').textContent = 'Kamera nicht verfügbar. Bitte Kamerazugriff erlauben oder die iPhone-Kamera-App verwenden.'; }
+  }
+  function stopScan(){ cancelAnimationFrame(raf); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } $('scan-start').hidden = false; }
+  function tick(){
+    if (!stream) return;
+    if (vid.readyState >= 2) {
+      const w = vid.videoWidth, h = vid.videoHeight, s = Math.min(1, 720 / Math.max(w, h));
+      cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+      ctx.drawImage(vid, 0, 0, cv.width, cv.height);
+      const img = ctx.getImageData(0, 0, cv.width, cv.height);
+      const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      if (code && code.data) {
+        const m = code.data.match(/ticket\.html#([0-9a-f]{32})/i) || code.data.match(/^([0-9a-f]{32})$/i);
+        if (m) { if (navigator.vibrate) navigator.vibrate(80); stopScan(); location.href = './ticket.html#' + m[1].toLowerCase(); return; }
+        $('sm').textContent = 'Dieser QR-Code gehört nicht zu einer ParkHandling-Buchung.';
+      }
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  if (staff.get()) showMain(); else showLogin();
+})();
+</script>
+</body>
+</html>
