@@ -190,6 +190,17 @@ export function buildToday(
       href: `/fahrzeuge/${b.id}`,
     })
   }
+  // Abholung überfällig (vor heute, Fahrzeug laut App noch bei uns, nicht übergeben) – seit 0.54.1
+  for (const b of live.filter((x) => ON_SITE.includes(x.status) && x.end_at < range.today)) {
+    alerts.push({
+      tone: 'danger',
+      title: `${b.plate} · Abholung ${formatDate(b.end_at).slice(0, 6)} ${formatTime(b.end_at)}`,
+      text: b.key_with_customer
+        ? 'Rückgabe offen, Schlüssel beim Kunden – abgeholt? Dann Übergabe abschließen.'
+        : 'Rückgabe offen – Fahrzeug noch nicht übergeben. Übergabe abschließen oder Buchung prüfen.',
+      href: `/fahrzeuge/${b.id}`,
+    })
+  }
   // Zahlung offen bei Abholung heute
   for (const e of events.filter((x) => x.kind === 'out' && x.unpaid && x.at >= nowIso)) {
     alerts.push({ tone: 'warn', title: `${e.plate} · Zahlung offen`, text: `Abholung ${formatTime(e.at)} – Zahlung vor Übergabe klären.`, href: `/fahrzeuge/${e.bookingId}` })
@@ -243,7 +254,7 @@ export function buildToday(
 export async function loadToday(period: DashboardPeriod = { view: 'tag', offset: 0 }): Promise<TodayData> {
   const range = periodRange(period)
   const weekAgo = berlinDayStart(-7)
-  const [day, overdue, tasks, slots, shuttle] = await Promise.all([
+  const [day, overdue, pickupOverdue, tasks, slots, shuttle] = await Promise.all([
     db()
       .from('booking_list')
       .select('*')
@@ -260,13 +271,20 @@ export async function loadToday(period: DashboardPeriod = { view: 'tag', offset:
       .gte('start_at', weekAgo)
       .lt('start_at', range.today)
       .limit(100),
+    // Rückgabe offen: Abholung vor heute, Fahrzeug noch auf dem Gelände (seit 0.54.1)
+    db()
+      .from('booking_list')
+      .select('*')
+      .in('status', ON_SITE)
+      .lt('end_at', range.today)
+      .limit(100),
     loadTaskBoard(),
     loadBoard(),
     loadTransportBoard(range.today, range.dayAfter).catch(() => [] as TransportJob[]),
   ])
-  const failed = [day, overdue].find((r) => r.error)
+  const failed = [day, overdue, pickupOverdue].find((r) => r.error)
   if (failed?.error) throw new Error(failed.error.message)
   const unique = new Map<string, BookingListItem>()
-  for (const b of [...(day.data ?? []), ...(overdue.data ?? [])] as BookingListItem[]) unique.set(b.id, b)
+  for (const b of [...(day.data ?? []), ...(overdue.data ?? []), ...(pickupOverdue.data ?? [])] as BookingListItem[]) unique.set(b.id, b)
   return buildToday([...unique.values()], tasks, slots, range, new Date(), shuttle)
 }

@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.54.1 – 01.12.2026
+
+### Behoben
+- **Übersicht zeigt überfällige Rückgaben:** Ein Fahrzeug, dessen Abholung an einem früheren Tag war und das in der App noch nicht übergeben ist, erscheint jetzt rot unter „Braucht Aufmerksamkeit“ („Rückgabe offen“, mit Hinweis, wenn der Kunde den Schlüssel hat). Bisher zeigte die Übersicht nur Abholungen des gewählten Tages; in der Buchungsliste stand das Fahrzeug schon unter „Rückgabe offen“
+
 ## 0.54.0 – 01.12.2026
 
 ### Neu
