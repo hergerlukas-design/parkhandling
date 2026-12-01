@@ -295,6 +295,15 @@ export async function setKeyWithCustomer(id: string, value: boolean): Promise<vo
   if (error) throw new Error(error.message)
 }
 
+/** Zahlung von Hand erfassen (z. B. PayPal, bar): bezahlt mit Zahlungsart, Betrag und Zeitpunkt (seit 0.54.0) */
+export async function recordPayment(id: string, payment: { method: string; amount: number | null }): Promise<void> {
+  const { error } = await db()
+    .from('bookings')
+    .update({ payment_status: 'paid', payment_method: payment.method, paid_amount: payment.amount, paid_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
 export async function confirmImportFlag(id: string, flag: string): Promise<string[]> {
   const { data, error } = await db().rpc('confirm_booking_import_flag', { p_id: id, p_flag: flag })
   if (error) throw new Error(error.message)

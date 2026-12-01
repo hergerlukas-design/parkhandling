@@ -1,4 +1,4 @@
-import type { BookingStatus, FuelType, LocationArea, LocationStatus, ReturnMode } from '../types/domain'
+import type { BookingStatus, FuelType, LocationArea, LocationStatus, PaymentStatus, ReturnMode } from '../types/domain'
 import { supabase } from './supabase'
 
 function db() {
@@ -182,9 +182,13 @@ export interface ParkedVehicle {
   end_at: string
   status: BookingStatus
   location_code: string | null
+  /** Für die Warnungen im Scanner, seit 0.53.0 */
+  source?: string | null
+  payment_status?: PaymentStatus | null
+  price_total?: number | null
 }
 
-const PARKED_COLUMNS = 'id, plate, customer_name, external_ref, start_at, end_at, status, location_code'
+const PARKED_COLUMNS = 'id, plate, customer_name, external_ref, start_at, end_at, status, location_code, source, payment_status, price_total'
 /** Status, in denen ein Fahrzeug bei uns ist und übergeben werden kann */
 const ON_SITE: BookingStatus[] = ['arrived', 'stored', 'in_service', 'ready', 'in_transit']
 

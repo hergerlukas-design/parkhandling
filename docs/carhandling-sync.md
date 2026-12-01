@@ -55,6 +55,10 @@ Bestätigt am 24.11.2026 (Perplexity): Tabelle `public.bookings` mit u. a. `book
 - Ohne `paid_at` und mit einem offenen Status (`pending`, `open`, `awaiting_payment` …) wird eine **neue** Buchung
   noch nicht angelegt; `expired`/`failed` gilt als Storno
 - Fingerprint, Stripe-IDs und Check-in-Token kommen nicht ins Protokoll
+- Seit 0.54.0 an der Buchung gespeichert: `payment_method`, `paid_amount`, `paid_at`, `confirmation_sent_at`,
+  `confirmation_error` und `staff_note` (als „Notiz im Rechner“). Leere Zahlungsangaben überschreiben keine von Hand
+  erfasste Zahlung
+- Die Notiz (`notes`) folgt dem Rechner nur, solange das Team sie nicht geändert hat (Vergleich mit `external_notes`)
 
 Datum auch als `TT.MM.JJJJ`, Uhrzeit auch `9:00` oder `09:00 Uhr`. Zeiten ohne Zeitzone gelten als Berliner Zeit.
 

@@ -6,7 +6,7 @@ import { MediaThumb, PendingThumb } from '../components/media/MediaThumb'
 import { PhotoCapture } from '../components/media/PhotoCapture'
 import { DamageCard } from '../components/protocols/DamageCard'
 import { SignaturePad } from '../components/protocols/SignaturePad'
-import { Button, Dialog, ErrorList, Field, Switch, TextInput } from '../components/ui'
+import { Button, Dialog, ErrorList, Field, Switch, TextInput, WarningList } from '../components/ui'
 import { isAdminProfile, useAuth } from '../lib/auth'
 import { formatDateTime } from '../lib/format'
 import { addPdf, addSignature, fullRef, uploadQueue, useMediaUrl, useObjectUrl, useUploadQueue, type MediaOwner } from '../lib/media/mediaService'
@@ -55,6 +55,7 @@ import {
 } from '../lib/protocols'
 import { getCheckinCandidate, keyHint, moveVehicle, recommendedSuggestion, suggestLocations, type Suggestion } from '../lib/siteplan'
 import { reportCheckin } from '../lib/ticket'
+import { bookingWarnings } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
 import type { FuelType, ProtocolType } from '../types/domain'
 
@@ -593,6 +594,7 @@ export function ProtocolPage() {
           <Button onClick={() => setRetry((n) => n + 1)}>Erneut versuchen</Button>
         </div>
       )}
+      {!isFinal && <WarningList warnings={bookingWarnings(booking, type)} />}
       {notice && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink" role="status">{notice}</p>}
       <ErrorList errors={errors} />
 

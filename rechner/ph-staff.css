@@ -1,0 +1,48 @@
+@import url('./fonts.css');
+:root{--bg:#3e3e40;--panel:#353537;--panel-2:#2d2d2f;--text:#fff;--muted:rgba(255,255,255,.72);--faint:rgba(255,255,255,.55);--line:rgba(255,255,255,.16);--line-strong:rgba(255,255,255,.34);--red:#d8262e;--ok:#3fb27f;--warn:#e7a33a;--err:#ff6b70;--head:'Montserrat',system-ui,sans-serif;--sans:'Mulish',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit}
+h1,h2,h3{font-family:var(--head);font-weight:500;line-height:1.25}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--panel-2);border-bottom:1px solid var(--line)}
+.top .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--head);font-weight:600;letter-spacing:.04em}
+.top .brand img{width:36px;height:auto}
+.top .brand span{color:var(--red)}
+.top .act{display:flex;gap:8px}
+.wrap{max-width:760px;margin:0 auto;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);padding:20px;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:15px;padding:12px 18px;min-height:46px;border:1px solid var(--line-strong);background:rgba(0,0,0,.2);color:#fff;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:#fff}
+.btn.primary{background:var(--red);border-color:var(--red)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#0d1f17}
+.btn.small{min-height:36px;padding:6px 12px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:default}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:0;background:rgba(0,0,0,.22);color:#fff;color-scheme:dark}
+input:focus,textarea:focus{outline:none;border-color:#fff}
+label.l{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.msg{min-height:1.4em;color:var(--err);font-size:14px;margin-top:10px}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:3px 8px;border:1px solid currentColor;white-space:nowrap}
+.badge.paid{color:var(--ok)}.badge.open{color:var(--warn)}.badge.in{color:#7fb6ff}.badge.out{color:var(--faint)}.badge.bad{color:var(--err)}
+dl.kv{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:8px 14px;font-size:15px}
+dl.kv dt{color:var(--muted)}
+dl.kv dd{font-weight:600;word-break:break-word}
+.big{font-family:var(--head);font-size:26px;font-weight:600;letter-spacing:.04em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:0;margin-bottom:16px;border:1px solid var(--line-strong)}
+.tabs button{flex:1;font:inherit;font-weight:700;font-size:14px;padding:12px 8px;background:transparent;color:var(--muted);border:0;cursor:pointer}
+.tabs button.on{background:#fff;color:#2d2d2f}
+.list{list-style:none}
+.list li a{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid var(--line);text-decoration:none}
+.list li:first-child a{border-top:0}
+.list .t{font-family:var(--head);font-weight:600;font-size:18px}
+.list .n{font-weight:700}
+.list .s{font-size:13px;color:var(--muted)}
+.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.stat b{color:#fff;font-size:18px}
+video{width:100%;max-height:60vh;background:#000;display:block}
+.alert{border-left:4px solid var(--warn);padding:10px 14px;background:rgba(231,163,58,.12);margin-bottom:14px;font-size:15px}
+.alert.err{border-color:var(--err);background:rgba(255,107,112,.12)}
+.alert.ok{border-color:var(--ok);background:rgba(63,178,127,.12)}
+@media (max-width:520px){dl.kv{grid-template-columns:1fr;gap:2px}dl.kv dd{margin-bottom:8px}.list li a{grid-template-columns:54px 1fr}.list li a .badge{grid-column:2}}

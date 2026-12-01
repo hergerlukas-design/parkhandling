@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PH Angebote">
+<title>Angebotslinks | ParkHandling</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="apple-touch-icon" href="./favicon.png">
+<link rel="stylesheet" href="./ph-staff.css">
+<style>
+  .wrap{max-width:900px}
+  h2{font-size:22px;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .f{margin-bottom:14px}
+  .sec{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+  .sec:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+  .items .it{display:grid;grid-template-columns:1fr 150px 40px;gap:8px;margin-bottom:8px}
+  .items .it button{min-height:46px;padding:0}
+  .chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+  .chk input{width:20px;height:20px;margin-top:2px;flex:none}
+  .ref{font-size:13px;color:var(--muted);margin-top:6px}
+  .ref b{color:#fff}
+  .total-in{font-family:var(--head);font-size:24px;font-weight:600}
+  .result{border-color:var(--ok)}
+  .linkbox{display:flex;gap:8px;margin:12px 0}
+  .linkbox input{font-size:14px}
+  .qr{background:#fff;width:150px;padding:6px}
+  .qr svg{display:block;width:100%;height:auto}
+  .rgrid{display:grid;grid-template-columns:1fr 150px;gap:18px;align-items:start}
+  .ol{list-style:none}
+  .ol li{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:14px 0;border-top:1px solid var(--line)}
+  .ol li:first-child{border-top:0}
+  .ol .t{font-weight:700}
+  .ol .m{font-size:13px;color:var(--muted)}
+  .ol .a{font-family:var(--head);font-weight:600;font-size:18px;text-align:right;white-space:nowrap}
+  .ol .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+  .field-err{display:block;color:var(--err);font-size:13px;margin-top:4px}
+  @media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.rgrid{grid-template-columns:1fr}.items .it{grid-template-columns:1fr 110px 40px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./angebote.html"><img src="./logo.png" alt=""><b>Angebots<span>links</span></b></a>
+  <div class="act" id="topact"></div>
+</header>
+<main class="wrap">
+  <section id="login" hidden>
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h2 style="margin-bottom:6px">Anmeldung</h2>
+      <p class="muted" style="font-size:14px;margin-bottom:16px">Gleiche PIN wie beim Check-in. Die Anmeldung gilt 30 Tage auf diesem Gerät.</p>
+      <form id="lf">
+        <label class="l" for="pin">PIN</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required>
+        <button class="btn primary" style="width:100%;margin-top:14px" type="submit">Anmelden</button>
+        <p class="msg" id="lm"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="main" hidden>
+    <div class="tabs" role="tablist">
+      <button data-tab="new" class="on">Neues Angebot</button>
+      <button data-tab="list">Übersicht</button>
+    </div>
+
+    <div id="tab-new">
+      <div class="card result" id="result" hidden></div>
+      <form class="card" id="of" novalidate>
+        <h2>Festpreis-Link erstellen</h2>
+        <p class="sub">Der Kunde öffnet den Link, sieht Leistungen und Gesamtpreis, ergänzt fehlende Angaben und zahlt per Karte, Apple Pay, Google Pay, Klarna oder PayPal. Die Buchung bekommt eine normale PH-Buchungsnummer und landet im Dashboard.</p>
+
+        <p class="sec">Angebot</p>
+        <div class="grid2">
+          <div class="f"><label class="l" for="o-no">Angebotsnummer</label><input id="o-no" maxlength="40"></div>
+          <div class="f"><label class="l" for="o-valid">Gültig bis</label><input id="o-valid" type="date"></div>
+        </div>
+        <div class="f"><label class="l" for="o-title">Titel für den Kunden</label><input id="o-title" maxlength="140" placeholder="z. B. Park &amp; Fly Business Indoor mit Übernachtung am Campus"></div>
+        <label class="l">Positionen <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">(werden dem Kunden angezeigt)</span></label>
+        <div class="items" id="items"></div>
+        <button type="button" class="btn small" id="add-item">+ Position</button>
+
+        <div class="grid2" style="margin-top:18px">
+          <div class="f"><label class="l" for="o-amount">Gesamtpreis brutto (€)</label><input id="o-amount" class="total-in" type="number" step="0.01" min="1" inputmode="decimal" placeholder="447,50"></div>
+          <div class="f"><label class="l" for="o-lang">Sprache Kunde</label><select id="o-lang"><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
+        </div>
+
+        <p class="sec">Kunde</p>
+        <div class="grid2">
+          <div class="f"><label class="l" for="p-fn">Vorname</label><input id="p-fn" maxlength="80"></div>
+          <div class="f"><label class="l" for="p-ln">Nachname</label><input id="p-ln" maxlength="80"></div>
+          <div class="f"><label class="l" for="p-mail">E-Mail</label><input id="p-mail" type="email" maxlength="254"></div>
+          <div class="f"><label class="l" for="p-tel">Telefon</label><input id="p-tel" type="tel" maxlength="40"></div>
+        </div>
+        <div class="f"><label class="l" for="p-firma">Firma <span class="faint">(optional)</span></label><input id="p-firma" maxlength="120"></div>
+
+        <p class="sec">Parken</p>
+        <div class="grid2">
+          <div class="f"><label class="l" for="p-tarif">Tarif</label><select id="p-tarif"><option value="economy">Economy (Outdoor)</option><option value="carcover">Economy + (Outdoor mit Car-Cover)</option><option value="business" selected>Business (Indoor)</option><option value="premium">Premium (Indoor)</option></select></div>
+          <div class="f"><label class="l" for="p-rm">Transfer</label><select id="p-rm"><option value="shuttle">Shuttle zum/vom Terminal</option><option value="self">Selbst bringen/abholen</option><option value="valet">Hol-/Bring-Service</option></select></div>
+        </div>
+        <div class="grid2">
+          <div class="f"><label class="l" for="p-von">Anreise</label><input id="p-von" type="date"></div>
+          <div class="f"><label class="l" for="p-zan">Uhrzeit Anreise <span class="faint">(optional)</span></label><input id="p-zan" type="time" step="300" min="05:00" max="23:00"></div>
+          <div class="f"><label class="l" for="p-bis">Abreise / Rückkehr</label><input id="p-bis" type="date"></div>
+          <div class="f"><label class="l" for="p-zab">Uhrzeit Rückkehr <span class="faint">(optional)</span></label><input id="p-zab" type="time" step="300" min="05:00" max="23:00"></div>
+        </div>
+        <label class="chk f"><input type="checkbox" id="p-ev"> <span>E-Auto laden (im Paket enthalten)</span></label>
+        <div class="grid2">
+          <div class="f"><label class="l" for="p-kz">Kennzeichen <span class="faint">(optional)</span></label><input id="p-kz" maxlength="20"></div>
+          <div class="f"><label class="l" for="p-mod">Fahrzeugmodell <span class="faint">(optional)</span></label><input id="p-mod" maxlength="100"></div>
+        </div>
+        <p class="ref" id="listref"></p>
+
+        <p class="sec">Optionen</p>
+        <label class="chk f"><input type="checkbox" id="o-lock" checked> <span>Tarif, Zeitraum, Transfer und Laden für den Kunden sperren</span></label>
+        <div class="f"><label class="l" for="o-note">Interne Notiz <span class="faint">(sieht der Kunde nicht)</span></label><textarea id="o-note" rows="2" maxlength="1000"></textarea></div>
+
+        <button class="btn primary" type="submit" id="o-save" style="width:100%;margin-top:6px">Link erstellen</button>
+        <p class="msg" id="om"></p>
+      </form>
+    </div>
+
+    <div id="tab-list" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Angebote</h2><button class="btn small" id="reload">Aktualisieren</button></div>
+        <ul class="ol" id="ol"><li class="muted">Wird geladen …</li></ul>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="./vendor/qrcode.js"></script>
+<script src="./ph-common.js"></script>
+<script>
+(function(){
+  const { call, staff, esc, d, eur } = PH;
+  const $ = id => document.getElementById(id);
+  const BASE = 'https://parkhandling-rechner.pplx.app/';
+  const TARIFS = { economy:[49,6,'Economy',4.5], carcover:[55,6.5,'Economy +',5], business:[65,7,'Business',6], premium:[89,11,'Premium',10] };
+  const linkFor = o => BASE + '?angebot=' + o.code + (o.language === 'en' ? '&lang=en' : '');
+  const fmtCode = c => c.replace(/(.{5})(.{5})/, '$1-$2');
+
+  async function scall(body){
+    try { return await call(Object.assign({ staff_token: staff.get() }, body)); }
+    catch(e){ if (e.status === 401) { staff.clear(); showLogin(); } throw e; }
+  }
+  function showLogin(){ $('login').hidden = false; $('main').hidden = true; $('topact').innerHTML = ''; setTimeout(() => $('pin').focus(), 50); }
+  function showMain(){
+    $('login').hidden = true; $('main').hidden = false;
+    $('topact').innerHTML = '<a class="btn small" href="./checkin.html">Check-in</a><button class="btn small" id="logout">Abmelden</button>';
+    $('logout').onclick = () => { staff.clear(); location.href = './angebote.html'; };
+    setTab(location.hash === '#list' ? 'list' : 'new');
+  }
+  $('lf').onsubmit = async e => {
+    e.preventDefault(); $('lm').textContent = '';
+    try { const r = await call({ action:'staff_login', pin: $('pin').value.trim() }); staff.set(r.staff_token); $('pin').value = ''; showMain(); }
+    catch(err){ $('lm').textContent = err.status === 429 ? 'Zu viele Versuche. Bitte später erneut versuchen.' : 'PIN falsch.'; }
+  };
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { history.replaceState(null, '', '#' + b.dataset.tab); setTab(b.dataset.tab); });
+  function setTab(t){
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    $('tab-new').hidden = t !== 'new'; $('tab-list').hidden = t !== 'list';
+    if (t === 'list') loadList();
+  }
+
+  // ---------- Formular ----------
+  const isoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Berlin' }).format(new Date());
+  const addDays = (iso, n) => { const x = new Date(iso + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
+  function resetForm(){
+    $('of').reset();
+    const t = isoToday();
+    $('o-no').value = 'PH-A-' + t.slice(0,4) + '-' + t.slice(5,7) + t.slice(8,10) + '-01';
+    $('o-valid').value = addDays(t, 14);
+    $('items').innerHTML = ''; addItem(); addItem();
+    updateRef();
+  }
+  function addItem(label, amount){
+    const row = document.createElement('div'); row.className = 'it';
+    row.innerHTML = '<input class="it-l" maxlength="160" placeholder="Leistung, z. B. Business Indoor 17.12.–08.01."><input class="it-a" maxlength="30" placeholder="z. B. 79,00 €"><button type="button" class="btn small" aria-label="Position entfernen">×</button>';
+    row.querySelector('.it-l').value = label || ''; row.querySelector('.it-a').value = amount || '';
+    row.querySelector('button').onclick = () => row.remove();
+    $('items').appendChild(row);
+  }
+  $('add-item').onclick = () => addItem();
+  function updateRef(){
+    const v = $('p-von').value, b = $('p-bis').value, t = TARIFS[$('p-tarif').value];
+    if (!v || !b || b < v) { $('listref').textContent = ''; return; }
+    const days = Math.round((Date.parse(b) - Date.parse(v)) / 86400000) + 1;
+    const park = Math.round((t[0] + Math.max(0, Math.min(days, 14) - 5) * t[1] + Math.max(0, days - 14) * t[3]) * 100) / 100;
+    const rm = $('p-rm').value;
+    const base = rm === 'valet' ? park + 24.5 : rm === 'self' ? park - Math.round(park * 10) / 100 : park;
+    const list = Math.round((base + ($('p-ev').checked ? 10 : 0)) * 100) / 100;
+    $('listref').innerHTML = `Zum Vergleich, Listenpreis laut Rechner: <b>${eur(list)}</b> für ${days} Tage ${esc(t[2])}${rm === 'valet' ? ' inkl. Hol-/Bring-Service' : rm === 'self' ? ' mit 10 % Selbstbringer-Nachlass' : ''}${$('p-ev').checked ? ' + Ladepauschale' : ''}.`;
+  }
+  ['p-von','p-bis','p-tarif','p-rm','p-ev'].forEach(id => $(id).addEventListener('change', updateRef));
+  $('p-von').addEventListener('change', () => { if ($('p-von').value) $('p-bis').min = $('p-von').value; });
+
+  function showErrs(fields){
+    document.querySelectorAll('.field-err').forEach(x => x.remove());
+    const map = { title:'o-title', amount:'o-amount', valid_until:'o-valid', pickup_date:'p-bis' };
+    let first = null;
+    Object.entries(fields || {}).forEach(([k, v]) => { const el = $(map[k]); if (!el) return; const s = document.createElement('span'); s.className = 'field-err'; s.textContent = v; el.after(s); first = first || el; });
+    if (first) first.focus();
+  }
+  $('of').onsubmit = async e => {
+    e.preventDefault(); $('om').textContent = ''; showErrs({});
+    const amount = Number(String($('o-amount').value).replace(',', '.'));
+    const errs = {};
+    if (!$('o-title').value.trim()) errs.title = 'Bitte einen Titel angeben.';
+    if (!(amount >= 1)) errs.amount = 'Bitte den Gesamtpreis angeben.';
+    if ($('p-von').value && $('p-bis').value && $('p-bis').value < $('p-von').value) errs.pickup_date = 'Abreise liegt vor der Anreise.';
+    if (Object.keys(errs).length) { showErrs(errs); return; }
+    const items = [...document.querySelectorAll('#items .it')].map(r => ({ label: r.querySelector('.it-l').value.trim(), amount: r.querySelector('.it-a').value.trim() })).filter(x => x.label);
+    const offer = {
+      offer_no: $('o-no').value.trim(), title: $('o-title').value.trim(), items, amount, valid_until: $('o-valid').value || null,
+      language: $('o-lang').value, lock_dates: $('o-lock').checked, internal_note: $('o-note').value.trim(),
+      prefill: {
+        first_name: $('p-fn').value.trim(), last_name: $('p-ln').value.trim(), email: $('p-mail').value.trim(), phone: $('p-tel').value.trim(), company: $('p-firma').value.trim(),
+        tariff_code: $('p-tarif').value, return_mode: $('p-rm').value, arrival_date: $('p-von').value, pickup_date: $('p-bis').value,
+        arrival_time: $('p-zan').value, pickup_time: $('p-zab').value, charging: $('p-ev').checked,
+        plate: $('p-kz').value.trim(), vehicle_model: $('p-mod').value.trim(),
+      },
+    };
+    $('o-save').disabled = true; $('o-save').textContent = 'Wird erstellt …';
+    try {
+      const r = await scall({ action:'staff_offer_create', offer });
+      showResult(r.offer); resetForm();
+    } catch(err) {
+      if (err.data && err.data.fields) showErrs(err.data.fields);
+      $('om').textContent = err.message || 'Fehler beim Erstellen.';
+    } finally { $('o-save').disabled = false; $('o-save').textContent = 'Link erstellen'; }
+  };
+
+  function shareTexts(o){
+    const link = linkFor(o), en = o.language === 'en', name = [o.prefill && o.prefill.first_name, o.prefill && o.prefill.last_name].filter(Boolean).join(' ');
+    const subj = en ? `Your ParkHandling offer ${o.offer_no || ''}`.trim() : `Ihr ParkHandling-Angebot ${o.offer_no || ''}`.trim();
+    const body = en
+      ? `Hello ${name || ''},\n\nthank you for your request. You can book and pay your package "${o.title}" for ${eur(o.amount)} directly via this link:\n\n${link}\n\nYou can pay by card, Apple Pay, Google Pay, Klarna or PayPal.\n\nKind regards\nParkHandling`
+      : `Hallo ${name || ''},\n\nvielen Dank für Ihre Anfrage. Ihr Paket „${o.title}“ zum Gesamtpreis von ${eur(o.amount)} können Sie direkt über diesen Link buchen und bezahlen:\n\n${link}\n\nSie zahlen wahlweise per Karte, Apple Pay, Google Pay, Klarna oder PayPal.\n\nMit freundlichen Grüßen\nParkHandling`;
+    return { link, subj, body, mail: (o.prefill && o.prefill.email) || '' };
+  }
+  function qr(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'QR-Code' }); } catch(_) { return ''; } }
+  function showResult(o){
+    const s = shareTexts(o), box = $('result');
+    box.hidden = false;
+    box.innerHTML = `<div class="rgrid"><div>
+        <p class="badge paid" style="margin-bottom:10px">Link erstellt</p>
+        <h2>${esc(o.title)}</h2>
+        <p class="muted">${esc(o.offer_no || '')} · Code <b>${fmtCode(o.code)}</b> · <b>${eur(o.amount)}</b>${o.valid_until ? ' · gültig bis ' + d(o.valid_until) : ''}</p>
+        <div class="linkbox"><input id="r-link" readonly value="${esc(s.link)}"><button class="btn small primary" id="r-copy" type="button">Kopieren</button></div>
+        <div class="row">
+          <a class="btn small" href="mailto:${encodeURIComponent(s.mail)}?subject=${encodeURIComponent(s.subj)}&body=${encodeURIComponent(s.body)}">Per E-Mail senden</a>
+          <a class="btn small" href="https://wa.me/?text=${encodeURIComponent(s.body)}" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="btn small" href="${esc(s.link)}" target="_blank" rel="noopener">Kundenansicht öffnen</a>
+        </div></div>
+      <div class="qr">${qr(s.link)}</div></div>`;
+    $('r-copy').onclick = async () => { try { await navigator.clipboard.writeText(s.link); $('r-copy').textContent = 'Kopiert'; } catch(_) { $('r-link').select(); document.execCommand('copy'); $('r-copy').textContent = 'Kopiert'; } };
+    box.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  // ---------- Übersicht ----------
+  function statusOf(o, today){
+    if (o.status === 'cancelled') return ['Zurückgezogen','out'];
+    const b = o.booking;
+    if (b && b.status === 'paid') return ['Bezahlt' + (b.payment_method ? ' · ' + b.payment_method : ''),'paid'];
+    if (b && b.status === 'refunded') return ['Erstattet','bad'];
+    if (b && (b.status === 'registered' || b.status === 'checkout_open')) return ['Gebucht, Zahlung offen','open'];
+    if (o.valid_until && o.valid_until < today) return ['Abgelaufen','bad'];
+    return ['Offen','in'];
+  }
+  async function loadList(){
+    const ol = $('ol'); ol.innerHTML = '<li class="muted">Wird geladen …</li>';
+    try {
+      const r = await scall({ action:'staff_offer_list' });
+      if (!r.offers.length) { ol.innerHTML = '<li class="muted">Noch keine Angebote angelegt.</li>'; return; }
+      ol.innerHTML = r.offers.map(o => {
+        const [st, cls] = statusOf(o, r.today), p = o.prefill || {};
+        const name = [p.first_name, p.last_name].filter(Boolean).join(' ');
+        return `<li data-code="${esc(o.code)}">
+          <div><div class="t">${esc(o.title)}</div>
+            <div class="m">${esc(o.offer_no || fmtCode(o.code))}${name ? ' · ' + esc(name) : ''}${p.arrival_date ? ' · ' + d(p.arrival_date) + '–' + d(p.pickup_date) : ''}${o.valid_until ? ' · gültig bis ' + d(o.valid_until) : ''}</div>
+            <div class="m" style="margin-top:4px"><span class="badge ${cls}">${esc(st)}</span>${o.booking_ref ? ' &nbsp;' + esc(o.booking_ref) : ''}</div></div>
+          <div class="a">${eur(o.amount)}</div>
+          <div class="acts">
+            <button class="btn small" data-act="copy">Link kopieren</button>
+            <button class="btn small" data-act="show">Teilen</button>
+            ${o.status === 'open' && !(o.booking && o.booking.status === 'paid') ? '<button class="btn small" data-act="cancel">Zurückziehen</button>' : ''}
+          </div></li>`;
+      }).join('');
+      ol.querySelectorAll('button[data-act]').forEach(b => b.onclick = async () => {
+        const code = b.closest('li').dataset.code, o = r.offers.find(x => x.code === code);
+        if (b.dataset.act === 'copy') { try { await navigator.clipboard.writeText(linkFor(o)); b.textContent = 'Kopiert'; } catch(_) { prompt('Link', linkFor(o)); } }
+        if (b.dataset.act === 'show') { setTab('new'); history.replaceState(null, '', '#new'); showResult(o); }
+        if (b.dataset.act === 'cancel') {
+          if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich zurückziehen?'; return; }
+          try { await scall({ action:'staff_offer_cancel', code }); loadList(); } catch(err) { b.textContent = err.message || 'Fehler'; }
+        }
+      });
+    } catch(err) { ol.innerHTML = `<li class="muted">${esc(err.message || 'Fehler beim Laden')}</li>`; }
+  }
+  $('reload').onclick = loadList;
+
+  resetForm();
+  if (staff.get()) showMain(); else showLogin();
+})();
+</script>
+</body>
+</html>

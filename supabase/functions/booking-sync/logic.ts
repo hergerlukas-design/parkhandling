@@ -37,7 +37,12 @@ export interface SyncInput {
   /** Check-in-Stand bei CarHandling (ISO); null = zurückgenommen, fehlt = nicht mitgeschickt */
   checked_in_at?: string | null
   checked_out_at?: string | null
+  /** Zahlung, Bestätigungsmail und interne Notiz laut Rechner (seit 0.54.0); nur mitgeschickte Felder */
+  payment?: Rec
 }
+
+/** Felder des Rechners, die unverändert an der Buchung gespeichert werden (Spaltenname im Dashboard = Schlüssel) */
+const PAYMENT_FIELDS = ['payment_method', 'paid_amount', 'paid_at', 'confirmation_sent_at', 'confirmation_error', 'staff_note'] as const
 
 /**
  * Hülle eines Supabase Database Webhooks: { type: INSERT|UPDATE|DELETE, table, schema, record, old_record }.
@@ -182,7 +187,27 @@ export function mapRecord(record: Rec, deleted: boolean): SyncInput {
   if (token) input.checkin_token = token
   if ('checked_in_at' in record) input.checked_in_at = isoOrNull(record.checked_in_at)
   if ('checked_out_at' in record) input.checked_out_at = isoOrNull(record.checked_out_at)
+  const payment = paymentFields(record)
+  if (Object.keys(payment).length) input.payment = payment
   return input
+}
+
+/** Zahlungsart, Betrag, Datum, Mailstatus und interne Notiz; ungültige Werte werden zu null */
+export function paymentFields(r: Rec): Rec {
+  const out: Rec = {}
+  for (const k of PAYMENT_FIELDS) {
+    if (!(k in r)) continue
+    if (k === 'paid_amount') {
+      const n = num(r[k])
+      out[k] = n !== null && n >= 0 ? n : null
+    } else if (k === 'paid_at' || k === 'confirmation_sent_at') {
+      out[k] = isoOrNull(r[k])
+    } else {
+      const v = str(r[k])
+      out[k] = v ? v.slice(0, 2000) : null
+    }
+  }
+  return out
 }
 
 /** Ticket-Code (Kunden-QR) des Datensatzes, 32 Hex-Zeichen klein */

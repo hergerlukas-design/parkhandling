@@ -172,3 +172,18 @@ Deno.test('Kunden-QR und Check-in-Stand', () => {
   eq(mapRecord({ ...formRecord, checkin_token: 'kurz' }, false).checkin_token, undefined, 'ungültiger Code ignoriert')
   eq(mapRecord({ ...formRecord, status: 'cancelled' }, false).checkin_token, undefined, 'Storno ohne Ticket')
 })
+
+Deno.test('Zahlung, Bestätigungsmail und interne Notiz (0.54.0)', () => {
+  const r = mapRecord({
+    ...carhandlingRow, payment_method: 'card', paid_amount: '64.00', paid_at: '2026-12-01T08:00:00Z',
+    confirmation_sent_at: '2026-12-01T08:01:00Z', confirmation_error: null, staff_note: '  Schlüssel Fach 12 ',
+  }, false)
+  eq(r.payment?.payment_method, 'card', 'Zahlungsart')
+  eq(r.payment?.paid_amount, 64, 'Betrag als Zahl')
+  eq(r.payment?.paid_at, '2026-12-01T08:00:00.000Z', 'Zahlungsdatum')
+  eq(r.payment?.confirmation_sent_at, '2026-12-01T08:01:00.000Z', 'Mail gesendet')
+  eq(r.payment?.confirmation_error, null, 'kein Mailfehler')
+  eq(r.payment?.staff_note, 'Schlüssel Fach 12', 'Notiz getrimmt')
+  eq(mapRecord({ ...formRecord }, false).payment, undefined, 'nicht mitgeschickt → nichts')
+  eq(mapRecord({ ...formRecord, paid_amount: 'abc' }, false).payment?.paid_amount, null, 'ungültiger Betrag → null')
+})

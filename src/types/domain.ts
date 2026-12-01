@@ -79,6 +79,17 @@ export interface Booking extends Row {
   /** Check-in/Check-out laut CarHandling-Backend (Rechner-Buchungen, seit 0.39.0) */
   carhandling_checked_in_at?: string | null
   carhandling_checked_out_at?: string | null
+  /** Zahlung laut Rechner (Stripe) oder von Hand erfasst (seit 0.54.0) */
+  payment_method?: string | null
+  paid_amount?: number | null
+  paid_at?: string | null
+  /** Bestätigungsmail des Rechners: gesendet bzw. Fehler (seit 0.54.0) */
+  confirmation_sent_at?: string | null
+  confirmation_error?: string | null
+  /** Interne Notiz aus dem Rechner (Ticket-Seite) */
+  carhandling_note?: string | null
+  /** Zuletzt aus dem Rechner übernommener Notiztext (notes ≠ external_notes: vom Team geändert) */
+  external_notes?: string | null
 }
 
 export interface Service extends Row {
@@ -208,6 +219,21 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   paid: 'Bezahlt',
   refunded: 'Erstattet',
 }
+
+/** Zahlungsart (Stripe im Rechner bzw. von Hand erfasst) */
+export const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  card: 'Karte',
+  klarna: 'Klarna',
+  paypal: 'PayPal',
+  link: 'Link',
+  test: 'Testzahlung',
+  cash: 'Bar',
+  card_terminal: 'Karte vor Ort',
+  transfer: 'Überweisung',
+}
+
+/** Zahlungsarten zum Erfassen von Hand (z. B. PayPal-Ausweichweg des Rechners, Telefonbuchung) */
+export const MANUAL_PAYMENT_METHODS = ['paypal', 'cash', 'card_terminal', 'transfer'] as const
 
 export const FUEL_TYPE_LABEL: Record<FuelType, string> = {
   combustion: 'Benzin/Diesel',

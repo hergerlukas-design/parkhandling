@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Check-in-Code | ParkHandling</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="stylesheet" href="./ph-staff.css">
+<style>
+  .top.hero{position:relative;display:block;padding:0;min-height:200px;border-bottom:0;background:#141416 url('./campus-aerial.jpg') center 42%/cover no-repeat;color:#fff;overflow:hidden}
+  .top.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,20,22,.9) 0%,rgba(20,20,22,.64) 50%,rgba(20,20,22,.2) 100%)}
+  .top.hero .act{position:absolute;top:14px;right:16px;z-index:2}
+  .hbrand{position:relative;z-index:1;display:flex;align-items:center;gap:22px;max-width:760px;margin:0 auto;padding:44px 20px 40px;text-decoration:none;color:#fff}
+  .hbrand img{width:78px;height:auto;flex:none}
+  .ht{display:flex;flex-direction:column;font-family:var(--head)}
+  .ho{font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.78);margin-bottom:8px}
+  .hn{font-size:28px;font-weight:600;letter-spacing:.02em;line-height:1.1}
+  .hn span{color:var(--red)}
+  .hs{font-size:15px;letter-spacing:.04em;margin-top:6px;color:#f2f2f2}
+  .hbar{display:block;width:38px;height:2px;background:var(--red);margin-top:14px}
+  @media (max-width:520px){.top.hero{min-height:0}.hbrand{gap:16px;padding:58px 20px 30px}.hbrand img{width:60px}.hn{font-size:24px}.hs{font-size:14px}}
+  .qrbox{background:#fff;color:#111;text-align:center;padding:22px 18px 18px;margin-bottom:16px}
+  .qrbox .wallet{display:inline-block;margin:6px 0 4px;padding:4px}
+  .qrbox .wallet img{display:block;height:44px;width:auto}
+  .qrbox .qrimg{display:block;width:min(260px,70vw);height:auto;aspect-ratio:1;margin:0 auto 10px}
+  .qrbox .ref{font-family:var(--head);font-size:22px;font-weight:700;letter-spacing:.08em}
+  .qrbox p{font-size:14px;color:#444;margin-top:6px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  @media (max-width:520px){.actions{grid-template-columns:1fr}}
+  textarea{min-height:80px}
+  .wa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px 0 4px;padding:13px 16px;border-radius:8px;background:#128C7E;color:#fff !important;font-weight:700;font-size:15px;text-decoration:none}
+  .wa:hover,.wa:focus-visible{background:#0e7065}
+  .wa svg{width:22px;height:22px;flex:none;fill:#fff}
+  .scanbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:10px}
+  .scanbtn svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+  .scanov{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+  .scanov[hidden]{display:none}
+  .scanov .sv{position:relative;flex:1;overflow:hidden}
+  .scanov video{width:100%;height:100%;max-height:none;object-fit:cover}
+  .scanov .frame{position:absolute;left:50%;top:50%;width:min(68vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--red);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+  .scanov .sb{padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:#141416;color:#fff;text-align:center}
+  .scanov .sb p{font-size:15px;margin-bottom:12px;min-height:1.4em}
+  .scanov .sb .btn{width:100%}
+</style>
+</head>
+<body>
+<header class="top hero">
+  <div class="act" id="topact"></div>
+  <a class="hbrand" href="https://www.parkhandling.de/">
+    <img src="./logo.png" alt="">
+    <span class="ht">
+      <span class="ho" id="hOver">Check-in-Code</span>
+      <b class="hn">Park<span>Handling</span></b>
+      <span class="hs" id="hSub">Park &amp; Fly Flughafen München</span>
+      <i class="hbar"></i>
+    </span>
+  </a>
+</header>
+<main class="wrap" id="app"><p class="muted">Wird geladen …</p></main>
+<div class="scanov" id="scanov" hidden role="dialog" aria-label="QR-Code scannen">
+  <div class="sv"><video id="svid" playsinline muted></video><div class="frame"></div></div>
+  <canvas id="scv" hidden></canvas>
+  <div class="sb"><p id="smsg">Kamera wird gestartet …</p><button class="btn" id="sclose" type="button">Abbrechen</button></div>
+</div>
+<script src="./vendor/qrcode.js"></script>
+<script src="./ph-common.js"></script>
+<script src="./ph-qr.js"></script>
+<script>
+(function(){
+  const { call, scall, staff, esc, d, wd, dt, eur, qrSvg, TICKET } = PH;
+  const app = document.getElementById('app'), topact = document.getElementById('topact');
+  let token = (location.hash || '').slice(1).toLowerCase().replace(/[^0-9a-f]/g, '');
+  if (!/^[0-9a-f]{32}$/.test(token)) { app.innerHTML = '<div class="card"><h2>Kein gültiger Code</h2><p class="muted">Bitte den Link aus Ihrer Buchungsbestätigung verwenden. / Please use the link from your booking confirmation.</p></div>'; return; }
+  const url = TICKET + token;
+
+  // Mitarbeiter: neues Ticket ohne Neuladen öffnen, damit Safari die Kamerafreigabe der Seite behält
+  window.addEventListener('hashchange', () => {
+    const nt = (location.hash || '').slice(1).toLowerCase().replace(/[^0-9a-f]/g, '');
+    if (staff.get() && /^[0-9a-f]{32}$/.test(nt)) { if (nt !== token) { token = nt; cur = null; app.innerHTML = '<p class="muted">Wird geladen …</p>'; window.scrollTo(0,0); staffView(); } }
+    else location.reload();
+  });
+  if (staff.get()) staffView(); else customerView();
+
+  // ---------- Kundenansicht ----------
+  async function customerView(){
+    let r;
+    try { r = await call({ action:'ticket', token }); }
+    catch(e){ app.innerHTML = '<div class="card"><h2>Buchung nicht gefunden</h2><p class="muted">Bitte wenden Sie sich an fly@parkhandling.com.</p></div>'; return; }
+    const t = r.ticket, en = t.language === 'en';
+    const T = (a, b) => en ? b : a;
+    document.documentElement.lang = en ? 'en' : 'de';
+    const waLink = 'https://wa.me/4915119148389?text=' + encodeURIComponent(en
+      ? `Hello ParkHandling, I have a question about my booking ${t.booking_ref} (${t.name}).`
+      : `Hallo ParkHandling, ich habe eine Frage zu meiner Buchung ${t.booking_ref} (${t.name}).`);
+    document.getElementById('hOver').textContent = T('Ihr Check-in-Code', 'Your check-in code');
+    document.getElementById('hSub').textContent = T('Park & Fly Flughafen München', 'Park & Fly Munich Airport');
+    document.title = T('Check-in-Code', 'Check-in code') + ' ' + t.booking_ref + ' | ParkHandling';
+    topact.innerHTML = `<a class="btn small" href="./checkin.html?next=${encodeURIComponent('/ticket.html#' + token)}">${T('Mitarbeiter','Staff')}</a>`;
+    app.innerHTML = `
+      ${t.paid ? '' : `<div class="alert">${T('Für diese Buchung liegt noch kein Zahlungseingang vor.','No payment has been received for this booking yet.')}</div>`}
+      ${t.checked_out ? `<div class="alert ok">${T('Ihr Fahrzeug wurde bereits zurückgegeben. Gute Heimfahrt.','Your vehicle has already been returned. Safe journey home.')}</div>`
+        : t.checked_in ? `<div class="alert ok">${T('Ihr Fahrzeug ist bei uns eingecheckt.','Your vehicle is checked in with us.')}</div>` : ''}
+      <div class="qrbox">
+        <img id="qrimg" class="qrimg" alt="QR-Code">
+        <div class="ref">${esc(t.booking_ref)}</div>
+        <p>${T('Bitte halten Sie diesen QR-Code bei Ihrer Ankunft bereit.','Please have this QR code ready when you arrive.')}</p>
+        ${r.wallet_url ? `<a class="wallet" href="${esc(r.wallet_url)}"><img src="./wallet-badge-${en ? 'en' : 'de'}.svg" alt="${T('Zu Apple Wallet hinzufügen','Add to Apple Wallet')}"></a>
+        ${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '' : `<p class="muted" style="font-size:13px">${T('Zum Hinzufügen bitte auf dem iPhone oder Mac öffnen.','To add it, please open this page on your iPhone or Mac.')}</p>`}` : ''}
+      </div>
+      <div class="card">
+        <dl class="kv">
+          <dt>${T('Name','Name')}</dt><dd>${esc(t.name)}</dd>
+          <dt>${T('Tarif','Rate')}</dt><dd>${esc(t.tariff)}</dd>
+          <dt>${T('Anreise','Arrival')}</dt><dd>${wd(t.arrival_date, en)} ${d(t.arrival_date)}, ${esc(t.arrival_time)}${T(' Uhr','')}</dd>
+          <dt>${T('Rückkehr','Return')}</dt><dd>${wd(t.pickup_date, en)} ${d(t.pickup_date)}, ${esc(t.pickup_time)}${T(' Uhr','')}</dd>
+          <dt>${T('Kennzeichen','Licence plate')}</dt><dd>${esc(t.plate)}</dd>
+          <dt>${T('Bringen/Abholen','Drop-off/pick-up')}</dt><dd>${esc(t.return_mode)}</dd>
+          ${t.charging ? `<dt>${T('E-Auto laden','EV charging')}</dt><dd>${T('Ja','Yes')}</dd>` : ''}
+        </dl>
+      </div>
+      <div class="card">
+        <p class="muted" style="font-size:14px">ParkHandling · Münchner Str. 60 · 85467 Neuching<br>
+        <a href="https://www.google.com/maps/search/?api=1&query=ParkHandling%2C+M%C3%BCnchner+Str.+60%2C+85467+Neuching&query_place_id=ChIJ1c7lW-MPnkcRkdHoN5bfD8A" rel="noopener">Google Maps</a> · <a href="mailto:fly@parkhandling.com">fly@parkhandling.com</a></p>
+        <a class="wa" href="${esc(waLink)}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2.1 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.3c-2.1 0-4.1-.6-5.9-1.7l-.4-.3-3.8 1.2 1.2-3.7-.3-.4c-1.2-1.8-1.9-3.9-1.9-6 0-5.9 4.9-10.6 11-10.6s11 4.8 11 10.6S22.1 26.3 16 26.3zm6-7.9c-.3-.2-2-1-2.3-1.1-.3-.1-.5-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.6-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.5c-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.8 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 2-.8 2.2-1.6.3-.8.3-1.4.2-1.6-.1-.1-.3-.2-.6-.4z"/></svg>${T('Fragen per WhatsApp','Questions via WhatsApp')}</a>
+        <p class="muted" style="font-size:13px;text-align:center">${T('Täglich 05:00–22:00 Uhr · Ihre Buchungsnummer ist bereits eingetragen.','Daily 05:00–22:00 · Your booking number is already included.')}</p>
+      </div>`;
+    phQr.render(url, document.getElementById('qrimg'), 260);
+  }
+
+  // ---------- Scanner direkt auf der Ticketseite ----------
+  const sov = document.getElementById('scanov'), svid = document.getElementById('svid'), smsg = document.getElementById('smsg'), scv = document.getElementById('scv');
+  let sstream = null, sraf = 0, sctx = null;
+  function loadJsQR(){
+    if (window.jsQR) return Promise.resolve();
+    return new Promise((ok, err) => { const el = document.createElement('script'); el.src = './vendor/jsQR.js'; el.onload = ok; el.onerror = err; document.head.appendChild(el); });
+  }
+  async function openScan(){
+    sov.hidden = false; smsg.textContent = 'Kamera wird gestartet …';
+    try {
+      await loadJsQR();
+      sstream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      svid.srcObject = sstream; await svid.play();
+      smsg.textContent = 'QR-Code des Kunden in den Rahmen halten.';
+      sctx = scv.getContext('2d', { willReadFrequently: true });
+      stick();
+    } catch(e){ closeScan(true); smsg.textContent = 'Kamera nicht verfügbar. Bitte Kamerazugriff in Safari erlauben.'; sov.hidden = false; }
+  }
+  function closeScan(keep){ cancelAnimationFrame(sraf); if (sstream) { sstream.getTracks().forEach(t => t.stop()); sstream = null; } if (!keep) sov.hidden = true; }
+  document.getElementById('sclose').onclick = () => closeScan();
+  function stick(){
+    if (!sstream) return;
+    if (svid.readyState >= 2) {
+      const w = svid.videoWidth, h = svid.videoHeight, k = Math.min(1, 720 / Math.max(w, h));
+      scv.width = Math.round(w * k); scv.height = Math.round(h * k);
+      sctx.drawImage(svid, 0, 0, scv.width, scv.height);
+      const img = sctx.getImageData(0, 0, scv.width, scv.height);
+      const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      if (code && code.data) {
+        const m = code.data.match(/ticket\.html#([0-9a-f]{32})/i) || code.data.match(/^([0-9a-f]{32})$/i);
+        if (m) {
+          if (navigator.vibrate) navigator.vibrate(80);
+          const t = m[1].toLowerCase();
+          if (t === token) { smsg.textContent = 'Das ist das bereits geöffnete Ticket.'; }
+          else { closeScan(); location.hash = t; return; }
+        } else smsg.textContent = 'Dieser QR-Code gehört nicht zu einer ParkHandling-Buchung.';
+      }
+    }
+    sraf = requestAnimationFrame(stick);
+  }
+
+  // ---------- Mitarbeiteransicht ----------
+  const DASH = 'https://parkhandling.fly.dev';
+  let cur = null;
+  // Nach Rückkehr aus dem Dashboard-Tab den Stand neu laden
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !cur) return;
+    try { const r = await scall({ action:'staff_lookup', token }); const nb = (r.bookings || [])[0]; if (nb && (nb.checked_in_at !== cur.checked_in_at || nb.checked_out_at !== cur.checked_out_at)) { cur = nb; render(); } } catch(e){}
+  });
+  async function staffView(){
+    topact.innerHTML = '<a class="btn small" href="./checkin.html">Übersicht</a> <a class="btn small" href="./checkin.html#scan" id="top-scan">Scannen</a>';
+    document.getElementById('top-scan').onclick = (ev) => { ev.preventDefault(); openScan(); };
+    try { const r = await scall({ action:'staff_lookup', token }); cur = (r.bookings || [])[0]; }
+    catch(e){ if (e.status !== 401) app.innerHTML = '<div class="card"><h2>Fehler</h2><p class="muted">' + esc(e.message) + '</p></div>'; return; }
+    if (!cur) { app.innerHTML = '<div class="card"><h2>Buchung nicht gefunden</h2><p class="muted">Dieser QR-Code gehört zu keiner Buchung.</p></div>'; return; }
+    render();
+  }
+  function statusBadges(b){
+    const out = [];
+    out.push(b.status === 'paid' ? '<span class="badge paid">BEZAHLT</span>' : b.status === 'refunded' ? '<span class="badge bad">ERSTATTET</span>' : b.status === 'cancelled' ? '<span class="badge bad">STORNIERT</span>' : '<span class="badge open">NICHT BEZAHLT</span>');
+    if (b.checked_out_at) out.push('<span class="badge out">ZURÜCKGEGEBEN</span>');
+    else if (b.checked_in_at) out.push('<span class="badge in">AUF DEM GELÄNDE</span>');
+    return out.join(' ');
+  }
+  function render(){
+    const b = cur;
+    document.title = b.booking_ref + ' · ' + b.plate + ' | ParkHandling Check-in';
+    const fuel = { combustion:'Verbrenner', electric:'Elektro', hybrid:'Hybrid' }[b.fuel_type] || b.fuel_type || '–';
+    const pm = { card:'Karte', klarna:'Klarna', paypal:'PayPal', link:'Link' }[b.payment_method] || b.payment_method || '';
+    const today = PH.today();
+    const warn = [];
+    if (b.status !== 'paid') warn.push('<div class="alert err">Achtung: Für diese Buchung ist keine bestätigte Zahlung hinterlegt. Bitte Zahlung klären.</div>');
+    if (!b.checked_in_at && b.arrival_date !== today) warn.push(`<div class="alert">Anreise laut Buchung am ${d(b.arrival_date)}, heute ist ${d(today)}.</div>`);
+    if (b.checked_in_at && !b.checked_out_at && b.pickup_date !== today) warn.push(`<div class="alert">Rückkehr laut Buchung am ${d(b.pickup_date)}, heute ist ${d(today)}.</div>`);
+    app.innerHTML = `
+      ${warn.join('')}
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="big">${esc(b.plate)}</span><span>${statusBadges(b)}</span></div>
+        <p class="muted">${esc(b.booking_ref)} · ${esc(b.tariff)} · ${esc(b.return_mode_label)}${b.charging ? ' · E-Auto laden' : ''}</p>
+        <div class="actions">
+          ${!b.checked_in_at ? `<a class="btn ok" href="${DASH}/annahme#${encodeURIComponent(b.token || token)}" target="_blank" rel="noopener">Annahme im Dashboard</a>` : ''}
+          ${b.checked_in_at && !b.checked_out_at ? '<button class="btn ok" data-op="checkout">Fahrzeug zurückgegeben</button>' : ''}
+          ${b.checked_in_at && !b.checked_out_at ? `<a class="btn" href="${DASH}/rueckgabe#${encodeURIComponent(b.token || token)}" target="_blank" rel="noopener">Rückgabe im Dashboard</a>` : ''}
+          ${b.checked_in_at && !b.checked_out_at ? '<button class="btn" data-op="undo_checkin">Annahme zurücknehmen</button>' : ''}
+          ${b.checked_out_at ? '<button class="btn" data-op="undo_checkout">Rückgabe zurücknehmen</button>' : ''}
+        </div>
+        ${b.checked_in_at ? `<p class="muted" style="margin-top:12px">Angenommen am ${dt(b.checked_in_at)}${b.checked_out_at ? ' · Zurückgegeben am ' + dt(b.checked_out_at) : ''}</p>` : ''}
+        <button class="btn scanbtn" id="scan-next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Nächsten QR-Code scannen</button>
+        <p class="msg" id="m"></p>
+      </div>
+      <div class="card"><h3 style="margin-bottom:12px">Zeiten</h3><dl class="kv">
+        <dt>Anreise</dt><dd>${wd(b.arrival_date)} ${d(b.arrival_date)}, ${esc(b.arrival_time)} Uhr</dd>
+        <dt>Rückkehr</dt><dd>${wd(b.pickup_date)} ${d(b.pickup_date)}, ${esc(b.pickup_time)} Uhr</dd>
+        <dt>Dauer</dt><dd>${esc(b.days)} Tage</dd>
+        <dt>Flugnummern</dt><dd>${esc(b.flights || '–')}</dd>
+        <dt>Angenommen</dt><dd>${b.checked_in_at ? dt(b.checked_in_at) : '–'}</dd>
+        <dt>Zurückgegeben</dt><dd>${b.checked_out_at ? dt(b.checked_out_at) : '–'}</dd>
+      </dl></div>
+      <div class="card"><h3 style="margin-bottom:12px">Kunde</h3><dl class="kv">
+        <dt>Name</dt><dd>${esc(b.first_name)} ${esc(b.last_name)}</dd>
+        ${b.company ? `<dt>Firma</dt><dd>${esc(b.company)}</dd>` : ''}
+        <dt>Telefon</dt><dd>${b.phone ? `<a href="tel:${esc(b.phone.replace(/[^0-9+]/g,''))}">${esc(b.phone)}</a>` : '–'}</dd>
+        <dt>E-Mail</dt><dd>${b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : '–'}</dd>
+        <dt>Personen</dt><dd>${esc(b.persons)}</dd>
+        <dt>Kindersitze</dt><dd>${esc(b.child_seats)}</dd>
+        <dt>Gepäckstücke</dt><dd>${esc(b.luggage)}</dd>
+        <dt>Sprache</dt><dd>${b.language === 'en' ? 'Englisch' : 'Deutsch'}</dd>
+      </dl></div>
+      <div class="card"><h3 style="margin-bottom:12px">Fahrzeug &amp; Leistung</h3><dl class="kv">
+        <dt>Kennzeichen</dt><dd>${esc(b.plate)}</dd>
+        <dt>Fahrzeug</dt><dd>${esc(b.vehicle_model || '–')}</dd>
+        <dt>Antrieb</dt><dd>${esc(fuel)}</dd>
+        <dt>E-Auto laden</dt><dd>${b.charging ? 'Ja (Ladepauschale bezahlt, Strom 0,69 €/kWh bei Rückgabe abrechnen)' : 'Nein'}</dd>
+        <dt>Tarif</dt><dd>${esc(b.tariff)}</dd>
+        <dt>Bringen/Abholen</dt><dd>${esc(b.return_mode_label)}</dd>
+        <dt>Betrag</dt><dd>${eur(b.paid_amount ?? b.amount)}${b.status === 'paid' ? ' bezahlt' + (pm ? ' (' + esc(pm) + ')' : '') + (b.paid_at ? ' am ' + d(b.paid_at) : '') : ' offen'}</dd>
+        <dt>Anmerkungen Kunde</dt><dd>${esc(b.notes || '–')}</dd>
+      </dl></div>
+      <div class="card"><h3 style="margin-bottom:12px">Interne Notiz</h3>
+        <textarea id="note" placeholder="z. B. Schlüssel Fach 12, Kratzer hinten links">${esc(b.staff_note || '')}</textarea>
+        <div class="row" style="margin-top:10px"><button class="btn small" id="save-note">Notiz speichern</button><span class="faint" id="note-m"></span></div>
+      </div>
+      <div class="card"><h3 style="margin-bottom:12px">Bestätigungsmail</h3>
+        <p class="muted" style="font-size:14px;margin-bottom:10px">${b.confirmation_sent_at ? 'Gesendet am ' + dt(b.confirmation_sent_at) : b.confirmation_error ? 'Fehler: ' + esc(b.confirmation_error) : 'Noch nicht gesendet'}</p>
+        <button class="btn small" id="resend">Erneut an Kunden senden</button> <span class="faint" id="mail-m"></span>
+      </div>`;
+    app.querySelectorAll('[data-op]').forEach(btn => btn.onclick = () => update(btn.dataset.op, btn));
+    document.getElementById('scan-next').onclick = openScan;
+    document.getElementById('save-note').onclick = async () => {
+      const m = document.getElementById('note-m'); m.textContent = 'Speichert …';
+      try { const r = await scall({ action:'staff_update', booking_ref:b.booking_ref, op:'note', note: document.getElementById('note').value }); cur = r.booking; m.textContent = 'Gespeichert'; } catch(e){ m.textContent = e.message; }
+    };
+    document.getElementById('resend').onclick = async (ev) => {
+      const m = document.getElementById('mail-m'); ev.target.disabled = true; m.textContent = 'Wird gesendet …';
+      try { await scall({ action:'staff_resend', booking_ref:b.booking_ref }); m.textContent = 'Gesendet an ' + b.email; } catch(e){ m.textContent = e.message; ev.target.disabled = false; }
+    };
+  }
+  async function update(op, btn){
+    const m = document.getElementById('m');
+    if ((op === 'undo_checkin' || op === 'undo_checkout') && !confirm('Wirklich zurücknehmen?')) return;
+    btn.disabled = true; m.textContent = '';
+    try { const r = await scall({ action:'staff_update', booking_ref: cur.booking_ref, op }); cur = r.booking; render(); window.scrollTo(0,0); }
+    catch(e){ m.textContent = e.message; btn.disabled = false; }
+  }
+})();
+</script>
+</body>
+</html>

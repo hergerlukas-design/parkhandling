@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
+import { isAdminProfile, useAuth } from '../lib/auth'
 import { formatDate, formatTime } from '../lib/format'
 import { subscribeBoard } from '../lib/siteplan'
 import { subscribeTasks } from '../lib/tasks'
@@ -93,6 +94,7 @@ export function TodayPage() {
   const [data, setData] = useState<TodayData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
+  const { profile } = useAuth()
 
   const reload = useCallback(() => {
     setNow(new Date())
@@ -123,7 +125,10 @@ export function TodayPage() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">Übersicht</h1>
-          <span className="text-sm text-subtle">{weekday}, {formatDate(now)} · {formatTime(now)}</span>
+          <span className="flex items-baseline gap-3 text-sm text-subtle">
+            {isAdminProfile(profile) && <Link to="/auswertung" className="font-semibold text-accent underline">Auswertung</Link>}
+            <span>{weekday}, {formatDate(now)} · {formatTime(now)}</span>
+          </span>
         </div>
         <PeriodBar period={period} onChange={setPeriod} label={data?.periodWord ?? ''} />
       </header>
