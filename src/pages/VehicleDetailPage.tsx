@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router'
 import { formFromBooking, IMPORT_FLAG_LABEL, type ImportFlag } from '../booking-adapters'
 import { BookingFormDialog } from '../components/bookings/BookingFormDialog'
 import { BookingQrPanel } from '../components/bookings/BookingQrPanel'
+import { PaymentInfo } from '../components/bookings/PaymentInfo'
 import { MoveDialog } from '../components/siteplan/MoveDialog'
 import { TaskSheet } from '../components/tasks/TaskSheet'
 import { Icon } from '../components/Icon'
-import { Button, Dialog, PaymentBadge, StatusBadge, Switch } from '../components/ui'
+import { Button, Dialog, StatusBadge, Switch } from '../components/ui'
 import { cancelBooking, confirmImportFlag, getBookingDetail, setKeyWithCustomer, type BookingDetail } from '../lib/bookings'
 import { listWithdrawals, tariffLabel, type Withdrawal } from '../lib/landing'
 import { DUE_STYLE, dueCategory, formatPickup } from '../lib/due'
@@ -514,11 +515,18 @@ export function VehicleDetailPage() {
                         : 'noch nicht angenommen'}
                   </Row>
                 )}
-                <Row label="Zahlung"><PaymentBadge status={b.payment_status} /></Row>
+                <Row label="Zahlung"><PaymentInfo booking={b} onChanged={load} /></Row>
               </div>
-              {b.notes && (
+              {(b.notes || b.carhandling_note || (b.external_notes && b.external_notes !== b.notes)) && (
                 <div>
-                  <Row label="Notizen"><span className="whitespace-pre-line">{b.notes}</span></Row>
+                  {b.notes && <Row label="Notizen"><span className="whitespace-pre-line">{b.notes}</span></Row>}
+                  {/* Team hat die Notiz geändert: aktueller Text aus dem Rechner bleibt sichtbar (seit 0.54.0) */}
+                  {b.external_notes && b.external_notes !== b.notes && (
+                    <Row label="Angaben im Rechner"><span className="whitespace-pre-line">{b.external_notes}</span></Row>
+                  )}
+                  {b.carhandling_note && (
+                    <Row label="Notiz im Rechner"><span className="whitespace-pre-line">{b.carhandling_note}</span></Row>
+                  )}
                 </div>
               )}
             </dl>

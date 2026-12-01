@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.54.0 – 01.12.2026
+
+### Neu
+- **Zahlung an der Buchung wie im Rechner:** Zahlungsart (Karte, Klarna, PayPal, Link …), bezahlter Betrag und Datum stehen unter „Zahlung“. Bei Rechner-Buchungen zusätzlich der Stand der **Bestätigungsmail** (gesendet am …, Fehler oder noch nicht gesendet)
+- **„Zahlung erfassen“** bei offenen Buchungen: Zahlungsart (PayPal, bar, Karte vor Ort, Überweisung) und Betrag wählen, die Buchung steht danach auf „Bezahlt“. Gedacht für den PayPal-Ausweichweg des Rechners und für Telefonbuchungen. Leere Angaben aus dem Rechner überschreiben eine so erfasste Zahlung nicht
+- **Interne Notiz aus dem Rechner** (Ticket-Seite) erscheint als „Notiz im Rechner“
+
+### Behoben
+- **Notiz wird nicht mehr vom Rechner überschrieben**, sobald das Team sie in der App geändert hat. Solange sie unverändert ist, folgt sie weiter den Angaben aus dem Rechner; danach steht der aktuelle Rechner-Text zusätzlich als „Angaben im Rechner“ da
+
+### Datenbank
+- Migration `20261201000100_carhandling_payment_notes.sql`: neue Spalten an `bookings` (`payment_method`, `paid_amount`, `paid_at`, `confirmation_sent_at`, `confirmation_error`, `carhandling_note`, `external_notes`), `sync_external_booking` übernimmt sie. Edge Function `booking-sync` schickt die Felder mit
+
 ## 0.53.0 – 01.12.2026
 
 Erster Schritt, damit das Dashboard die Mitarbeiterseiten des Rechners (`checkin.html`) ablösen kann.
