@@ -43,7 +43,14 @@ export const SETTINGS_ITEM: NavItem = { to: '/einstellungen', label: 'Einstellun
 /** Zentraler Scan-Button (Kopfzeile und Smartphone-Leiste): Stellplatz- und Kunden-QR (seit 0.40.0 an) */
 export const SCAN_ENABLED = true
 
-/** Smartphone: fünf Ziele (plus zentraler Scan-Button, falls aktiv); Einstellungen über das Zahnrad oben rechts. */
-export const BOTTOM_ITEMS: (NavItem | 'scan')[] = SCAN_ENABLED
-  ? [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], 'scan', NAV_ITEMS[3], NAV_ITEMS[4]]
-  : NAV_ITEMS
+const navItem = (to: string): NavItem => NAV_ITEMS.find((i) => i.to === to)!
+
+/**
+ * Smartphone-Leiste: Übersicht, Scan-Button (falls aktiv), Buchungen, Aufgaben, Parkplätze, Shuttle.
+ * Einstellungen über das Zahnrad oben rechts.
+ */
+const BOTTOM_ORDER = ['/', 'scan', '/fahrzeuge', '/aufgaben', '/lageplan', '/shuttle'] as const
+
+export const BOTTOM_ITEMS: (NavItem | 'scan')[] = BOTTOM_ORDER.filter((x) => x !== 'scan' || SCAN_ENABLED).map((x) =>
+  x === 'scan' ? 'scan' : navItem(x),
+)
