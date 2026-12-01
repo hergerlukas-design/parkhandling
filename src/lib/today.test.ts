@@ -112,6 +112,26 @@ describe('buildToday', () => {
 describe('periodRange', () => {
   afterEach(() => vi.useRealTimers())
 
+  it('meldet überfällige Rückgaben aus früheren Tagen (0.54.1)', () => {
+    const data = buildToday(
+      [
+        booking({ id: 'late-out', status: 'ready', end_at: '2026-10-04T16:00:00Z', location_code: 'A-01' }),
+        booking({ id: 'late-key', status: 'stored', end_at: '2026-10-05T15:00:00Z', key_with_customer: true }),
+        booking({ id: 'done', status: 'completed', end_at: '2026-10-04T16:00:00Z' }),
+        booking({ id: 'today', status: 'ready', end_at: '2026-10-06T16:00:00Z' }),
+      ],
+      [],
+      slots,
+      range,
+      now,
+    )
+    const late = data.alerts.filter((a) => a.text.startsWith('Rückgabe offen'))
+    expect(late.map((a) => a.href)).toEqual(['/fahrzeuge/late-out', '/fahrzeuge/late-key'])
+    expect(late[0].tone).toBe('danger')
+    expect(late[0].title).toMatch(/Abholung 04\.10\. 18:00$/)
+    expect(late[1].text).toContain('Schlüssel beim Kunden')
+  })
+
   it('wählt Tag und Woche (Montag bis Sonntag, Europe/Berlin)', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-10-08T10:00:00Z')) // Donnerstag 08.10.2026, 12:00 Uhr
