@@ -15,6 +15,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 
 ### Datenbank
 - Migration `20261201000100_carhandling_payment_notes.sql`: neue Spalten an `bookings` (`payment_method`, `paid_amount`, `paid_at`, `confirmation_sent_at`, `confirmation_error`, `carhandling_note`, `external_notes`), `sync_external_booking` übernimmt sie. Edge Function `booking-sync` schickt die Felder mit
+- Live eingespielt am 01.12.2026 (Migration, Function `booking-sync` Version 6); Zahlungsdetails, Mailstatus und Rechner-Notizen der bestehenden Rechner-Buchungen aus dem letzten Sync-Protokoll nachgetragen
 
 ## 0.53.0 – 01.12.2026
 
