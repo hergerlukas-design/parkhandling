@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.52.2 – 01.12.2026
+
+### Geändert
+- **Smartphone-Leiste unten neu sortiert:** Übersicht, Scan-Button, Buchungen, Aufgaben, Parkplätze, Shuttle
+
 ## 0.52.1 – 01.12.2026
 
 ### Geändert
