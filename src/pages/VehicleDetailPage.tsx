@@ -92,6 +92,22 @@ function Card({ title, aside, children }: { title: string; aside?: ReactNode; ch
   )
 }
 
+/** Wie Card, aber per Tipp auf die Kopfzeile auf-/zuklappbar (standardmäßig zu). */
+function CollapsibleCard({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <details className="group rounded-2xl border border-line bg-surface">
+      <summary className="touch-target flex cursor-pointer list-none items-center justify-between gap-2 p-4 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <span className="flex items-center gap-2 text-sm text-muted">
+          {aside}
+          <Icon name="back" className="size-5 -rotate-90 transition-transform group-open:rotate-90" />
+        </span>
+      </summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
+  )
+}
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-1 text-sm">
@@ -314,6 +330,133 @@ export function VehicleDetailPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <div className="flex flex-col gap-4">
+          <Card title="Ort & Schlüssel">
+            <div className="grid grid-cols-2 gap-3">
+              <div className={`rounded-xl border-2 p-3 ${b.location ? DUE_STYLE[due].tile : 'border-dashed border-line-strong'}`}>
+                <div className="text-xs text-subtle">Parkplatz</div>
+                <div className={`font-mono text-xl font-bold ${b.location ? DUE_STYLE[due].text : 'text-muted'}`}>
+                  {b.location?.code ?? '–'}
+                </div>
+                <div className="text-xs text-subtle">
+                  {b.location ? AREA_LABEL[b.location.area as LocationArea] : 'noch nicht geparkt'}
+                </div>
+              </div>
+              <div className="rounded-xl bg-ground p-3">
+                <div className="text-xs text-subtle">Schlüsselfach</div>
+                {b.key_with_customer ? (
+                  <>
+                    <div className="text-base font-bold">Beim Kunden</div>
+                    <div className="text-xs text-subtle">Kunde hat den Schlüssel mitgenommen, Fach bleibt leer</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="font-mono text-xl font-bold">{keySlot ?? '–'}</div>
+                    <div className="text-xs text-subtle">
+                      {keySlot ? 'Fach = Parkplatz' : b.location ? `Schlüssel beim Fahrzeug, ${whereabouts(b.location.code)}` : 'noch nicht geparkt'}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+            {!closed && (
+              <div className="mt-2 flex justify-end">
+                <Switch
+                  checked={b.key_with_customer}
+                  disabled={busy}
+                  onChange={(on) => void toggleKeyWithCustomer(on)}
+                  label="Kunde hat Schlüssel mitgenommen"
+                  ariaLabel="Kunde hat Schlüssel mitgenommen"
+                />
+              </div>
+            )}
+            {!closed && (
+              <div className="mt-3 flex flex-col gap-2">
+                {b.location ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button onClick={() => setMove('relocate')}>Umparken</Button>
+                    <Button variant="primary" onClick={() => setMove('checkout')}>Auschecken</Button>
+                  </div>
+                ) : (
+                  <Link to={`/einchecken?booking=${b.id}`}
+                    className="btn-primary touch-target inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white">
+                    Parken
+                  </Link>
+                )}
+                {b.location && (
+                  <Link to={`/lageplan?platz=${encodeURIComponent(b.location.code)}`} className="text-center text-sm text-accent underline">
+                    Bei den Parkplätzen zeigen
+                  </Link>
+                )}
+              </div>
+            )}
+            {moveNotice && <p className="mt-2 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok-ink">{moveNotice}</p>}
+          </Card>
+
+          <Card title="Leistungen" aside={`${done} von ${relevant.length} erledigt`}>
+            <div className="mb-3 h-2 overflow-hidden rounded-full bg-chip">
+              <div className="h-full bg-ok" style={{ width: `${relevant.length ? (done / relevant.length) * 100 : 0}%` }} />
+            </div>
+            <ul className="flex flex-col gap-2">
+              {relevant.map((t) => (
+                <TaskRow key={t.id} task={t} onOpen={setOpenTask} />
+              ))}
+            </ul>
+            {services.some((s) => s.price_at_booking != null || s.description) && (
+              <dl className="mt-3 border-t border-line pt-2">
+                {services
+                  .filter((s) => s.status === 'active' && (s.price_at_booking != null || s.description))
+                  .map((s) => (
+                    <Row key={s.id} label={s.service.name}>
+                      {[s.description, s.price_at_booking != null && formatMoney(Number(s.price_at_booking))]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Row>
+                  ))}
+              </dl>
+            )}
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Card title="Protokolle">
+            <ul className="flex flex-col gap-2 text-sm">
+              {(['intake', 'handover'] as const).map((type) => {
+                const p = protocols.find((x) => x.type === type)
+                const label = type === 'intake' ? 'Annahme' : 'Übergabe'
+                const path = `/protokoll/${type === 'intake' ? 'annahme' : 'uebergabe'}/${b.id}`
+                const status = p?.status === 'final'
+                  ? `abgeschlossen ${formatDateTime(p.finalized_at!)}${p.mileage != null ? ` · ${p.mileage.toLocaleString('de-DE')} km` : ''}`
+                  : p
+                    ? 'Entwurf – noch nicht unterschrieben'
+                    : type === 'intake'
+                      ? 'noch nicht erstellt'
+                      : `offen · bei Abholung ${formatPickup(b.end_at)}`
+                const canStart = !closed || !!p
+                return (
+                  <li key={type}>
+                    {canStart ? (
+                      <Link to={path}
+                        className={`touch-target flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 hover:bg-ground ${p?.status === 'final' ? 'border-ok/50 bg-ok-soft' : 'border-dashed border-line-strong'}`}>
+                        <span>
+                          <span className="block font-medium">{label}</span>
+                          <span className="block text-xs text-subtle">{status}</span>
+                        </span>
+                        <span className="text-sm font-semibold text-accent">
+                          {p?.status === 'final' ? 'PDF' : p ? 'Fortsetzen' : 'Starten'}
+                        </span>
+                      </Link>
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-line-strong px-3 py-2.5">
+                        <div className="font-medium">{label}</div>
+                        <div className="text-xs text-subtle">{status}</div>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </Card>
+
           <Card title="Buchung">
             <dl className="divide-y divide-line [&>div]:py-2 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
               <div>
@@ -380,155 +523,30 @@ export function VehicleDetailPage() {
               )}
             </dl>
           </Card>
+        </div>
 
+        <div className="flex flex-col gap-4">
           {b.status !== 'cancelled' && (
             <Card title="QR-Code">
               <BookingQrPanel booking={b} />
             </Card>
           )}
-
-          <Card title="Ort & Schlüssel">
-            <div className="grid grid-cols-2 gap-3">
-              <div className={`rounded-xl border-2 p-3 ${b.location ? DUE_STYLE[due].tile : 'border-dashed border-line-strong'}`}>
-                <div className="text-xs text-subtle">Parkplatz</div>
-                <div className={`font-mono text-xl font-bold ${b.location ? DUE_STYLE[due].text : 'text-muted'}`}>
-                  {b.location?.code ?? '–'}
-                </div>
-                <div className="text-xs text-subtle">
-                  {b.location ? AREA_LABEL[b.location.area as LocationArea] : 'noch nicht geparkt'}
-                </div>
-              </div>
-              <div className="rounded-xl bg-ground p-3">
-                <div className="text-xs text-subtle">Schlüsselfach</div>
-                {b.key_with_customer ? (
-                  <>
-                    <div className="text-base font-bold">Beim Kunden</div>
-                    <div className="text-xs text-subtle">Kunde hat den Schlüssel mitgenommen, Fach bleibt leer</div>
-                  </>
-                ) : (
-                  <>
-                    <div className="font-mono text-xl font-bold">{keySlot ?? '–'}</div>
-                    <div className="text-xs text-subtle">
-                      {keySlot ? 'Fach = Parkplatz' : b.location ? `Schlüssel beim Fahrzeug, ${whereabouts(b.location.code)}` : 'noch nicht geparkt'}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-            {!closed && (
-              <div className="mt-2 flex justify-end">
-                <Switch
-                  checked={b.key_with_customer}
-                  disabled={busy}
-                  onChange={(on) => void toggleKeyWithCustomer(on)}
-                  label="Kunde hat Schlüssel mitgenommen"
-                  ariaLabel="Kunde hat Schlüssel mitgenommen"
-                />
-              </div>
-            )}
-            {!closed && (
-              <div className="mt-3 flex flex-col gap-2">
-                {b.location ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button onClick={() => setMove('relocate')}>Umparken</Button>
-                    <Button variant="primary" onClick={() => setMove('checkout')}>Auschecken</Button>
-                  </div>
-                ) : (
-                  <Link to={`/einchecken?booking=${b.id}`}
-                    className="btn-primary touch-target inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white">
-                    Parken
-                  </Link>
-                )}
-                {b.location && (
-                  <Link to={`/lageplan?platz=${encodeURIComponent(b.location.code)}`} className="text-center text-sm text-accent underline">
-                    Bei den Parkplätzen zeigen
-                  </Link>
-                )}
-              </div>
-            )}
-            {moveNotice && <p className="mt-2 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok-ink">{moveNotice}</p>}
-          </Card>
-        </div>
-
-        <Card title="Leistungen" aside={`${done} von ${relevant.length} erledigt`}>
-          <div className="mb-3 h-2 overflow-hidden rounded-full bg-chip">
-            <div className="h-full bg-ok" style={{ width: `${relevant.length ? (done / relevant.length) * 100 : 0}%` }} />
-          </div>
-          <ul className="flex flex-col gap-2">
-            {relevant.map((t) => (
-              <TaskRow key={t.id} task={t} onOpen={setOpenTask} />
-            ))}
-          </ul>
-          {services.some((s) => s.price_at_booking != null || s.description) && (
-            <dl className="mt-3 border-t border-line pt-2">
-              {services
-                .filter((s) => s.status === 'active' && (s.price_at_booking != null || s.description))
-                .map((s) => (
-                  <Row key={s.id} label={s.service.name}>
-                    {[s.description, s.price_at_booking != null && formatMoney(Number(s.price_at_booking))]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Row>
-                ))}
-            </dl>
-          )}
-        </Card>
-
-        <div className="flex flex-col gap-4">
-          <Card title="Protokolle">
-            <ul className="flex flex-col gap-2 text-sm">
-              {(['intake', 'handover'] as const).map((type) => {
-                const p = protocols.find((x) => x.type === type)
-                const label = type === 'intake' ? 'Annahme' : 'Übergabe'
-                const path = `/protokoll/${type === 'intake' ? 'annahme' : 'uebergabe'}/${b.id}`
-                const status = p?.status === 'final'
-                  ? `abgeschlossen ${formatDateTime(p.finalized_at!)}${p.mileage != null ? ` · ${p.mileage.toLocaleString('de-DE')} km` : ''}`
-                  : p
-                    ? 'Entwurf – noch nicht unterschrieben'
-                    : type === 'intake'
-                      ? 'noch nicht erstellt'
-                      : `offen · bei Abholung ${formatPickup(b.end_at)}`
-                const canStart = !closed || !!p
-                return (
-                  <li key={type}>
-                    {canStart ? (
-                      <Link to={path}
-                        className={`touch-target flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 hover:bg-ground ${p?.status === 'final' ? 'border-ok/50 bg-ok-soft' : 'border-dashed border-line-strong'}`}>
-                        <span>
-                          <span className="block font-medium">{label}</span>
-                          <span className="block text-xs text-subtle">{status}</span>
-                        </span>
-                        <span className="text-sm font-semibold text-accent">
-                          {p?.status === 'final' ? 'PDF' : p ? 'Fortsetzen' : 'Starten'}
-                        </span>
-                      </Link>
-                    ) : (
-                      <div className="rounded-xl border border-dashed border-line-strong px-3 py-2.5">
-                        <div className="font-medium">{label}</div>
-                        <div className="text-xs text-subtle">{status}</div>
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </Card>
-
-          <Card title="Verlauf">
-            <ol className="flex flex-col gap-2.5">
-              {timeline.map((e, i) => (
-                <li key={i} className="flex gap-2.5 text-sm">
-                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${e.tone}`} aria-hidden="true" />
-                  <span>
-                    <span className="block">{e.text}</span>
-                    <span className="block text-xs text-muted">{formatDateTime(e.at)}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </Card>
         </div>
       </div>
+
+      <CollapsibleCard title="Verlauf" aside={`${timeline.length} Einträge`}>
+        <ol className="flex flex-col gap-2.5">
+          {timeline.map((e, i) => (
+            <li key={i} className="flex gap-2.5 text-sm">
+              <span className={`mt-1.5 size-2 shrink-0 rounded-full ${e.tone}`} aria-hidden="true" />
+              <span>
+                <span className="block">{e.text}</span>
+                <span className="block text-xs text-muted">{formatDateTime(e.at)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </CollapsibleCard>
 
       {editing && (
         <BookingFormDialog

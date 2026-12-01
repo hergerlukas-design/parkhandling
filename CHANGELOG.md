@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.52.1 – 01.12.2026
+
+### Geändert
+- **Fahrzeug-/Buchungsansicht neu angeordnet:** „Ort & Schlüssel“ steht jetzt ganz oben, danach folgen „Leistungen“, „Protokolle“, „Buchung“ und „QR-Code“. Auf dem Desktop: links Ort & Schlüssel + Leistungen, Mitte Protokolle + Buchung, rechts QR-Code
+- **„Verlauf“ steht ganz unten und ist aufklappbar.** Standardmäßig zugeklappt; die Kopfzeile zeigt die Anzahl der Einträge, ein Tipp darauf klappt den Verlauf auf
+
 ## 0.52.0 – 26.11.2026
 
 ### Neu
