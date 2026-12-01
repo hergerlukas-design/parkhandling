@@ -9,6 +9,7 @@ Unterschrift und PDF, Tagesübersicht.
 - Platzhalterwerte: [`ANNAHMEN.md`](ANNAHMEN.md)
 - Offene Fragen: [`OFFENE_FRAGEN.md`](OFFENE_FRAGEN.md)
 - Änderungen je Version: [`CHANGELOG.md`](CHANGELOG.md)
+- Umstellung auf `team.parkhandling.com`: [`docs/subdomain-umstellung.md`](docs/subdomain-umstellung.md)
 - Öffentliche Landingpage mit Anfrageformular (eigene App, eigene Version): [`landing/README.md`](landing/README.md)
 - Offene Fragen: [`OFFENE_FRAGEN.md`](OFFENE_FRAGEN.md)
 - UI-Referenz (Klick-Prototyp): [`mockup/index.html`](mockup/index.html) im Browser öffnen

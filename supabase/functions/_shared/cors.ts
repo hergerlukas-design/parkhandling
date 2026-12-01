@@ -20,7 +20,8 @@ export function json(body: unknown, status = 200): Response {
 /** Gilt, solange das Secret BOOKING_ALLOWED_ORIGINS nicht gesetzt ist */
 export const DEFAULT_BOOKING_ORIGINS = [
   'https://parkhandling-rechner.pplx.app',
-  'https://parkhandling.fly.dev',
+  'https://parkhandling.fly.dev', // alte Dashboard-Adresse: bleibt, solange beide Adressen parallel laufen
+  'https://team.parkhandling.com', // neue Dashboard-Adresse (docs/subdomain-umstellung.md)
   'https://www.parkhandling.de',
 ]
 
