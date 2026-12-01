@@ -1,4 +1,4 @@
-import type { FuelType, Media, ProtocolType } from '../types/domain'
+import type { FuelType, Media, PaymentStatus, ProtocolType } from '../types/domain'
 import { uploadQueue } from './media/mediaService'
 import type { QueueItem } from './media/uploadQueue'
 import type { PdfData, PdfLabels } from './pdf/generatePdf'
@@ -151,6 +151,10 @@ export interface ProtocolBooking {
   status: string
   start_at: string
   end_at: string
+  /** Für die Warnungen (Zahlung offen), seit 0.53.0 */
+  source?: string | null
+  payment_status?: PaymentStatus | null
+  price_total?: number | null
 }
 
 export function newDamageId(): string {
@@ -407,7 +411,7 @@ const PROTOCOL_COLUMNS =
 export async function getProtocolBooking(bookingId: string): Promise<ProtocolBooking> {
   const { data, error } = await db()
     .from('bookings')
-    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at')
+    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total')
     .eq('id', bookingId)
     .single()
   if (error) throw new Error(error.message)

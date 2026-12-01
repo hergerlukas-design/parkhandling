@@ -8,6 +8,7 @@ import { KeySlotsPage } from './pages/KeySlotsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ScanPage } from './pages/ScanPage'
 import { ShuttlePage } from './pages/ShuttlePage'
+import { StatsPage } from './pages/StatsPage'
 import { SitePlanPage } from './pages/SitePlanPage'
 import { TasksPage } from './pages/TasksPage'
 import { TicketPage } from './pages/TicketPage'
@@ -38,6 +39,7 @@ export function App() {
               <Route path="annahme" element={<TicketPage mode="intake" />} />
               <Route path="rueckgabe" element={<TicketPage mode="handover" />} />
               <Route path="protokoll/:type/:bookingId" element={<ProtocolPage />} />
+              <Route path="auswertung" element={<StatsPage />} />
               <Route path="einstellungen" element={<SettingsPage />} />
               <Route path="changelog" element={<ChangelogPage />} />
               <Route path="*" element={<TodayPage />} />

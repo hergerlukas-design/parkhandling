@@ -15,6 +15,7 @@ const EXTRA_TITLES = [
   { to: '/einchecken', label: 'Parken' },
   { to: '/scan', label: 'Scannen' },
   { to: '/changelog', label: 'Änderungen' },
+  { to: '/auswertung', label: 'Auswertung' },
 ]
 
 const WEEKDAY = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short' })

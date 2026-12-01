@@ -3,6 +3,17 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.53.0 – 01.12.2026
+
+Erster Schritt, damit das Dashboard die Mitarbeiterseiten des Rechners (`checkin.html`) ablösen kann.
+
+### Neu
+- **Auswertung (nur Admins)** unter `/auswertung`, Link oben in der Übersicht: Woche oder Monat mit Anreisen, Abholungen, Umsatz, Ø Preis, offenen Zahlungen, Belegung (Ø und Spitze), Parktagen und E-Auto-Laden, dazu Tabellen nach Tarif, Service und **Kanal** sowie eine Tagesliste. Zählt alle Kanäle (Rechner, Parkos, Telefon, Import), Stornos nicht. Umsatz = bezahlte Buchungen mit Anreise im Zeitraum, bei Parkos die Auszahlung laut Portal. Rechenregeln wie im Rechner (An- und Abreisetag zählen voll)
+- **Warnungen bei Annahme, Übergabe und im Scanner** wie im Rechner: „Zahlung offen“ (mit Betrag; nicht bei Parkos, dort zahlt der Kunde über das Portal) und „Anreise bzw. Abholung laut Buchung nicht heute“. Erscheinen oben im Annahme- und Übergabeprotokoll (solange nicht abgeschlossen) und beim gescannten Fahrzeug vor „Übergeben/Umparken“
+
+### Repo
+- Kundenseiten und Mitarbeiterseiten des Rechners als Ordner `rechner/` übernommen (Stand der Live-Seite, nur Ablage, siehe `rechner/README.md`)
+
 ## 0.52.2 – 01.12.2026
 
 ### Geändert

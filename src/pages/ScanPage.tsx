@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { QrScanner } from '../components/QrScanner'
-import { Button, ErrorList, TextInput } from '../components/ui'
+import { Button, ErrorList, TextInput, WarningList } from '../components/ui'
 import { isHelperOnly, useAuth } from '../lib/auth'
 import { formatPeriod, formatPickup } from '../lib/due'
 import { getProtocol } from '../lib/protocols'
@@ -17,6 +17,7 @@ import {
   type ParkedVehicle,
 } from '../lib/siteplan'
 import { findBookingByScan, ticketStep, type ScannedBooking } from '../lib/ticket'
+import { bookingWarnings } from '../lib/warnings'
 
 /** Mindestlänge für die Buchungssuche */
 const MIN_SEARCH = 2
@@ -249,6 +250,7 @@ export function ScanPage() {
               {vehicle.external_ref ? ` · ${vehicle.external_ref}` : ''}
             </div>
           </div>
+          {!relocate && <WarningList warnings={bookingWarnings(vehicle, 'handover')} />}
           {!relocate && (
             <>
               <p className="text-sm font-semibold">Was möchten Sie tun?</p>
