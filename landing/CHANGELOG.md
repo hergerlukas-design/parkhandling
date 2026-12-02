@@ -5,6 +5,11 @@ internen App. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung/Text, `minor` = neue Funktion, `major` = Breaking Change.
 Die Version steht ausschließlich in `landing/package.json` und wird im Footer angezeigt.
 
+## 0.10.1 – 02.12.2026
+
+### Sicherheit
+- Vite auf 8.4.1 angehoben (vorher 8.3.4): schließt die kritische Lücke im Dev-Server (GHSA-p4f5-76q4-ffq7 / CVE-2026-140097) und GHSA-qppr-rxr4-jjq2. Dazu `@vitejs/plugin-react` 6.3.0, `@tailwindcss/vite`/`tailwindcss` 4.3.5, `vitest` 5.1.2
+
 ## 0.10.0 – 29.10.2026
 
 ### Neu (Review-Notizen 27.10.2026)

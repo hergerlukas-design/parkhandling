@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.54.2 – 02.12.2026
+
+### Sicherheit
+- **Vite auf 8.4.1 angehoben** (vorher 8.3.8): schließt die kritische Lücke im Dev-Server (GHSA-p4f5-76q4-ffq7 / CVE-2026-140097, Remote Code Execution) und GHSA-qppr-rxr4-jjq2. Dazu `@vitejs/plugin-react` 6.3.0, `@tailwindcss/vite`/`tailwindcss` 4.3.5, `vitest` 5.1.2. Der Dev-Server lauscht weiterhin nur auf localhost (kein `server.host`, kein `--host`)
+
 ## 0.54.1 – 01.12.2026
 
 ### Behoben
