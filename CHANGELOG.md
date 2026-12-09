@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.54.3 – 06.12.2026
+
+### Behoben
+- **Parkos-Parkform „Shuttle-Transfer (Überdacht)“ wird erkannt:** Mails mit dieser Parkform landen als Indoor-Buchung mit Shuttle statt in der Prüfliste („Parkform unbekannt“)
+
+### Datenbank
+- Migration `20261206000100_parkos_product_ueberdacht.sql`: ergänzt `settings.parkos_product_map` um „Shuttle-Transfer (Überdacht)“ → `indoor`/`shuttle` (idempotent)
+- Live eingespielt am 06.12.2026; erste Buchung mit dieser Parkform (BH5GBMDB) importiert
+
 ## 0.54.2 – 02.12.2026
 
 ### Sicherheit

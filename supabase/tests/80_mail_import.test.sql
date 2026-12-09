@@ -22,6 +22,10 @@ select pg_temp.assert_eq((select value from public.settings where key = 'return_
 select pg_temp.assert_eq(
   (select value -> 0 ->> 'parking_type' from public.settings where key = 'parkos_product_map'), 'outdoor',
   'Produktzuordnung Seed');
+select pg_temp.assert_eq(
+  (select e ->> 'parking_type' from public.settings, jsonb_array_elements(value) e
+   where key = 'parkos_product_map' and e ->> 'parkos_label' = 'Shuttle-Transfer (Überdacht)'), 'indoor',
+  'Produktzuordnung Überdacht = Indoor');
 
 -- Neue Reservierung → Buchung angelegt, Auszahlung und Flags gesetzt
 select public.import_booking_mail('{

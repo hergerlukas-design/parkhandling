@@ -63,6 +63,7 @@ Alle Werte mit [ANNAHME] liegen als Seed-Daten oder in `settings` und sind ohne 
 - [BELEGT] Mail enthält: Name, Mobilnummer, Sprache, Fahrzeugmodell, Kennzeichen, Anzahl Personen, Parkform, Transfer-Typ, Flugnummer Hin/Rück, Ankunft am Parkplatz, Rückkehr am Flughafen, Positionen, Gesamtumsatz ParkHandling, Gesamtbetrag Kunde
 - [BELEGT] Im Abschnitt „Parkplatz“ steht die eigene Betriebs-Telefonnummer (nicht mit der Kundennummer verwechseln)
 - [BELEGT] Parkos-Kunden zahlen im Voraus bei Parkos → `payment_status = paid`
+- [BELEGT 06.12.2026] Parkform „Shuttle-Transfer (Überdacht)“ = Indoor (Halle) mit Shuttle (Lukas, Buchung BH5GBMDB); „Shuttle-Transfer (nicht überdacht)“ = Outdoor
 - [BELEGT] ⚠ ABWEICHUNG: Kennzeichen kommt mit Leerzeichen (`M MM 3839`) statt `M-AB 1234` → Normalisierung; Suche über `plate_normalized`
 - [BELEGT] Parkos-Rückgabezeit = Landung am Flughafen, nicht Abholung am Platz
 - [BELEGT] Felder `flight_out`, `flight_return`, `return_flight_at`, `customer_language`, `transfer_note` an Buchungen (0.22.0)
