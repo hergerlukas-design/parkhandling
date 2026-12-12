@@ -1,7 +1,7 @@
 {
   "name": "parkhandling",
   "private": true,
-  "version": "0.55.1",
+  "version": "0.55.2",
   "description": "Park & Fly Manager – interne PWA zur Steuerung des Park & Fly Betriebs",
   "type": "module",
   "scripts": {
@@ -39,5 +39,10 @@
     "vite-plugin-pwa": "^1.3.0",
     "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }

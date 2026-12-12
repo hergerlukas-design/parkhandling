@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.55.2 – 12.12.2026
+
+### Sicherheit
+- **Dependabot-Warnungen zu `glob` und `minimatch` behoben** (GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, alle „moderate“). Beide stecken nur im Build-Werkzeug für den Service Worker (`vite-plugin-pwa` → `workbox-build`). Dependabot konnte sie nicht selbst aktualisieren, weil `workbox-build` `glob@^11` verlangt. Jetzt erzwingt `overrides` in `package.json` `glob@14.0.9` (mit `minimatch@11.0.12`); der Service Worker enthält unverändert dieselben 22 Dateien
+- `terser` auf 5.51.4 (GHSA-6jpm-p5cq-9q44)
+- `npm audit`: 0 Lücken. Die `overrides` können entfallen, sobald `workbox-build` selbst eine sichere `glob`-Version verlangt
+
 ## 0.55.1 – 12.12.2026
 
 ### Geändert
