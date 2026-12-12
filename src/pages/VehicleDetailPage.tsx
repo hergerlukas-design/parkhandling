@@ -269,7 +269,9 @@ export function VehicleDetailPage() {
         </Link>
         <h1 className="font-mono text-2xl font-bold">{b.plate}</h1>
         <span className="text-sm text-subtle">
-          {[b.vehicle_model, b.external_ref && `Buchung ${b.external_ref}`].filter(Boolean).join(' · ')}
+          {[b.vehicle_model, b.external_ref && `Buchung ${b.external_ref}`, b.portal_ref && `Parkos #${b.portal_ref}`]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
         <StatusBadge status={b.status} />
         <div className="ml-auto flex flex-wrap gap-2">

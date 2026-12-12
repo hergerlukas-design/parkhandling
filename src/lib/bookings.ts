@@ -166,7 +166,7 @@ function applySearch(q: Query, search?: string): Query {
   const plate = text.toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '')
   const safe = text.replace(/[%,()"]/g, ' ')
   return plate
-    ? q.or(`plate_normalized.like.${plate}%,customer_name.ilike.%${safe}%,company.ilike.%${safe}%,external_ref.ilike.${safe}%`)
+    ? q.or(`plate_normalized.like.${plate}%,customer_name.ilike.%${safe}%,company.ilike.%${safe}%,external_ref.ilike.${safe}%,portal_ref.ilike.${safe}%`)
     : q.ilike('customer_name', `%${safe}%`)
 }
 

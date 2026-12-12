@@ -22,6 +22,8 @@ export interface StatsBooking {
   payment_status: PaymentStatus
   price_total: number | null
   portal_payout: number | null
+  /** Parkos-Nummer einer Rechner-Buchung: zählt im Kanal „Parkos“ */
+  portal_ref?: string | null
   tariff_code: string | null
   return_mode: ReturnMode
   /** Buchung hat eine (nicht stornierte) Ladeaufgabe */
@@ -135,7 +137,8 @@ export function statsRange(view: StatsView, offset: number, today: string): { fr
 
 /** Betrag, der bei uns ankommt: Parkos = Auszahlung laut Portal, sonst Gesamtpreis */
 export function bookingRevenue(b: Pick<StatsBooking, 'source' | 'price_total' | 'portal_payout'>): number {
-  const v = b.source === 'parkos' && b.portal_payout != null ? b.portal_payout : b.price_total
+  // Auszahlung gibt es nur bei Parkos-Buchungen (aus der Mail, auch wenn die Buchung über den Rechner kam)
+  const v = b.portal_payout != null ? b.portal_payout : b.price_total
   return Number(v ?? 0)
 }
 
@@ -205,7 +208,7 @@ export function computeStats(all: StatsBooking[], from: string, to: string): Sta
     charging: arrivalBookings.filter((b) => b.charging).length,
     byTariff: groupRows(arrivalBookings, (b) => b.tariff_code, TARIFF_LABEL),
     byService: groupRows(arrivalBookings, (b) => b.return_mode, SERVICE_LABEL),
-    bySource: groupRows(arrivalBookings, (b) => b.source, SOURCE_LABEL),
+    bySource: groupRows(arrivalBookings, (b) => (b.portal_ref ? 'parkos' : b.source), SOURCE_LABEL),
     days,
   }
 }
@@ -222,7 +225,7 @@ export async function loadStatsBookings(from: string, to: string): Promise<Stats
   const end = new Date(addDays(to, 2) + 'T00:00:00Z').toISOString()
   const { data, error } = await supabase
     .from('bookings')
-    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, tariff_code, return_mode, tasks(type, status)')
+    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, portal_ref, tariff_code, return_mode, tasks(type, status)')
     .neq('status', 'cancelled')
     .lt('start_at', end)
     .gte('end_at', start)

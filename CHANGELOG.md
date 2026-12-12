@@ -3,6 +3,24 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.55.0 – 12.12.2026
+
+### Geändert
+- **Buchungsliste neu angeordnet:** Oben steht der **Name des Kunden**, darunter die **Buchungsnummer**, danach **Fahrzeug und Kennzeichen**. Ankunft und Abholung bleiben wie bisher. Auf dem Desktop heißen die Spalten jetzt „Kunde / Buchung“ und „Fahrzeug / Kennzeichen“
+
+### Behoben
+- **Keine doppelten Parkos-Buchungen mehr:** Der Rechner spielt Parkos-Buchungen jetzt selbst ein (Notiz „Parkos #…“). Kam dieselbe Reservierung schon über die Parkos-Mail, wird diese Buchung zur Rechner-Buchung (Verlauf, Aufgaben und Stellplatz bleiben), statt eine zweite anzulegen. Eine Parkos-Mail zu einer Buchung, die schon über den Rechner kam, legt nichts mehr an: Die Auszahlung wird übernommen, Umbuchungs- und Stornomails stehen zur Prüfung an der Rechner-Buchung
+- **Parkos-Buchungen aus dem Rechner stehen auf „Bezahlt“**, wenn laut Rechner bei Parkos vorausbezahlt wurde (Zahlungsart „parkos“ oder „vorausbezahlt“ in der Notiz). „Bei Ankunft kassieren“ bleibt offen
+- Die Liste zeigt bei diesen Buchungen den Chip **Parkos** und die Parkos-Nummer; Suche auch nach der Parkos-Nummer. In der Auswertung zählen sie im Kanal Parkos, mit der Auszahlung laut Mail
+
+### Datenbank
+- Migration `20261212000100_parkos_via_rechner.sql`: Spalte `bookings.portal_ref`, `sync_external_booking` und `import_booking_mail` erkennen Parkos-Buchungen aus dem Rechner, Ansicht `booking_list` mit `portal_ref`
+- Einmalig: Parkos-Nummer und Zahlungsstand bestehender Rechner-Buchungen aus der Notiz nachgetragen; bestehende Doppel zusammengeführt (die Kopie aus der Parkos-Mail wird gelöscht, solange mit ihr noch nichts passiert ist; Auszahlung und Import-Protokoll wandern an die Rechner-Buchung)
+- Live eingespielt am 12.12.2026: 5 Doppel zusammengeführt, 8 Rechner-Buchungen als Parkos erkannt (5 bezahlt, 3 „bei Ankunft kassieren“)
+
+### Betrieb
+- Parkos-Buchungen kommen jetzt über den Rechner; die **Parkos-Mail ist nur noch Backup** (z. B. falls der Rechner eine Buchung nicht schickt) und liefert die Auszahlung laut Parkos
+
 ## 0.54.2 – 02.12.2026
 
 ### Sicherheit
