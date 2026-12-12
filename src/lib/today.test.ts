@@ -147,6 +147,41 @@ describe('periodRange', () => {
     expect(periodRange({ view: 'woche', offset: 1 })).toMatchObject({ from: '2026-10-11T22:00:00.000Z', to: '2026-10-18T22:00:00.000Z' })
   })
 
+  it('Zahlung offen: in der 7-Tage-Ansicht nur Abholungen von heute (0.56.0)', () => {
+    const week = { ...range, to: '2026-10-12T22:00:00.000Z', periodWord: 'bis 12.10.', multiDay: true }
+    const data = buildToday(
+      [
+        booking({ id: 'pay-today', status: 'ready', end_at: '2026-10-06T15:00:00Z', payment_status: 'open' }),
+        booking({ id: 'pay-later', status: 'stored', end_at: '2026-10-09T15:00:00Z', payment_status: 'open' }),
+      ],
+      [],
+      slots,
+      week,
+      now,
+    )
+    expect(data.events.map((e) => e.bookingId)).toEqual(['pay-today', 'pay-later'])
+    expect(data.alerts.filter((a) => a.title.endsWith('Zahlung offen')).map((a) => a.href)).toEqual(['/fahrzeuge/pay-today'])
+  })
+
+  it('nächste 7 Tage: ab heute 0 Uhr, sieben ganze Tage (0.56.0)', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-10-08T10:00:00Z')) // Donnerstag 08.10.2026, 12:00 Uhr
+
+    expect(periodRange({ view: 'tage7', offset: 0 })).toMatchObject({
+      from: '2026-10-07T22:00:00.000Z',
+      to: '2026-10-14T22:00:00.000Z',
+      periodWord: 'bis 14.10.',
+      multiDay: true,
+    })
+    expect(periodRange({ view: 'tage7', offset: 1 })).toMatchObject({
+      from: '2026-10-14T22:00:00.000Z',
+      to: '2026-10-21T22:00:00.000Z',
+      periodWord: 'vom 15.10. bis 21.10.',
+    })
+    // über die Zeitumstellung (25.10.2026) hinweg: weiter Mitternacht Berliner Zeit
+    expect(periodRange({ view: 'tage7', offset: 2 })).toMatchObject({ from: '2026-10-21T22:00:00.000Z', to: '2026-10-28T23:00:00.000Z' })
+  })
+
   it('warnt bei überbuchtem Shuttle heute', () => {
     const job = {
       id: 'j1', type: 'shuttle_slot' as const, direction: 'from_airport' as const,

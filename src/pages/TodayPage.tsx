@@ -7,29 +7,32 @@ import { subscribeBoard } from '../lib/siteplan'
 import { subscribeTasks } from '../lib/tasks'
 import { loadToday, type DashboardPeriod, type DayEvent, type EventState, type TodayData } from '../lib/today'
 
-const DEFAULT_PERIOD: DashboardPeriod = { view: 'tag', offset: 0 }
+/** Hauptansicht: die nächsten 7 Tage ab heute (seit 0.56.0) */
+const DEFAULT_PERIOD: DashboardPeriod = { view: 'tage7', offset: 0 }
 
-/** Umschalter Heute / Morgen / Woche mit Vor- und Zurück-Navigation über Tage bzw. Wochen */
+/** Umschalter 7 Tage / Heute / Morgen / Woche mit Vor- und Zurück-Navigation */
 function PeriodBar({ period, onChange, label }: { period: DashboardPeriod; onChange: (p: DashboardPeriod) => void; label: string }) {
-  const step = period.view === 'woche' ? 'Woche' : 'Tag'
+  const step = period.view === 'woche' ? 'Woche' : period.view === 'tage7' ? 'Zeitraum' : 'Tag'
   const chip = (active: boolean) =>
     `touch-target rounded-full px-4 text-sm font-semibold ${active ? 'bg-ink text-white' : 'bg-chip text-subtle hover:bg-line'}`
   const isToday = period.view === 'tag' && period.offset === 0
   const isTomorrow = period.view === 'tag' && period.offset === 1
   const isWeek = period.view === 'woche' && period.offset === 0
+  const isNext7 = period.view === 'tage7' && period.offset === 0
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex gap-1.5" role="group" aria-label="Zeitraum">
+        <button type="button" className={chip(isNext7)} aria-pressed={isNext7} onClick={() => onChange({ view: 'tage7', offset: 0 })}>7 Tage</button>
         <button type="button" className={chip(isToday)} aria-pressed={isToday} onClick={() => onChange({ view: 'tag', offset: 0 })}>Heute</button>
         <button type="button" className={chip(isTomorrow)} aria-pressed={isTomorrow} onClick={() => onChange({ view: 'tag', offset: 1 })}>Morgen</button>
         <button type="button" className={chip(isWeek)} aria-pressed={isWeek} onClick={() => onChange({ view: 'woche', offset: 0 })}>Woche</button>
       </div>
       <div className="flex items-center gap-1">
         <button type="button" className="touch-target flex size-11 items-center justify-center rounded-full bg-chip text-lg hover:bg-line"
-          aria-label={`Vorheriger ${step}`} onClick={() => onChange({ ...period, offset: period.offset - 1 })}>‹</button>
+          aria-label={`${step === 'Woche' ? 'Vorherige' : 'Vorheriger'} ${step}`} onClick={() => onChange({ ...period, offset: period.offset - 1 })}>‹</button>
         <span className="min-w-40 px-2 text-center text-sm font-medium tabular-nums">{label}</span>
         <button type="button" className="touch-target flex size-11 items-center justify-center rounded-full bg-chip text-lg hover:bg-line"
-          aria-label={`Nächster ${step}`} onClick={() => onChange({ ...period, offset: period.offset + 1 })}>›</button>
+          aria-label={`${step === 'Woche' ? 'Nächste' : 'Nächster'} ${step}`} onClick={() => onChange({ ...period, offset: period.offset + 1 })}>›</button>
       </div>
     </div>
   )
@@ -62,14 +65,32 @@ function KindBadge({ kind }: { kind: DayEvent['kind'] }) {
   )
 }
 
-function EventRow({ e, multiDay }: { e: DayEvent; multiDay: boolean }) {
+/** Mehrere Tage: Ereignisse je Tag (Europe/Berlin) mit Überschrift „Do 08.10. · heute · 2 Ankünfte · 1 Abholung“ */
+function groupByDay(events: DayEvent[]): { key: string; label: string; events: DayEvent[] }[] {
+  const todayKey = formatDate(new Date())
+  const tomorrowKey = formatDate(new Date(Date.now() + 86_400_000))
+  const groups = new Map<string, DayEvent[]>()
+  for (const e of events) {
+    const key = formatDate(e.at)
+    groups.set(key, [...(groups.get(key) ?? []), e])
+  }
+  return [...groups.entries()].map(([key, list]) => {
+    const weekday = new Date(list[0].at).toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' })
+    const ins = list.filter((e) => e.kind === 'in').length
+    const outs = list.length - ins
+    const rel = key === todayKey ? 'heute' : key === tomorrowKey ? 'morgen' : null
+    const counts = [ins && `${ins} ${ins === 1 ? 'Ankunft' : 'Ankünfte'}`, outs && `${outs} ${outs === 1 ? 'Abholung' : 'Abholungen'}`]
+    return { key, label: [`${weekday} ${key.slice(0, 6)}`, rel, ...counts].filter(Boolean).join(' · '), events: list }
+  })
+}
+
+function EventRow({ e }: { e: DayEvent }) {
   const st = STATE_STYLE[e.state]
   return (
     <li>
       <Link to={`/fahrzeuge/${e.bookingId}`}
         className={`touch-target flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 hover:bg-ground ${st.row}`}>
-        <span className={`shrink-0 font-mono text-sm font-semibold tabular-nums ${multiDay ? 'w-24' : 'w-12'}`}>
-          {multiDay && <span className="mr-2 text-xs font-normal text-subtle">{formatDate(e.at).slice(0, 6)}</span>}
+        <span className="w-12 shrink-0 font-mono text-sm font-semibold tabular-nums">
           {formatTime(e.at)}
         </span>
         <span className={`size-2.5 shrink-0 rounded-full md:hidden ${st.dot}`} aria-hidden="true" />
@@ -162,9 +183,20 @@ export function TodayPage() {
               </div>
               {data.events.length === 0 ? (
                 <p className="px-4 py-6 text-sm text-muted">Keine Ankünfte oder Abholungen {data.periodWord}.</p>
+              ) : data.multiDay ? (
+                <div>
+                  {groupByDay(data.events).map((g) => (
+                    <section key={g.key}>
+                      <h3 className="border-b border-line bg-ground/60 px-4 py-1.5 text-xs font-semibold text-subtle">{g.label}</h3>
+                      <ul>
+                        {g.events.map((e) => <EventRow key={`${e.kind}-${e.bookingId}`} e={e}/>)}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               ) : (
                 <ul>
-                  {data.events.map((e) => <EventRow key={`${e.kind}-${e.bookingId}`} e={e} multiDay={data.multiDay} />)}
+                  {data.events.map((e) => <EventRow key={`${e.kind}-${e.bookingId}`} e={e}/>)}
                 </ul>
               )}
             </section>
