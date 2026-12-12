@@ -74,6 +74,8 @@ export interface Booking extends Row {
   import_flags: string[]
   /** Kunde hat den Schlüssel mitgenommen: Fahrzeug auf dem Parkplatz, Schlüsselfach leer (seit 0.52.0) */
   key_with_customer: boolean
+  /** Parkos-Reservierungsnummer einer Buchung, die über den Rechner kam (seit 0.55.0; ältere Datenbank: fehlt) */
+  portal_ref?: string | null
   /** Tarif der Online-Buchung (Landingpage, seit 0.33.0; ältere Datenbank: fehlt) */
   tariff_code?: string | null
   /** Check-in/Check-out laut CarHandling-Backend (Rechner-Buchungen, seit 0.39.0) */

@@ -65,6 +65,12 @@ describe('Kennzahlen wie im Rechner, über alle Kanäle', () => {
     expect(s.byTariff[0].label).toBe('Ohne Angabe')
   })
 
+  it('Parkos-Buchung über den Rechner zählt im Kanal Parkos, mit Auszahlung', () => {
+    const s = computeStats([b({ source: 'carhandling', portal_ref: 'D8543GB', price_total: 100, portal_payout: 80 })], '2026-12-01', '2026-12-31')
+    expect(s.revenue).toBe(80)
+    expect(s.bySource).toEqual([{ key: 'parkos', label: 'Parkos', arrivals: 1, revenue: 80 }])
+  })
+
   it('Belegung: An- und Abreisetag zählen voll, Spitze und Parktage', () => {
     const s = computeStats(
       [

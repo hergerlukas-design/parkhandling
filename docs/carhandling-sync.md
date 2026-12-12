@@ -59,6 +59,9 @@ Bestätigt am 24.11.2026 (Perplexity): Tabelle `public.bookings` mit u. a. `book
   `confirmation_error` und `staff_note` (als „Notiz im Rechner“). Leere Zahlungsangaben überschreiben keine von Hand
   erfasste Zahlung
 - Die Notiz (`notes`) folgt dem Rechner nur, solange das Team sie nicht geändert hat (Vergleich mit `external_notes`)
+- Seit 0.55.0: Beginnt die Notiz mit „Parkos #<Nummer>“, ist es eine Parkos-Buchung (`bookings.portal_ref`). Gibt es
+  sie schon aus der Parkos-Mail, wird diese Buchung übernommen (kein Doppel); eine spätere Parkos-Mail legt nichts mehr an.
+  Zahlungsart `parkos` oder „vorausbezahlt“ in `staff_note` → Zahlung „Bezahlt“
 
 Datum auch als `TT.MM.JJJJ`, Uhrzeit auch `9:00` oder `09:00 Uhr`. Zeiten ohne Zeitzone gelten als Berliner Zeit.
 

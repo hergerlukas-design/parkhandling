@@ -76,10 +76,24 @@ const SOURCE_CHIP: Record<string, string> = {
   [CARHANDLING_SOURCE]: 'Rechner',
 }
 
-/** Buchungsnummer klein unter dem Kennzeichen (nur wenn vorhanden) */
+/** Herkunft für den Chip: Parkos-Buchungen, die über den Rechner kommen, bleiben „Parkos“ */
+function sourceLabel(b: BookingListItem): string | undefined {
+  return b.portal_ref ? 'Parkos' : SOURCE_CHIP[b.source]
+}
+
+/** Kundenname (bzw. Firma) oben in Zeile und Karte */
+function CustomerName({ b }: { b: BookingListItem }) {
+  return <span className="font-semibold">{b.customer_name || b.company || 'Ohne Namen'}</span>
+}
+
+/** Buchungsnummer (und ggf. Parkos-Nummer) klein unter dem Namen */
 function BookingRef({ b }: { b: BookingListItem }) {
-  if (!b.external_ref) return null
-  return <span className="block font-mono text-[11px] text-muted">{b.external_ref}</span>
+  if (!b.external_ref && !b.portal_ref) return null
+  return (
+    <span className="block truncate font-mono text-[11px] text-muted">
+      {[b.external_ref, b.portal_ref && `Parkos #${b.portal_ref}`].filter(Boolean).join(' · ')}
+    </span>
+  )
 }
 
 /** Kleine Hinweise neben dem Kennzeichen: noch nicht angekommen, Portal-Quelle und offene Import-Prüfung */
@@ -104,9 +118,9 @@ function SourceBadges({ b, hidePending = false }: { b: BookingListItem; hidePend
           noch nicht da
         </span>
       )}
-      {SOURCE_CHIP[b.source] && (
+      {sourceLabel(b) && (
         <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 align-middle text-[10px] font-semibold text-accent-dark">
-          {SOURCE_CHIP[b.source]}
+          {sourceLabel(b)}
         </span>
       )}
       {flags.length > 0 && (
@@ -134,11 +148,14 @@ function VehicleRow({ b, hidePending, onOpen }: { b: BookingListItem; hidePendin
       className={`cursor-pointer border-t border-line first:border-0 hover:bg-ground/60 ${isOverdue(b) ? 'bg-danger-soft/40' : ''}`}
     >
       <td className="px-4 py-3">
-        <span className="font-mono font-semibold whitespace-nowrap">{b.plate}</span>
+        <CustomerName b={b} />
         <SourceBadges b={b} hidePending={hidePending} />
         <BookingRef b={b} />
       </td>
-      <td className="px-3 py-3">{b.vehicle_model ?? '–'}</td>
+      <td className="px-3 py-3">
+        <span className="block">{b.vehicle_model ?? '–'}</span>
+        <span className="block font-mono text-xs font-semibold whitespace-nowrap text-subtle">{b.plate}</span>
+      </td>
       <td className="px-3 py-3 whitespace-nowrap">
         {hasKeySlot(code) ? (
           <span>
@@ -185,8 +202,10 @@ function VehicleCard({ b, hidePending, onOpen }: { b: BookingListItem; hidePendi
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-baseline justify-between gap-2">
-            <span>
-              <span className="font-mono text-base font-semibold">{b.plate}</span>
+            <span className="min-w-0">
+              <span className="text-base">
+                <CustomerName b={b} />
+              </span>
               <SourceBadges b={b} hidePending={hidePending} />
             </span>
             <span className="text-right text-sm text-subtle">
@@ -194,8 +213,11 @@ function VehicleCard({ b, hidePending, onOpen }: { b: BookingListItem; hidePendi
               {code && b.key_with_customer && <span className="block text-xs">Schlüssel beim Kunden</span>}
             </span>
           </span>
-          {b.external_ref && <span className="truncate font-mono text-[11px] text-muted">{b.external_ref}</span>}
-          <span className="truncate text-sm text-subtle">{b.vehicle_model ?? b.customer_name}</span>
+          <BookingRef b={b} />
+          <span className="truncate text-sm text-subtle">
+            {b.vehicle_model && <>{b.vehicle_model} · </>}
+            <span className="font-mono font-semibold text-ink">{b.plate}</span>
+          </span>
           {pending && (
             <span className={`text-sm font-semibold ${late ? 'text-warn' : 'text-accent-dark'}`}>
               Ankunft {formatPickup(b.start_at)}
@@ -231,8 +253,8 @@ const TABLE_HEAD = (
     </colgroup>
     <thead className="border-b border-line bg-ground/60 text-xs font-semibold text-subtle">
       <tr>
-        <th className="px-4 py-2.5">Kennzeichen</th>
-        <th className="px-3 py-2.5">Fahrzeug</th>
+        <th className="px-4 py-2.5">Kunde / Buchung</th>
+        <th className="px-3 py-2.5">Fahrzeug / Kennzeichen</th>
         <th className="px-3 py-2.5">Parkplatz / Fach</th>
         <th className="px-3 py-2.5">Zeitraum</th>
         <th className="px-3 py-2.5">Abholung</th>
