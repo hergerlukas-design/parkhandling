@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.56.0 – 12.12.2026
+
+### Geändert
+- **Übersicht zeigt standardmäßig die nächsten 7 Tage** (heute plus 6 Tage). Neuer erster Knopf „7 Tage“; „Heute“, „Morgen“ und „Woche“ bleiben wählbar. Mit ‹ › geht es in 7-Tage-Schritten weiter
+- **Ablauf über mehrere Tage nach Tagen gegliedert:** je Tag eine Zwischenzeile, z. B. „Mo 14.12. · morgen · 3 Ankünfte · 2 Abholungen“ (auch in der Wochenansicht)
+
+### Behoben
+- „Zahlung offen“ unter „Braucht Aufmerksamkeit“ erscheint in der Wochen- und 7-Tage-Ansicht nur für Abholungen von heute (bisher für alle Abholungen des Zeitraums)
+
 ## 0.55.2 – 12.12.2026
 
 ### Sicherheit

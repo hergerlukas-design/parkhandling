@@ -58,8 +58,11 @@ export interface TodayData {
   multiDay: boolean
 }
 
-/** Ansicht des Dashboards: ein Tag (offset in Tagen ab heute) oder eine Woche (offset in Wochen ab heute) */
-export type DashboardPeriod = { view: 'tag' | 'woche'; offset: number }
+/**
+ * Ansicht des Dashboards: die nächsten 7 Tage ab heute (offset in 7-Tage-Schritten, Standard seit 0.56.0),
+ * ein Tag (offset in Tagen ab heute) oder eine Kalenderwoche (offset in Wochen ab heute)
+ */
+export type DashboardPeriod = { view: 'tage7' | 'tag' | 'woche'; offset: number }
 
 export interface PeriodRange {
   /** Heute, morgen, übermorgen (Mitternacht Europe/Berlin) – für Warnungen unabhängig von der Auswahl */
@@ -89,6 +92,13 @@ export function periodRange(period: DashboardPeriod, now: Date = new Date()): Pe
     const n = period.offset
     const word = n === 0 ? 'heute' : n === 1 ? 'morgen' : `am ${formatDate(berlinDayStart(n))}`
     return { today, tomorrow, dayAfter, from: berlinDayStart(n), to: berlinDayStart(n + 1), periodWord: word, multiDay: false }
+  }
+  if (period.view === 'tage7') {
+    const start = 7 * period.offset
+    const from = berlinDayStart(start)
+    const last = formatDate(berlinDayStart(start + 6)).slice(0, 6)
+    const word = period.offset === 0 ? `bis ${last}` : `vom ${formatDate(from).slice(0, 6)} bis ${last}`
+    return { today, tomorrow, dayAfter, from, to: berlinDayStart(start + 7), periodWord: word, multiDay: true }
   }
   // Woche: Montag bis Sonntag
   const monday = -berlinWeekdayIndex(now)
@@ -201,8 +211,8 @@ export function buildToday(
       href: `/fahrzeuge/${b.id}`,
     })
   }
-  // Zahlung offen bei Abholung heute
-  for (const e of events.filter((x) => x.kind === 'out' && x.unpaid && x.at >= nowIso)) {
+  // Zahlung offen bei Abholung heute (auch in der 7-Tage- und Wochenansicht nur heute)
+  for (const e of events.filter((x) => x.kind === 'out' && x.unpaid && x.at >= nowIso && x.at < range.tomorrow)) {
     alerts.push({ tone: 'warn', title: `${e.plate} · Zahlung offen`, text: `Abholung ${formatTime(e.at)} – Zahlung vor Übergabe klären.`, href: `/fahrzeuge/${e.bookingId}` })
   }
   // Shuttle heute/morgen überbucht
@@ -251,7 +261,7 @@ export function buildToday(
   }
 }
 
-export async function loadToday(period: DashboardPeriod = { view: 'tag', offset: 0 }): Promise<TodayData> {
+export async function loadToday(period: DashboardPeriod = { view: 'tage7', offset: 0 }): Promise<TodayData> {
   const range = periodRange(period)
   const weekAgo = berlinDayStart(-7)
   const [day, overdue, pickupOverdue, tasks, slots, shuttle] = await Promise.all([
