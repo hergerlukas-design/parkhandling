@@ -267,13 +267,19 @@ export function VehicleDetailPage() {
           <Icon name="back" className="size-5" />
           Buchungen
         </Link>
-        <h1 className="font-mono text-2xl font-bold">{b.plate}</h1>
-        <span className="text-sm text-subtle">
-          {[b.vehicle_model, b.external_ref && `Buchung ${b.external_ref}`, b.portal_ref && `Parkos #${b.portal_ref}`]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-        <StatusBadge status={b.status} />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h1 className="text-2xl font-bold">{b.customer_name || b.company || 'Ohne Namen'}</h1>
+            <span className="text-sm whitespace-nowrap text-subtle">
+              {formatPickup(b.start_at)} – {formatPickup(b.end_at)}
+            </span>
+          </div>
+          {(b.external_ref || b.portal_ref) && (
+            <p className="font-mono text-sm text-subtle">
+              {[b.external_ref, b.portal_ref && `Parkos #${b.portal_ref}`].filter(Boolean).join(' · ')}
+            </p>
+          )}
+        </div>
         <div className="ml-auto flex flex-wrap gap-2">
           {!closed && <Button onClick={() => setConfirmCancel(true)}>Stornieren</Button>}
           {!closed && (
@@ -462,6 +468,13 @@ export function VehicleDetailPage() {
 
           <Card title="Buchung">
             <dl className="divide-y divide-line [&>div]:py-2 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
+              <div>
+                <Row label="Fahrzeug">
+                  {b.vehicle_model && <>{b.vehicle_model} · </>}
+                  <span className="font-mono font-semibold">{b.plate}</span>
+                </Row>
+                <Row label="Status"><StatusBadge status={b.status} /></Row>
+              </div>
               <div>
                 <Row label="Zeitraum">
                   {formatDate(b.start_at).slice(0, 6)} – {formatDate(b.end_at)}

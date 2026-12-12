@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.55.1 – 12.12.2026
+
+### Geändert
+- **Geöffnete Buchung: Kopfzeile zeigt nur Name und Zeitraum (von – bis), darunter die Buchungsnummer.** Kennzeichen, Fahrzeug und Status stehen jetzt oben in der Karte „Buchung“
+
 ## 0.55.0 – 12.12.2026
 
 ### Geändert
