@@ -16,6 +16,10 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ### Datenbank
 - Migration `20261212000100_parkos_via_rechner.sql`: Spalte `bookings.portal_ref`, `sync_external_booking` und `import_booking_mail` erkennen Parkos-Buchungen aus dem Rechner, Ansicht `booking_list` mit `portal_ref`
 - Einmalig: Parkos-Nummer und Zahlungsstand bestehender Rechner-Buchungen aus der Notiz nachgetragen; bestehende Doppel zusammengeführt (die Kopie aus der Parkos-Mail wird gelöscht, solange mit ihr noch nichts passiert ist; Auszahlung und Import-Protokoll wandern an die Rechner-Buchung)
+- Live eingespielt am 12.12.2026: 5 Doppel zusammengeführt, 8 Rechner-Buchungen als Parkos erkannt (5 bezahlt, 3 „bei Ankunft kassieren“)
+
+### Betrieb
+- Parkos-Buchungen kommen jetzt über den Rechner; die **Parkos-Mail ist nur noch Backup** (z. B. falls der Rechner eine Buchung nicht schickt) und liefert die Auszahlung laut Parkos
 
 ## 0.54.2 – 02.12.2026
 
