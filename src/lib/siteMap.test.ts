@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIDDEN_ZONES, MAP_ZONES, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary } from './siteMap'
+import { HIDDEN_ZONES, MAP_ZONES, mapCrop, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary, type MapZone } from './siteMap'
 import type { BoardSlot } from './siteplan'
 
 function slot(p: Partial<BoardSlot>): BoardSlot {
@@ -54,6 +54,30 @@ describe('Zonen', () => {
         expect(y).toBeGreaterThanOrEqual(0)
         expect(y).toBeLessThanOrEqual(SITE_MAP_IMAGE.height)
       }
+    }
+  })
+})
+
+describe('Kartenausschnitt', () => {
+  const narrow = [{ points: [[600, 100], [1200, 100], [1200, 500]] }] as unknown as MapZone[]
+
+  it('lässt links und rechts 10 Bildschirm-Pixel neben den Zonen', () => {
+    for (const shown of [358, 520, 1316]) {
+      const { x, width } = mapCrop(shown, 10, narrow)
+      const scale = shown / width
+      expect((600 - x) * scale).toBeCloseTo(10, 5)
+      expect((x + width - 1200) * scale).toBeCloseTo(10, 5)
+    }
+  })
+
+  it('bleibt im Bild, wenn neben den Zonen weniger als 10 px übrig sind', () => {
+    for (const shown of [358, 520, 1316]) {
+      const { x, width } = mapCrop(shown)
+      const xs = MAP_ZONES.flatMap((z) => z.points.map((p) => p[0]))
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x + width).toBeLessThanOrEqual(SITE_MAP_IMAGE.width + 1e-9)
+      expect(x).toBeLessThanOrEqual(Math.min(...xs))
+      expect(x + width).toBeGreaterThanOrEqual(Math.max(...xs))
     }
   })
 })
