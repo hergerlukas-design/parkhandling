@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
 import { HallGrid } from '../components/siteplan/HallGrid'
 import { MoveDialog } from '../components/siteplan/MoveDialog'
@@ -83,6 +83,18 @@ export function SitePlanPage() {
     reload()
     return subscribeBoard(reload)
   }, [reload])
+
+  // Menüpunkt „Parkplätze“ erneut antippen: neue Navigation auf dieselbe Seite → zurück zur Karte
+  const { key: navKey } = useLocation()
+  const lastNavKey = useRef(navKey)
+  useEffect(() => {
+    if (lastNavKey.current === navKey) return
+    lastNavKey.current = navKey
+    if (params.get('platz')) return // Link auf einen Platz öffnet dessen Zone (unten)
+    setZone(null)
+    setSelectedId(null)
+    setNotice(null)
+  }, [navKey, params])
 
   // ?platz=R3-E1 → Platz vorauswählen und seine Zone öffnen (z. B. aus der Fahrzeug-Detailansicht)
   useEffect(() => {
