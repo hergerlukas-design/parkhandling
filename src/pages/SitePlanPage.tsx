@@ -7,9 +7,11 @@ import { OutdoorGrid, WorkAreas } from '../components/siteplan/OutdoorGrid'
 import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
+import { Button, Dialog } from '../components/ui'
+import { isStaffProfile, useAuth } from '../lib/auth'
 import { formatDate } from '../lib/format'
 import { zoneOfSlot, type MapZone } from '../lib/siteMap'
-import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
+import { loadBoard, setLocationLocked, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
 interface Conflict {
   rack: number
@@ -65,6 +67,12 @@ export function SitePlanPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [move, setMove] = useState<'checkout' | 'relocate' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // Platz, der nach Longpress gesperrt bzw. entsperrt werden soll (Rückfrage)
+  const [lockTarget, setLockTarget] = useState<BoardSlot | null>(null)
+  const [locking, setLocking] = useState(false)
+  const { profile } = useAuth()
+  const canLock = isStaffProfile(profile)
+  const askLock = canLock ? (slot: BoardSlot) => setLockTarget(slot) : undefined
   const wide = useMediaQuery(WIDE)
 
   const reload = useCallback(() => {
@@ -110,6 +118,21 @@ export function SitePlanPage() {
     setNotice(null)
   }
 
+  async function toggleLock(slot: BoardSlot) {
+    setLocking(true)
+    try {
+      await setLocationLocked(slot.id, !slot.locked)
+      setNotice(slot.locked ? `${slot.code} ist wieder frei.` : `${slot.code} ist gesperrt.`)
+      setError(null)
+      reload()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setLocking(false)
+      setLockTarget(null)
+    }
+  }
+
   function select(slot: BoardSlot) {
     setSelectedId(slot.id)
     setNotice(null)
@@ -123,6 +146,7 @@ export function SitePlanPage() {
       onClose={() => setSelectedId(null)}
       onCheckout={() => setMove('checkout')}
       onRelocate={() => setMove('relocate')}
+      onToggleLock={askLock && ['hall', 'outdoor_a', 'outdoor_b'].includes(selected.area) ? () => askLock(selected) : undefined}
     />
   )
 
@@ -144,6 +168,7 @@ export function SitePlanPage() {
           </button>
         )}
         <Legend />
+        {canLock && <p className="w-full text-xs text-subtle">Platz gedrückt halten, um ihn zu sperren oder freizugeben.</p>}
       </div>
 
       {view === 'hall' &&
@@ -154,10 +179,10 @@ export function SitePlanPage() {
           </div>
         ))}
       {view === 'hall' && (
-        <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
+        <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} onLongPress={askLock} />
       )}
       {view === 'outdoor' && (
-        <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} only={shown.areas} />
+        <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} onLongPress={askLock} only={shown.areas} />
       )}
     </div>
   )
@@ -189,12 +214,14 @@ export function SitePlanPage() {
         ) : shown ? (
           zoneView
         ) : (
-          <>
+          // Smartphone: Karte und Arbeitsorte unten über der Navigation (mit dem Daumen erreichbar)
+          <div className="flex flex-col gap-3 max-md:mt-auto">
             <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} />
             <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
-          </>
+          </div>
         )}
-        <div className="h-48 md:hidden" aria-hidden="true" />
+        {/* Platz unter dem Bottom-Sheet, damit nichts dauerhaft verdeckt bleibt */}
+        {selected && <div className="h-48 shrink-0 md:hidden" aria-hidden="true" />}
       </div>
 
       {/* Detailpanel: rechts (Tablet) */}
@@ -207,6 +234,29 @@ export function SitePlanPage() {
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-strong" aria-hidden="true" />
           {panel}
         </div>
+      )}
+
+      {lockTarget && (
+        <Dialog
+          title={lockTarget.locked ? `${lockTarget.code} freigeben?` : `${lockTarget.code} sperren?`}
+          onClose={() => setLockTarget(null)}
+          footer={
+            <>
+              <Button onClick={() => setLockTarget(null)}>Abbrechen</Button>
+              <Button variant="primary" disabled={locking} onClick={() => void toggleLock(lockTarget)}>
+                {locking ? 'Wird gespeichert …' : lockTarget.locked ? 'Freigeben' : 'Sperren'}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm">
+            {lockTarget.locked
+              ? 'Der Platz kann danach wieder belegt und vorgeschlagen werden.'
+              : lockTarget.booking_id
+                ? `${lockTarget.plate} bleibt stehen. Danach wird hier nicht mehr geparkt, bis die Sperre aufgehoben ist.`
+                : 'Hier wird dann nicht geparkt und nichts vorgeschlagen, bis die Sperre aufgehoben ist.'}
+          </p>
+        </Dialog>
       )}
 
       {move && selected?.booking_id && (

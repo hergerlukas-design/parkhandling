@@ -15,6 +15,7 @@ const paths = {
   key: 'M15 7a4 4 0 1 1-3.87 5H8v2H6v2H3v-3l6.13-6.13A4 4 0 0 1 15 7Zm1.5 1.5h.01',
   warning: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
   image: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01',
+  lock: 'M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Zm2 0V7a4 4 0 1 1 8 0v4m-4 4v2',
 } as const
 
 export type IconName = keyof typeof paths

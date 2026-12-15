@@ -20,12 +20,15 @@ export function SlotPanel({
   onClose,
   onCheckout,
   onRelocate,
+  onToggleLock,
 }: {
   slot: BoardSlot
   blockedBy: string | null
   onClose: () => void
   onCheckout: () => void
   onRelocate: () => void
+  /** nur für Admin/Personal: Platz sperren bzw. Sperre aufheben */
+  onToggleLock?: () => void
 }) {
   const occupied = !!slot.booking_id
   const due = slot.end_at ? dueCategory(slot.end_at) : null
@@ -38,6 +41,14 @@ export function SlotPanel({
           <Icon name="close" className="size-5" />
         </button>
       </div>
+      {slot.locked && (
+        <p className="flex items-start gap-2 rounded-xl bg-chip px-3 py-2 text-sm">
+          <Icon name="lock" className="mt-0.5 size-4 shrink-0" />
+          {occupied
+            ? 'Platz ist gesperrt. Das Fahrzeug kann bleiben, danach wird hier nicht mehr geparkt.'
+            : 'Platz ist gesperrt. Hier wird nicht geparkt und nichts vorgeschlagen.'}
+        </p>
+      )}
       {occupied ? (
         <>
           <div>
@@ -83,20 +94,27 @@ export function SlotPanel({
       ) : (
         <>
           <div className="font-mono text-3xl font-bold">{slot.code}</div>
-          {slot.status === 'blocked' ? (
+          {slot.locked ? null : slot.status === 'blocked' ? (
             <p className="rounded-xl bg-slot-blocked-bg px-3 py-2 text-sm">
               Nur mit Umparken erreichbar{blockedBy ? `: darunter steht ${blockedBy}` : ''}. Einlagern geht nur von oben nach unten.
             </p>
           ) : (
             <p className="text-sm text-subtle">Frei{slot.capacity > 1 ? ` (${slot.occupancy}/${slot.capacity})` : ''}.</p>
           )}
-          {slot.status !== 'blocked' && (
+          {slot.status !== 'blocked' && !slot.locked && (
             <Link to={`/einchecken?platz=${encodeURIComponent(slot.code)}`}
               className="btn-primary touch-target mt-auto inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white">
               Fahrzeug hier parken
             </Link>
           )}
         </>
+      )}
+      {onToggleLock && (
+        <button type="button" onClick={onToggleLock}
+          className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-accent-dark hover:bg-chip ${!occupied && (slot.locked || slot.status === 'blocked') ? 'mt-auto' : ''}`}>
+          <Icon name="lock" className="size-4" />
+          {slot.locked ? 'Sperre aufheben' : 'Platz sperren'}
+        </button>
       )}
     </div>
   )

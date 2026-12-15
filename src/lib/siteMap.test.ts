@@ -7,7 +7,7 @@ function slot(p: Partial<BoardSlot>): BoardSlot {
     id: Math.random().toString(36), code: 'X', name: null, area: 'hall', rack: null, rack_column: null, level: null,
     row: null, number: null, has_cover: false, capacity: 1, status: 'free', qr_code: null, sort_order: 0, occupancy: 0,
     booking_id: null, plate: null, vehicle_model: null, end_at: null, booking_status: null, return_mode: null,
-    fuel_type: null, open_task_count: 0, ...p,
+    fuel_type: null, open_task_count: 0, locked: false, ...p,
   }
 }
 

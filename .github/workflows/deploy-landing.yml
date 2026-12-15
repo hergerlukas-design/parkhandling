@@ -1,9 +1,9 @@
 name: Landingpage (Fly.io)
 
 # Eigener Workflow für die Landingpage in landing/ (eigene Fly-App, eigene Version).
-# Läuft NUR bei Änderungen unter landing/** oder supabase/** (gemeinsames Supabase-Projekt).
-# Ein Push, der nur die interne App betrifft, löst diesen Workflow nicht aus – und umgekehrt
-# ignoriert deploy.yml Änderungen unter landing/**.
+# Läuft NUR bei Änderungen unter landing/** (oder an dieser Datei). Änderungen an der internen App
+# und an supabase/** lösen diesen Workflow nicht aus; die Edge-Function-Tests laufen in deploy.yml.
+# Umgekehrt ignoriert deploy.yml Änderungen unter landing/**.
 #
 # Das Deployment ist vorbereitet, aber standardmäßig AUS. Einschalten, sobald die Fly-App
 # angelegt ist: Repository-Variable LANDING_DEPLOY_ENABLED = true
@@ -13,12 +13,10 @@ on:
     branches: [main]
     paths:
       - 'landing/**'
-      - 'supabase/**'
       - '.github/workflows/deploy-landing.yml'
   pull_request:
     paths:
       - 'landing/**'
-      - 'supabase/**'
       - '.github/workflows/deploy-landing.yml'
   workflow_dispatch:
 

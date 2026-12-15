@@ -6,11 +6,14 @@ export function OutdoorGrid({
   slots,
   selectedId,
   onSelect,
+  onLongPress,
   only,
 }: {
   slots: BoardSlot[]
   selectedId: string | null
   onSelect: (slot: BoardSlot) => void
+  /** gedrückt halten: sperren/entsperren */
+  onLongPress?: (slot: BoardSlot) => void
   /** nur diese Bereiche zeigen (aus der Geländekarte gewählt) */
   only?: BoardSlot['area'][]
 }) {
@@ -39,7 +42,7 @@ export function OutdoorGrid({
                       .filter((s) => s.row === row)
                       .sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
                       .map((s) => (
-                        <SlotTile key={s.id} slot={s} compact selected={s.id === selectedId} onSelect={onSelect} />
+                        <SlotTile key={s.id} slot={s} compact selected={s.id === selectedId} onSelect={onSelect} onLongPress={onLongPress} />
                       ))}
                   </div>
                 </div>
