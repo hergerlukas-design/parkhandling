@@ -52,7 +52,14 @@ export function OutdoorGrid({
   )
 }
 
-/** Arbeitsorte, Puffer und „unterwegs“ mit Auslastung. */
+/** Die drei Arbeitsorte unter der Karte, jeweils als kleine Karte. */
+const WORK_GROUPS = [
+  { label: 'Laden', prefix: 'W-LAD' },
+  { label: 'Aufbereitung', prefix: 'W-AUF' },
+  { label: 'Übergabe', prefix: 'W-UEB' },
+] as const
+
+/** Laden, Aufbereitung und Übergabe als drei kleine Karten in einer Zeile. */
 export function WorkAreas({
   slots,
   selectedId,
@@ -62,35 +69,58 @@ export function WorkAreas({
   selectedId: string | null
   onSelect: (slot: BoardSlot) => void
 }) {
-  const places = slots.filter((s) => s.area === 'work' || s.area === 'buffer' || s.area === 'transit')
   return (
-    <section className="@container rounded-2xl border border-line bg-surface p-4">
-      <h2 className="mb-3 text-base font-semibold">Arbeitsorte, Puffer, unterwegs</h2>
-      <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @3xl:grid-cols-5">
-        {places.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => onSelect(s)}
-            className={`flex min-h-20 flex-col rounded-xl border-2 p-2 text-left ${
-              s.occupancy > 0 ? 'border-accent bg-accent-soft/50' : 'border-dashed border-slot-free'
-            } ${s.id === selectedId ? 'ring-3 ring-ink ring-offset-1' : ''}`}
+    <div className="grid grid-cols-3 gap-2">
+      {WORK_GROUPS.map((g) => {
+        const places = slots.filter((s) => s.area === 'work' && s.code.startsWith(g.prefix))
+        const used = places.reduce((n, s) => n + s.occupancy, 0)
+        const total = places.reduce((n, s) => n + s.capacity, 0)
+        const occupied = places.filter((s) => s.occupancy > 0)
+        const first = occupied[0] ?? places[0]
+        const selected = places.some((s) => s.id === selectedId)
+        return (
+          <section
+            key={g.prefix}
+            className={`flex min-w-0 flex-col rounded-xl border p-2 ${
+              used > 0 ? 'border-accent bg-accent-soft/40' : 'border-line bg-surface'
+            } ${selected ? 'ring-3 ring-ink ring-offset-1' : ''}`}
           >
-            <span className="text-sm font-semibold">{s.name ?? s.code}</span>
-            <span className="text-xs text-subtle">{s.code}</span>
-            <span className="mt-auto text-xs">
-              {s.occupancy > 0 ? (
-                <>
-                  <span className="font-mono font-semibold">{s.plate}</span>
-                  {s.capacity > 1 && ` · ${s.occupancy}/${s.capacity}`}
-                </>
-              ) : (
-                `frei${s.capacity > 1 ? ` · 0/${s.capacity}` : ''}`
-              )}
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
+            <button
+              type="button"
+              disabled={!first}
+              onClick={() => first && onSelect(first)}
+              className="flex flex-col text-left sm:flex-row sm:items-baseline sm:justify-between sm:gap-1"
+            >
+              <span className="truncate text-[13px] font-semibold sm:text-sm">{g.label}</span>
+              <span className="shrink-0 text-xs tabular-nums text-subtle">
+                {used}/{total}
+              </span>
+            </button>
+            {occupied.length > 0 ? (
+              <ul className="mt-1 flex flex-wrap gap-1">
+                {occupied.map((s) => (
+                  <li key={s.id} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => onSelect(s)}
+                      className={`max-w-full truncate rounded-md bg-surface px-1.5 py-0.5 font-mono text-xs font-semibold ${
+                        s.id === selectedId ? 'ring-2 ring-ink' : ''
+                      }`}
+                    >
+                      {s.plate ?? s.code}
+                    </button>
+                  </li>
+                ))}
+                {used > occupied.length && (
+                  <li className="px-1 py-0.5 text-xs text-subtle">+{used - occupied.length}</li>
+                )}
+              </ul>
+            ) : (
+              <span className="mt-1 text-xs text-subtle">frei</span>
+            )}
+          </section>
+        )
+      })}
+    </div>
   )
 }
