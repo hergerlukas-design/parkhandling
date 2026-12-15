@@ -15,8 +15,8 @@ export function OutdoorGrid({
   only?: BoardSlot['area'][]
 }) {
   const areas = ([
-    { area: 'outdoor_a', title: 'Außen A · mit Abdeckplane' },
-    { area: 'outdoor_b', title: 'Außen B · ohne Plane' },
+    { area: 'outdoor_a', title: 'Außen vorne · mit Abdeckplane' },
+    { area: 'outdoor_b', title: 'Außen rechts · ohne Plane' },
   ] as { area: BoardSlot['area']; title: string }[]).filter((a) => !only || only.includes(a.area))
   return (
     <div className="flex flex-col gap-4">
