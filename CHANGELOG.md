@@ -6,9 +6,10 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ## 0.58.0 – 15.12.2026
 
 ### Neu
-- **Plätze sperren:** In „Parkplätze“ einen Platz gedrückt halten (am Desktop: Rechtsklick) und bestätigen. Gesperrte Plätze sind schraffiert mit Schloss, werden nicht vorgeschlagen, zählen nicht zur freien Kapazität (Karte, Website-Verfügbarkeit) und lassen sich nicht belegen, auch nicht über Einchecken oder Umparken. Ein Fahrzeug, das schon dort steht, bleibt stehen. Freigeben genauso per Gedrückthalten oder im Detailpanel („Sperre aufheben“; dort auch „Platz sperren“). Sperren dürfen Admins und Personal, keine Aushilfen
+- **Plätze sperren:** In „Parkplätze“ einen Platz gedrückt halten (am Desktop: Rechtsklick) und bestätigen. Gesperrte Plätze sind schraffiert mit Schloss, werden nicht vorgeschlagen, zählen nicht zur freien Kapazität (Karte, Website-Verfügbarkeit) und lassen sich nicht belegen, auch nicht über Einchecken oder Umparken. Ein Fahrzeug, das schon dort steht, bleibt stehen. Freigeben genauso per Gedrückthalten oder im Detailpanel („Sperre aufheben“; dort auch „Platz sperren“). Gilt für Hallen- und Außenplätze; sperren dürfen Admins und Personal, keine Aushilfen
 
 ### Geändert
+- **Smartphone:** Geländekarte und die drei Arbeitsorte stehen unten über der Navigation statt oben, damit sie mit dem Daumen erreichbar sind
 - **Halle 2 zählt vom Tor aus:** R1 und Einzel 1 stehen unten am Tor, R4 und Einzel 4 hinten
 - **Kleine Hallenkacheln:** Kennzeichen und Datum laufen nicht mehr über die Kachel hinaus; bei großer Schrift wird die Kachel höher, Duplex und Einzelplätze bleiben auf einer Höhe. „Nur mit Umparken“ heißt in der Kachel „Umparken“ statt „gesperrt“, damit es nicht mit einer echten Sperre verwechselt wird
 

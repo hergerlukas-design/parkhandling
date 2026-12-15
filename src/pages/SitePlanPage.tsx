@@ -146,7 +146,7 @@ export function SitePlanPage() {
       onClose={() => setSelectedId(null)}
       onCheckout={() => setMove('checkout')}
       onRelocate={() => setMove('relocate')}
-      onToggleLock={askLock ? () => askLock(selected) : undefined}
+      onToggleLock={askLock && ['hall', 'outdoor_a', 'outdoor_b'].includes(selected.area) ? () => askLock(selected) : undefined}
     />
   )
 
@@ -214,12 +214,14 @@ export function SitePlanPage() {
         ) : shown ? (
           zoneView
         ) : (
-          <>
+          // Smartphone: Karte und Arbeitsorte unten über der Navigation (mit dem Daumen erreichbar)
+          <div className="flex flex-col gap-3 max-md:mt-auto">
             <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} />
             <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
-          </>
+          </div>
         )}
-        <div className="h-48 md:hidden" aria-hidden="true" />
+        {/* Platz unter dem Bottom-Sheet, damit nichts dauerhaft verdeckt bleibt */}
+        {selected && <div className="h-48 shrink-0 md:hidden" aria-hidden="true" />}
       </div>
 
       {/* Detailpanel: rechts (Tablet) */}
