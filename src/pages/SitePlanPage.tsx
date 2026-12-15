@@ -4,12 +4,14 @@ import { Icon } from '../components/Icon'
 import { HallGrid } from '../components/siteplan/HallGrid'
 import { MoveDialog } from '../components/siteplan/MoveDialog'
 import { OutdoorGrid, WorkAreas } from '../components/siteplan/OutdoorGrid'
+import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
 import { formatDate } from '../lib/format'
+import { zoneOfArea, type MapZone } from '../lib/siteMap'
 import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
-type Tab = 'hall' | 'outdoor' | 'work'
+type Tab = 'map' | 'hall' | 'outdoor' | 'work'
 
 interface Conflict {
   rack: number
@@ -51,7 +53,9 @@ export function SitePlanPage() {
   const [params, setParams] = useSearchParams()
   const [slots, setSlots] = useState<BoardSlot[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('hall')
+  const [tab, setTab] = useState<Tab>('map')
+  // Aus der Karte gewählte Zone: Außen zeigt dann nur deren Bereich
+  const [zone, setZone] = useState<MapZone | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [move, setMove] = useState<'checkout' | 'relocate' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -72,6 +76,7 @@ export function SitePlanPage() {
     const slot = slots.find((s) => s.code === code)
     if (slot) {
       setSelectedId(slot.id)
+      setZone(null)
       setTab(slot.area === 'hall' ? 'hall' : slot.area.startsWith('outdoor') ? 'outdoor' : 'work')
     }
   }, [params, slots])
@@ -86,6 +91,16 @@ export function SitePlanPage() {
     const below = hall.filter((s) => s.rack === selected.rack && s.level! < selected.level! && s.booking_id)
     return below.length ? below.map((s) => `${s.plate} (E${s.level})`).join(', ') : null
   }, [selected, hall])
+
+  function openZone(z: MapZone) {
+    setZone(z)
+    setTab(z.view)
+  }
+
+  function switchTab(t: Tab) {
+    setZone(null)
+    setTab(t)
+  }
 
   function select(slot: BoardSlot) {
     setSelectedId(slot.id)
@@ -108,8 +123,8 @@ export function SitePlanPage() {
       <div className="mx-auto flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl bg-chip p-1" role="tablist">
-            {([['hall', 'Halle · Regale'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']] as [Tab, string][]).map(([t, label]) => (
-              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+            {([['map', 'Karte'], ['hall', 'Halle · Regale'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']] as [Tab, string][]).map(([t, label]) => (
+              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => switchTab(t)}
                 className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-surface shadow-sm' : 'text-subtle'}`}>
                 {label}
               </button>
@@ -121,7 +136,13 @@ export function SitePlanPage() {
           </div>
         </div>
 
-        {tab !== 'work' && <Legend />}
+        {zone && tab !== 'map' && (
+          <button type="button" onClick={() => switchTab('map')}
+            className="touch-target inline-flex items-center gap-1 self-start rounded-lg px-2 py-1 text-sm font-semibold text-accent-dark">
+            ← Karte · {zone.label}
+          </button>
+        )}
+        {(tab === 'hall' || tab === 'outdoor') && <Legend />}
         {error && <p className="text-sm text-danger">{error}</p>}
         {notice && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink">{notice}</p>}
 
@@ -143,7 +164,13 @@ export function SitePlanPage() {
             </p>
           </>
         )}
-        {tab === 'outdoor' && <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} />}
+        {tab === 'map' && (
+          <SiteMap slots={slots} highlightZoneId={selected ? zoneOfArea(selected.area)?.id : null} onOpen={openZone} />
+        )}
+        {tab === 'outdoor' && (
+          <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select}
+            only={zone?.view === 'outdoor' ? zone.areas : undefined} />
+        )}
         {tab === 'work' && <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />}
         <div className="h-48 md:hidden" aria-hidden="true" />
       </div>

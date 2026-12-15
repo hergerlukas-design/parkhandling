@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.57.0 – 15.12.2026
+
+### Neu
+- **Lageplan mit Geländekarte:** Neuer erster Reiter „Karte“ zeigt das Drohnenfoto des Geländes (Münchner Str. 60) mit antippbaren Zonen: Halle 1, Halle 2, Außen vorne, Außen rechts. Jede Zone zeigt die Belegung (z. B. 14/40), ist nach Auslastung grün, orange oder rot eingefärbt und hat einen roten Punkt, wenn dort heute eine Abholung ansteht
+- Antippen einer Zone öffnet die passende Platzansicht (Halle 1 → Regale, Außen vorne → Außen A, Außen rechts → Außen B, Halle 2 → Arbeitsorte), dort wird wie bisher der Stellplatz gewählt. „← Karte“ führt zurück
+- Zuordnung Zone → Bereich steht in `src/lib/siteMap.ts` und lässt sich dort ändern
+
 ## 0.56.0 – 12.12.2026
 
 ### Geändert
