@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.60.0 – 15.12.2026
+
+### Geändert
+- **Einchecken mit der Geländekarte:** Der Schritt „Platz wählen“ zeigt die Geländekarte statt der Reiter Halle / Außen / Arbeitsorte. Ist ein Platz vorgeschlagen, ist seine Zone gleich offen und der Platz markiert; „← Karte“ führt zur Übersicht, um einen anderen Platz zu wählen. Laden, Aufbereitung und Übergabe stehen als Karten unter der Karte. Der Vorschlag-Knopf öffnet die Zone des Vorschlags
+
 ## 0.59.0 – 15.12.2026
 
 ### Geändert

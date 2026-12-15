@@ -9,18 +9,29 @@ import { Legend } from './SlotTile'
 /**
  * Platz über die Geländekarte wählen (z. B. beim Umparken): Karte → Zone antippen → Platz antippen.
  * Laden, Aufbereitung und Übergabe stehen unter der Karte. Ob der Platz geht, entscheidet der Aufrufer
- * (onPick); der gewählte Platz ist markiert.
+ * (onPick); der gewählte Platz ist markiert. Die offene Zone kann der Aufrufer steuern (zone/onZoneChange),
+ * z. B. um beim Einchecken gleich die Zone des Vorschlags zu zeigen.
  */
 export function PlacePicker({
   slots,
   chosenId,
   onPick,
+  zone: zoneProp,
+  onZoneChange,
 }: {
   slots: BoardSlot[]
   chosenId: string | null
   onPick: (slot: BoardSlot) => void
+  /** offene Zone (gesteuert); ohne Angabe verwaltet der Wähler sie selbst */
+  zone?: MapZone | null
+  onZoneChange?: (zone: MapZone | null) => void
 }) {
-  const [zone, setZone] = useState<MapZone | null>(null)
+  const [ownZone, setOwnZone] = useState<MapZone | null>(null)
+  const zone = zoneProp !== undefined ? zoneProp : ownZone
+  const setZone = (z: MapZone | null) => {
+    setOwnZone(z)
+    onZoneChange?.(z)
+  }
   const hall = useMemo(() => slots.filter((s) => s.area === 'hall'), [slots])
   const outdoor = useMemo(() => slots.filter((s) => s.area === 'outdoor_a' || s.area === 'outdoor_b'), [slots])
   const chosen = slots.find((s) => s.id === chosenId) ?? null
