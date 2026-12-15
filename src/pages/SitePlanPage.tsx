@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
 import { HallGrid } from '../components/siteplan/HallGrid'
@@ -8,7 +8,7 @@ import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
 import { formatDate } from '../lib/format'
-import { MAP_ZONES, zoneOfSlot, type MapZone } from '../lib/siteMap'
+import { zoneOfSlot, type MapZone } from '../lib/siteMap'
 import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
 interface Conflict {
@@ -35,7 +35,7 @@ function findConflicts(hall: BoardSlot[]): Conflict[] {
   return out
 }
 
-/** Breiter Bildschirm (Desktop): Geländekarte steht rechts neben der Platzansicht */
+/** Breiter Bildschirm (Desktop): Karte groß, nach Antippen einer Zone links neben der Platzansicht */
 const WIDE = '(min-width: 1024px)'
 
 function useMediaQuery(query: string): boolean {
@@ -54,13 +54,13 @@ function useMediaQuery(query: string): boolean {
 /**
  * Parkplätze: Einziger Weg zu den Stellplätzen ist die Geländekarte.
  * Smartphone/Tablet: Karte (darunter Arbeitsorte) → Zone antippen → Platzansicht, „← Karte“ zurück.
- * Desktop: Platzansicht links, Karte und Arbeitsorte rechts daneben.
+ * Desktop: Karte groß; Zone antippen → Karte gleitet verkleinert nach links, Platzansicht rechts daneben.
  */
 export function SitePlanPage() {
   const [params, setParams] = useSearchParams()
   const [slots, setSlots] = useState<BoardSlot[]>([])
   const [error, setError] = useState<string | null>(null)
-  // Geöffnete Zone der Karte; null = Karte (Desktop: erste Halle)
+  // Geöffnete Zone der Karte; null = nur die Karte
   const [zone, setZone] = useState<MapZone | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [move, setMove] = useState<'checkout' | 'relocate' | null>(null)
@@ -98,10 +98,12 @@ export function SitePlanPage() {
     return below.length ? below.map((s) => `${s.plate} (E${s.level})`).join(', ') : null
   }, [selected, hall])
 
-  // Gezeigte Zone: gewählte, auf dem Desktop sonst die erste Halle
-  const shown = zone ?? (wide ? MAP_ZONES.find((z) => z.view === 'hall') ?? null : null)
+  // Desktop: beim Schließen bleibt die letzte Zone sichtbar, bis ihre Spalte zugeklappt ist
+  const lastZone = useRef<MapZone | null>(null)
+  if (zone) lastZone.current = zone
+  const shown = wide ? zone ?? lastZone.current : zone
   const view = shown?.view ?? null
-  const highlightZoneId = (selected ? zoneOfSlot(selected, slots)?.id : null) ?? shown?.id ?? null
+  const highlightZoneId = (selected ? zoneOfSlot(selected, slots)?.id : null) ?? zone?.id ?? null
 
   function openZone(z: MapZone) {
     setZone(z)
@@ -124,53 +126,74 @@ export function SitePlanPage() {
     />
   )
 
+  const zoneView = shown && (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {wide ? (
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-semibold">{shown.label}</h2>
+            <button type="button" onClick={() => setZone(null)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs font-semibold text-accent-dark hover:bg-accent-soft/50">
+              Karte groß
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setZone(null)}
+            className="touch-target -ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent-dark">
+            ← Karte · {shown.label}
+          </button>
+        )}
+        <Legend />
+      </div>
+
+      {view === 'hall' &&
+        conflicts.map((c, i) => (
+          <div key={i} role="alert" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger-ink">
+            <Icon name="warning" className="mt-0.5 size-5 shrink-0" />
+            <span>{c.text}</span>
+          </div>
+        ))}
+      {view === 'hall' && (
+        <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
+      )}
+      {view === 'outdoor' && (
+        <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} only={shown.areas} />
+      )}
+    </div>
+  )
+
   return (
     <div className="flex h-full min-h-0">
       <div className="mx-auto flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
         {error && <p className="text-sm text-danger">{error}</p>}
         {notice && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink">{notice}</p>}
 
-        <div className={wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(320px,38%)] items-start gap-5' : 'contents'}>
-          {/* Platzansicht der Zone (Smartphone: statt der Karte) */}
-          {shown && (
-            <div className="flex min-w-0 flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {wide ? (
-                  <h2 className="text-lg font-semibold">{shown.label}</h2>
-                ) : (
-                  <button type="button" onClick={() => setZone(null)}
-                    className="touch-target -ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent-dark">
-                    ← Karte · {shown.label}
-                  </button>
-                )}
-                <Legend />
-              </div>
-
-              {view === 'hall' &&
-                conflicts.map((c, i) => (
-                  <div key={i} role="alert" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger-ink">
-                    <Icon name="warning" className="mt-0.5 size-5 shrink-0" />
-                    <span>{c.text}</span>
-                  </div>
-                ))}
-              {view === 'hall' && (
-                <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
-              )}
-              {view === 'outdoor' && (
-                <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} only={shown.areas} />
-              )}
-            </div>
-          )}
-
-          {/* Karte mit Arbeitsorten (Smartphone: nur ohne geöffnete Zone, Desktop: rechts daneben) */}
-          {(wide || !shown) && (
-            <div className={`flex min-w-0 flex-col gap-3 ${wide ? 'sticky top-0' : ''}`}>
-              <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} compact={wide} />
-              {wide && selected && <div className="rounded-2xl border border-line bg-surface p-5">{panel}</div>}
+        {wide ? (
+          // Desktop: Spalten gleiten von „nur Karte“ zu „Karte links, Platzansicht rechts“
+          <div
+            className="grid items-start transition-[grid-template-columns,gap] duration-500 ease-out motion-reduce:transition-none"
+            style={{
+              gridTemplateColumns: zone ? 'minmax(0,38fr) minmax(0,62fr)' : 'minmax(0,100fr) minmax(0,0fr)',
+              columnGap: zone ? '1.25rem' : '0',
+            }}
+          >
+            <div className="sticky top-0 flex min-w-0 flex-col gap-3">
+              <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} compact={!!zone} />
+              {selected && <div className="rounded-2xl border border-line bg-surface p-5">{panel}</div>}
               <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
             </div>
-          )}
-        </div>
+            <div className="min-w-0 overflow-hidden" inert={!zone} aria-hidden={!zone}>
+              {shown && zoneView}
+            </div>
+          </div>
+        ) : shown ? (
+          zoneView
+        ) : (
+          <>
+            <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} />
+            <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
+          </>
+        )}
         <div className="h-48 md:hidden" aria-hidden="true" />
       </div>
 
