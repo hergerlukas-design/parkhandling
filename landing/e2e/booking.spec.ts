@@ -42,14 +42,14 @@ test('Startseite zeigt Tarife und führt mit Vorauswahl zur Buchung (Smartphone)
 
   await page.getByRole('link', { name: 'Premium buchen' }).click()
   await expect(page).toHaveURL(/\/anfrage\?tarif=premium/)
-  await expect(page.getByLabel('Premium')).toBeChecked()
+  await expect(page.getByRole('radio', { name: /^Premium/ })).toBeChecked()
   await expectNoHorizontalScroll(page)
 })
 
 test('Mit Vorauswahl erscheinen nur der gewählte und höherwertige Tarife', async ({ page }) => {
   await page.goto('/anfrage?tarif=business')
-  await expect(page.getByLabel('Business')).toBeChecked()
-  await expect(page.getByLabel('Premium')).toBeVisible()
+  await expect(page.getByRole('radio', { name: /^Business/ })).toBeChecked()
+  await expect(page.getByRole('radio', { name: /^Premium/ })).toBeVisible()
   const offered = page.locator('input[name="tariff_code"]')
   await expect(offered).toHaveCount(2)
   await expect(page.locator('input[value="economy"], input[value="space"]')).toHaveCount(0)

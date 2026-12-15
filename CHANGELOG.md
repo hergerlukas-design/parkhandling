@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.61.1 – 15.12.2026
+
+### Geändert
+- **Desktop: Karte weicht nach rechts aus:** Beim Antippen einer Zone gleitet die Geländekarte verkleinert an den rechten Rand, die Platzansicht erscheint links daneben (vorher umgekehrt)
+
 ## 0.61.0 – 15.12.2026
 
 ### Geändert
