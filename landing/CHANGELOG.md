@@ -5,6 +5,11 @@ internen App. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung/Text, `minor` = neue Funktion, `major` = Breaking Change.
 Die Version steht ausschließlich in `landing/package.json` und wird im Footer angezeigt.
 
+## 0.10.2 – 15.12.2026
+
+### Sicherheit
+- React Router auf 7.18.7 angehoben (vorher 7.18.4): schließt zwei als hoch eingestufte Lücken, GHSA-2rq8-3rm6-2w8f (Denial of Service beim Server-Rendering) und GHSA-qhgm-jj2j-75wj (Prototype Pollution im turbo-stream-Deserializer)
+
 ## 0.10.1 – 02.12.2026
 
 ### Sicherheit

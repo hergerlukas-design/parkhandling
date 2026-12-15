@@ -1,7 +1,7 @@
 {
   "name": "parkhandling-landing",
   "private": true,
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Park & Fly München – öffentliche Landingpage mit Online-Buchung und PayPal-Zahlung (Stufe 2)",
   "type": "module",
   "scripts": {
@@ -17,7 +17,7 @@
     "@supabase/functions-js": "^2.117.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router": "^7.18.4"
+    "react-router": "^7.18.7"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
