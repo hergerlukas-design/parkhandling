@@ -8,17 +8,14 @@ export function SlotTile({
   selected,
   compact = false,
   mini = false,
-  tall = false,
   className = '',
   onSelect,
 }: {
   slot: BoardSlot
   selected: boolean
   compact?: boolean
-  /** kleine Kachel (Duplex-Ebene in der Hallen-Draufsicht): nur Kennzeichen und Datum */
+  /** kleine Kachel (Hallen-Draufsicht): nur Kennzeichen und Datum */
   mini?: boolean
-  /** hohe, schmale Kachel (Einzelplatz in der Hallen-Draufsicht): Kennzeichen darf umbrechen */
-  tall?: boolean
   className?: string
   onSelect: (slot: BoardSlot) => void
 }) {
@@ -50,12 +47,6 @@ export function SlotTile({
             <span className="mt-auto text-[10px] opacity-80">{slot.code}</span>
           </>
         )
-      ) : tall && occupied ? (
-        <>
-          <span className="font-mono text-[13px] leading-tight font-semibold break-words">{slot.plate}</span>
-          <span className="mt-auto text-[11px] opacity-80">Abholung</span>
-          <span className="text-xs font-bold">{formatDate(slot.end_at!).slice(0, 6)}</span>
-        </>
       ) : occupied ? (
         <>
           <span className="truncate font-mono text-[13px] font-semibold">{slot.plate}</span>
