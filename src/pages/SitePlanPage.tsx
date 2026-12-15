@@ -56,7 +56,7 @@ function useMediaQuery(query: string): boolean {
 /**
  * Parkplätze: Einziger Weg zu den Stellplätzen ist die Geländekarte.
  * Smartphone/Tablet: Karte (darunter Arbeitsorte) → Zone antippen → Platzansicht, „← Karte“ zurück.
- * Desktop: Karte groß; Zone antippen → Karte gleitet verkleinert nach links, Platzansicht rechts daneben.
+ * Desktop: Karte groß; Zone antippen → Karte gleitet verkleinert nach rechts, Platzansicht links daneben.
  */
 export function SitePlanPage() {
   const [params, setParams] = useSearchParams()
@@ -206,21 +206,21 @@ export function SitePlanPage() {
         {notice && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink">{notice}</p>}
 
         {wide ? (
-          // Desktop: Spalten gleiten von „nur Karte“ zu „Karte links, Platzansicht rechts“
+          // Desktop: Spalten gleiten von „nur Karte“ zu „Platzansicht links, Karte rechts“
           <div
             className="grid items-start transition-[grid-template-columns,gap] duration-500 ease-out motion-reduce:transition-none"
             style={{
-              gridTemplateColumns: zone ? 'minmax(0,38fr) minmax(0,62fr)' : 'minmax(0,100fr) minmax(0,0fr)',
+              gridTemplateColumns: zone ? 'minmax(0,62fr) minmax(0,38fr)' : 'minmax(0,0fr) minmax(0,100fr)',
               columnGap: zone ? '1.25rem' : '0',
             }}
           >
+            <div className="min-w-0 overflow-hidden" inert={!zone} aria-hidden={!zone}>
+              {shown && zoneView}
+            </div>
             <div className="sticky top-0 flex min-w-0 flex-col gap-3">
               <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} compact={!!zone} />
               {selected && <div className="rounded-2xl border border-line bg-surface p-5">{panel}</div>}
               <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
-            </div>
-            <div className="min-w-0 overflow-hidden" inert={!zone} aria-hidden={!zone}>
-              {shown && zoneView}
             </div>
           </div>
         ) : shown ? (
