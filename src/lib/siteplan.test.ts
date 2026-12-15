@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingSearchFilter, hallLayout, hasKeySlot, keyHint, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
+import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, keyHint, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
 
 describe('parseScan', () => {
   it('erkennt Schlüssel- und Stellplatz-QR-Codes', () => {
@@ -92,8 +92,8 @@ describe('Hallengröße', () => {
   const board = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((r) => [1, 2, 3].map((e) => hall(r, e)))
 
   it('liest Regale × Ebenen aus den aktiven Plätzen', () => {
-    expect(hallLayout(board)).toEqual({ racks: 8, levels: 3 })
-    expect(hallLayout([])).toEqual({ racks: 0, levels: 0 })
+    expect(hallLayout(board)).toEqual({ racks: 8, levels: 3, floor: 0 })
+    expect(hallLayout([])).toEqual({ racks: 0, levels: 0, floor: 0 })
   })
   it('zeigt, welche Plätze wegfallen und welche die Umstellung sperren', () => {
     const occupied = board.map((s) => (s.code === 'R6-E1' ? { ...s, booking_id: 'b1', plate: 'M-X 1' } : s))
@@ -106,6 +106,22 @@ describe('Hallengröße', () => {
     const p = previewHallLayout(board, 10, 4)
     expect(p.removed).toHaveLength(0)
     expect(p.added).toBe(16)
+  })
+  it('Halle 2: 4 Regale × 2 Ebenen und 4 Bodenplätze', () => {
+    const halle2 = [...[1, 2, 3, 4].flatMap((r) => [1, 2].map((e) => hall(r, e))), ...[5, 6, 7, 8].map((r) => hall(r, 1))]
+    expect(hallLayout(halle2)).toEqual({ racks: 4, levels: 2, floor: 4 })
+    expect(splitHall(halle2).racks).toEqual([1, 2, 3, 4])
+    expect(splitHall(halle2).floor.map((s) => s.code)).toEqual(['R5-E1', 'R6-E1', 'R7-E1', 'R8-E1'])
+    expect(floorLabel(halle2.find((s) => s.code === 'R6-E1')!, hallLayout(halle2))).toBe('Boden 2')
+  })
+  it('nur Plätze mit einer Ebene gelten als Regale, nicht als Boden', () => {
+    expect(hallLayout([hall(1, 1), hall(2, 1)])).toEqual({ racks: 2, levels: 1, floor: 0 })
+  })
+  it('Umstellung von 8 × 3 auf 4 × 2 + 4 Boden', () => {
+    const p = previewHallLayout(board, 4, 2, 4)
+    expect(p.removed.map((s) => s.code)).toEqual(expect.arrayContaining(['R1-E3', 'R4-E3', 'R5-E2', 'R8-E3']))
+    expect(p.removed).toHaveLength(12)
+    expect(p.added).toBe(0)
   })
   it('akzeptiert Plätze bis Ebene 5', () => {
     expect(hasKeySlot('R10-E5')).toBe(true)

@@ -17,10 +17,12 @@ insert into public.services (code, name, category, price, is_default, sort_order
   ('ZUSATZ',     'Zusatzleistung',      'other',    null, false, 80, '[]')
 on conflict (code) do nothing;
 
--- Halle [ANNAHME]: 8 Regalspalten × 3 Ebenen (R1–R8, E1 unten – E3 oben), umstellbar unter Einstellungen → Stellplätze
+-- Halle 2 [BELEGT]: links 4 Regale × 2 Ebenen (R1–R4, E1 unten – E2 oben), rechts 4 Bodenplätze ohne Ebene
+-- (R5-E1 … R8-E1). Halle 1 und 3 haben noch keine Plätze. Umstellbar unter Einstellungen → Stellplätze
 insert into public.locations (code, area, rack, rack_column, level, has_cover, qr_code, sort_order)
 select format('R%s-E%s', r, e), 'hall', r, 1, e, true, format('PF-LOC:R%s-E%s', r, e), r * 10 + e
-from generate_series(1, 8) r, generate_series(1, 3) e
+from (select r, e from generate_series(1, 4) r, generate_series(1, 2) e
+      union all select r, 1 from generate_series(5, 8) r) x(r, e)
 on conflict (code) do nothing;
 
 -- Außen A [ANNAHME]: mit Abdeckplane, Reihen A1–A2 à 24 Plätze (Code A1-07) – umstellbar unter Einstellungen → Stellplätze

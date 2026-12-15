@@ -310,12 +310,41 @@ export const MOVE_TARGETS: { code: string | null; label: string; reason: string 
 ]
 
 /** Hallengröße aus den aktiven Hallenplätzen (Regale × Ebenen) */
-export function hallLayout(board: BoardSlot[]): { racks: number; levels: number } {
-  const hall = board.filter((s) => s.area === 'hall')
+export interface HallLayout {
+  /** Regale mit Ebenen */
+  racks: number
+  levels: number
+  /** Bodenplätze ohne Ebene, im Anschluss an die Regale (Code R{n}-E1) */
+  floor: number
+}
+
+/**
+ * Größe der Halle aus den aktiven Plätzen. Bodenplätze sind die Regale am Ende, die nur E1 haben,
+ * während andere Regale mehrere Ebenen haben. Haben alle nur eine Ebene, gelten sie als Regale.
+ */
+export function hallLayout(board: BoardSlot[]): HallLayout {
+  const { racks, floor } = splitHall(board)
+  const levels = Math.max(0, ...board.filter((s) => s.area === 'hall' && s.rack != null && racks.includes(s.rack)).map((s) => s.level ?? 0))
+  return { racks: racks.length ? Math.max(...racks) : 0, levels, floor: floor.length }
+}
+
+/** Hallenplätze aufteilen: Regalnummern mit Ebenen (links) und Bodenplätze (rechts) */
+export function splitHall(board: BoardSlot[]): { racks: number[]; floor: BoardSlot[] } {
+  const hall = board.filter((s) => s.area === 'hall' && s.rack != null)
+  const all = [...new Set(hall.map((s) => s.rack!))].sort((a, b) => a - b)
+  const top = (r: number) => Math.max(...hall.filter((s) => s.rack === r).map((s) => s.level ?? 1))
+  const multi = all.filter((r) => top(r) > 1)
+  if (multi.length === 0) return { racks: all, floor: [] }
+  const last = Math.max(...multi)
   return {
-    racks: Math.max(0, ...hall.map((s) => s.rack ?? 0)),
-    levels: Math.max(0, ...hall.map((s) => s.level ?? 0)),
+    racks: all.filter((r) => r <= last),
+    floor: hall.filter((s) => s.rack! > last).sort((a, b) => a.rack! - b.rack!),
   }
+}
+
+/** Kurzname eines Bodenplatzes in der Halle: R5-E1 bei 4 Regalen → „Boden 1“ */
+export function floorLabel(slot: BoardSlot, layout: HallLayout): string {
+  return `Boden ${slot.rack! - layout.racks}`
 }
 
 export type OutdoorArea = 'outdoor_a' | 'outdoor_b'
@@ -351,8 +380,12 @@ function previewLayout(slots: BoardSlot[], keep: (s: BoardSlot) => boolean, tota
 }
 
 /** Was eine Umstellung der Halle auf racks × levels bewirkt (aus Sicht der aktuell aktiven Plätze) */
-export function previewHallLayout(board: BoardSlot[], racks: number, levels: number): LayoutPreview {
-  return previewLayout(board.filter((s) => s.area === 'hall'), (s) => s.rack! <= racks && s.level! <= levels, racks * levels)
+export function previewHallLayout(board: BoardSlot[], racks: number, levels: number, floor = 0): LayoutPreview {
+  return previewLayout(
+    board.filter((s) => s.area === 'hall'),
+    (s) => (s.rack! <= racks && s.level! <= levels) || (s.rack! > racks && s.rack! <= racks + floor && s.level === 1),
+    racks * levels + floor,
+  )
 }
 
 /** Was eine Umstellung eines Außenbereichs auf rows × places bewirkt */
@@ -370,9 +403,9 @@ export interface LayoutResult {
   deactivated: number
 }
 
-/** Admin: Halle umstellen. Die Datenbank legt fehlende Plätze an und deaktiviert wegfallende. */
-export async function setHallLayout(racks: number, levels: number): Promise<LayoutResult> {
-  const { data, error } = await db().rpc('set_hall_layout', { p_racks: racks, p_levels: levels })
+/** Admin: Halle umstellen (Regale × Ebenen plus Bodenplätze). Die Datenbank legt fehlende Plätze an und deaktiviert wegfallende. */
+export async function setHallLayout(racks: number, levels: number, floor = 0): Promise<LayoutResult> {
+  const { data, error } = await db().rpc('set_hall_layout', { p_racks: racks, p_levels: levels, p_floor: floor })
   if (error) throw new Error(error.message)
   return data as LayoutResult
 }

@@ -8,7 +8,7 @@ import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
 import { formatDate } from '../lib/format'
-import { rackRange, zoneOfSlot, zoneSlots, type MapZone } from '../lib/siteMap'
+import { zoneOfSlot, type MapZone } from '../lib/siteMap'
 import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
 type Tab = 'map' | 'hall' | 'outdoor' | 'work'
@@ -83,9 +83,7 @@ export function SitePlanPage() {
 
   const hall = useMemo(() => slots.filter((s) => s.area === 'hall'), [slots])
   const outdoor = useMemo(() => slots.filter((s) => s.area === 'outdoor_a' || s.area === 'outdoor_b'), [slots])
-  // Aus der Karte gewählte Halle: nur deren Regale zeigen
-  const shownHall = useMemo(() => (zone?.hallPart ? zoneSlots(zone, slots) : hall), [zone, slots, hall])
-  const conflicts = useMemo(() => findConflicts(shownHall), [shownHall])
+  const conflicts = useMemo(() => findConflicts(hall), [hall])
   const selected = slots.find((s) => s.id === selectedId) ?? null
 
   const blockedBy = useMemo(() => {
@@ -125,7 +123,7 @@ export function SitePlanPage() {
       <div className="mx-auto flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl bg-chip p-1" role="tablist">
-            {([['map', 'Karte'], ['hall', 'Halle · Regale'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']] as [Tab, string][]).map(([t, label]) => (
+            {([['map', 'Karte'], ['hall', 'Halle 2'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']] as [Tab, string][]).map(([t, label]) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => switchTab(t)}
                 className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-surface shadow-sm' : 'text-subtle'}`}>
                 {label}
@@ -141,7 +139,7 @@ export function SitePlanPage() {
         {zone && tab !== 'map' && (
           <button type="button" onClick={() => switchTab('map')}
             className="touch-target inline-flex items-center gap-1 self-start rounded-lg px-2 py-1 text-sm font-semibold text-accent-dark">
-            ← Karte · {zone.label}{zone.hallPart ? ` · ${rackRange(slots, zone.hallPart)}` : ''}
+            ← Karte · {zone.label}
           </button>
         )}
         {(tab === 'hall' || tab === 'outdoor') && <Legend />}
@@ -158,7 +156,7 @@ export function SitePlanPage() {
 
         {tab === 'hall' && (
           <>
-            <HallGrid slots={shownHall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
+            <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
             <p className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-subtle">
               <span>↓ Einlagern: oben zuerst (E3 → E1)</span>
               <span>↑ Auslagern: unten zuerst (E1 → E3)</span>

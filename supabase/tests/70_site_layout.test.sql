@@ -1,4 +1,4 @@
--- Halle und Außenfläche umstellen (0.21.0): set_hall_layout/set_outdoor_layout legen Plätze an,
+-- Halle und Außenfläche umstellen (0.21.0, Bodenplätze 0.57.0): set_hall_layout/set_outdoor_layout legen Plätze an,
 -- (de)aktivieren sie und schützen belegte bzw. reservierte Plätze
 \set ON_ERROR_STOP 1
 \o /dev/null
@@ -38,20 +38,22 @@ select pg_temp.assert_eq(pg_temp.error_of('select public.set_hall_layout(4, 2)')
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a7';
 select pg_temp.assert_eq(pg_temp.error_of('select public.set_hall_layout(4, 9)'), 'Ebenen: 1 bis 5 erlaubt', 'Ebenen begrenzt');
 
--- Belegte Plätze (Demo-Daten in R5–R8) verhindern das Verkleinern, nichts wird geändert
+-- Belegte Bodenplätze (Demo-Daten R5–R8) verhindern das Weglassen der Bodenplätze, nichts wird geändert
 select pg_temp.assert_eq(pg_temp.error_of('select public.set_hall_layout(4, 2)') like 'Erst umsetzen bzw. freigeben: %', true,
   'belegte Plätze sperren die Umstellung');
-select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'hall'), 24, 'Halle unverändert 8 × 3');
+select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'hall'), 12, 'Halle unverändert 4 × 2 + 4');
+select pg_temp.assert_eq(pg_temp.error_of('select public.set_hall_layout(0, 2, 0)'), 'Regale und Bodenplätze zusammen: 1 bis 30',
+  'leere Halle abgelehnt');
 
--- Vergrößern auf 9 × 4: 12 neue Plätze, alle aktiv und im Lageplan
-select pg_temp.assert_eq(public.set_hall_layout(9, 4) ->> 'created', '12', '12 Plätze angelegt');
+-- Vergrößern auf 9 × 4 (Bodenplätze werden Regale): 24 neue Plätze, alle aktiv und im Lageplan
+select pg_temp.assert_eq(public.set_hall_layout(9, 4) ->> 'created', '24', '24 Plätze angelegt');
 select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'hall'), 36, 'Halle 9 × 4');
 select pg_temp.assert_eq((select qr_code from public.locations where code = 'R9-E4'), 'PF-LOC:R9-E4', 'QR-Code für neuen Platz');
 
--- Zurück auf 8 × 3: neue Plätze werden deaktiviert, nicht gelöscht
-select pg_temp.assert_eq(public.set_hall_layout(8, 3) ->> 'deactivated', '12', '12 Plätze deaktiviert');
-select pg_temp.assert_eq((select count(*)::int from public.locations where area = 'hall'), 36, 'Plätze bleiben gespeichert');
-select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'hall'), 24, 'Lageplan zeigt 8 × 3');
+-- Zurück auf 4 × 2 + 4 Boden: neue Plätze werden deaktiviert, nicht gelöscht
+select pg_temp.assert_eq(public.set_hall_layout(4, 2, 4) ->> 'deactivated', '24', '24 Plätze deaktiviert');
+select pg_temp.assert_eq((select count(*)::int from public.locations where area = 'hall' and rack <= 9), 36, 'Plätze bleiben gespeichert');
+select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'hall'), 12, 'Lageplan zeigt 4 × 2 + 4');
 -- Buchung mit abgeschlossenem Annahmeprotokoll, damit die Platzprüfung greift (0.45.0)
 select public.upsert_booking(jsonb_build_object('external_ref', 'L-1', 'customer_name', 'Layout', 'plate', 'M-LY 1',
   'start_at', now(), 'end_at', now() + interval '3 days', 'parking_type', 'indoor'), 'layouttest') ->> 'id' as lyb \gset
@@ -61,9 +63,16 @@ select pg_temp.assert_eq(pg_temp.error_of(
   'Platz R9-E1 ist deaktiviert', 'deaktivierter Platz nicht belegbar');
 
 -- Erneut vergrößern aktiviert die vorhandenen Plätze wieder
-select pg_temp.assert_eq(public.set_hall_layout(9, 4) - 'racks' - 'levels', '{"created": 0, "activated": 12, "deactivated": 0}'::jsonb,
+select pg_temp.assert_eq(public.set_hall_layout(9, 4) - 'racks' - 'levels' - 'floor', '{"created": 0, "activated": 24, "deactivated": 0}'::jsonb,
   'vorhandene Plätze reaktiviert');
-select public.set_hall_layout(8, 3);
+select public.set_hall_layout(4, 2, 4);
+
+-- Bodenplätze dazu: R9-E1 gibt es schon (reaktiviert), R10-E1 ist neu; nur Ebene 1
+select pg_temp.assert_eq(public.set_hall_layout(4, 2, 6) - 'racks' - 'levels' - 'floor', '{"created": 1, "activated": 1, "deactivated": 0}'::jsonb,
+  'zwei Bodenplätze dazu');
+select pg_temp.assert_eq((select string_agg(code, ',' order by rack) from public.location_board where area = 'hall' and rack > 8), 'R9-E1,R10-E1',
+  'Bodenplätze nur mit Ebene 1');
+select public.set_hall_layout(4, 2, 4);
 
 -- ---------------------------------------------------------------------------
 -- Außenfläche

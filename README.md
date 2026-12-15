@@ -43,7 +43,7 @@ psql "$DATABASE_URL" -f supabase/seed.sql   # Stammdaten: Stellplätze, Schlüss
 psql "$DATABASE_URL" -f supabase/demo.sql   # 40 Demo-Buchungen relativ zu heute (wiederholbar, ersetzt Demo-Daten)
 ```
 
-`demo.sql` enthält absichtlich eine falsch sortierte Regalspalte (R6), damit Konflikt-Banner und
+`demo.sql` enthält absichtlich eine falsch sortierte Regalspalte (R4), damit Konflikt-Banner und
 Umsetz-Aufgabe sichtbar sind.
 
 ### 3. Konten

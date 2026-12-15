@@ -1,4 +1,4 @@
-import type { BoardSlot } from '../../lib/siteplan'
+import { floorLabel, hallLayout, splitHall, type BoardSlot } from '../../lib/siteplan'
 import { Icon } from '../Icon'
 import { SlotTile } from './SlotTile'
 
@@ -6,6 +6,7 @@ import { SlotTile } from './SlotTile'
  * Halle als Regalraster. Tablet: Spalten R1–Rn nebeneinander, Ebenen von oben (höchste) bis E1 (unten).
  * Smartphone: eine Zeile je Regalspalte mit E1 links bis zur obersten Ebene rechts.
  * Regale und Ebenen ergeben sich aus den aktiven Plätzen (Einstellungen → Halle).
+ * Bodenplätze (nur eine Ebene) stehen rechts daneben, wie in Halle 2.
  */
 export function HallGrid({
   slots,
@@ -18,8 +19,10 @@ export function HallGrid({
   selectedId: string | null
   onSelect: (slot: BoardSlot) => void
 }) {
-  const racks = [...new Set(slots.map((s) => s.rack!))].sort((a, b) => a - b)
-  const levels = [...new Set(slots.map((s) => s.level!))].sort((a, b) => a - b)
+  const { racks, floor } = splitHall(slots)
+  const layout = hallLayout(slots)
+  const rackSlots = slots.filter((s) => racks.includes(s.rack!))
+  const levels = [...new Set(rackSlots.map((s) => s.level!))].sort((a, b) => a - b)
   const top = levels[levels.length - 1]
   const at = (rack: number, level: number) => slots.find((s) => s.rack === rack && s.level === level)
   const cols = { gridTemplateColumns: `2.5rem repeat(${levels.length}, minmax(0, 1fr))` }
@@ -27,7 +30,10 @@ export function HallGrid({
   return (
     <>
       {/* Tablet/Desktop */}
-      <div className="hidden overflow-x-auto rounded-2xl border border-line bg-surface p-4 md:block">
+      <div className="hidden gap-4 overflow-x-auto rounded-2xl border border-line bg-surface p-4 md:flex">
+        {racks.length > 0 && (
+        <div className="min-w-0 flex-[2]">
+        <h3 className="mb-1 px-2 text-sm font-semibold text-subtle">Regale</h3>
         <table className="w-full border-separate border-spacing-2">
           <thead>
             <tr>
@@ -61,6 +67,21 @@ export function HallGrid({
             ))}
           </tbody>
         </table>
+        </div>
+        )}
+        {floor.length > 0 && (
+          <div className="min-w-0 flex-1 border-l border-line pl-4">
+            <h3 className="mb-1 px-2 text-sm font-semibold text-subtle">Bodenplätze</h3>
+            <div className="grid grid-cols-2 gap-2 p-2">
+              {floor.map((s) => (
+                <div key={s.id}>
+                  <div className="mb-1 text-xs font-semibold text-subtle">{floorLabel(s, layout)}</div>
+                  <SlotTile slot={s} selected={s.id === selectedId} onSelect={onSelect} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Smartphone */}
@@ -82,6 +103,19 @@ export function HallGrid({
             </div>
           ))}
         </div>
+        {floor.length > 0 && (
+          <>
+            <div className="mt-4 mb-1 px-1 text-xs font-semibold text-subtle">Bodenplätze</div>
+            <div className="grid grid-cols-2 gap-2">
+              {floor.map((s) => (
+                <div key={s.id}>
+                  <div className="mb-0.5 text-[11px] font-semibold text-subtle">{floorLabel(s, layout)}</div>
+                  <SlotTile slot={s} compact selected={s.id === selectedId} onSelect={onSelect} />
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </>
   )

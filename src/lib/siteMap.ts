@@ -24,47 +24,43 @@ export interface MapZone {
   view: ZoneView
   /** Bereiche aus der Datenbank, deren Plätze zu dieser Zone gehören */
   areas: LocationArea[]
-  /** Hallendrittel 1–3: die Regale werden der Nummer nach auf die drei Hallen verteilt */
-  hallPart?: 1 | 2 | 3
 }
 
 /**
  * Zuordnung Gelände → Bereiche.
- * Die große Halle ist in drei Hallen geteilt, von rechts nach links Halle 1, 2, 3. Die Regale werden
- * der Nummer nach gedrittelt (bei 8 Regalen: Halle 1 = R1–R3, Halle 2 = R4–R6, Halle 3 = R7–R8).
- * Annahme: vorne vor der Halle stehen die Autos mit Abdeckplane (Außen A), rechts der Kiesplatz
- * ohne Plane (Außen B). Das Wohnhaus ist keine Zone. Wer anders zuordnet, ändert nur diese Liste.
+ * Die große Halle ist in drei Hallen geteilt, von rechts nach links Halle 1, 2, 3. Nur Halle 2 hat
+ * Plätze (links Regale mit 2 Ebenen, rechts Bodenplätze); Halle 1 und 3 haben noch keine
+ * (`areas: []`, auf der Karte grau). Annahme: vorne vor der Halle stehen die Autos mit Abdeckplane
+ * (Außen A), rechts der Kiesplatz ohne Plane (Außen B). Das Wohnhaus ist keine Zone.
+ * Wer anders zuordnet, ändert nur diese Liste.
  */
 export const MAP_ZONES: MapZone[] = [
   {
     id: 'halle1',
     label: 'Halle 1',
-    hint: 'Regale',
+    hint: 'leer',
     points: [[810, 220], [994, 216], [997, 382], [966, 437], [905, 440], [902, 488], [808, 488]],
     labelAt: [880, 340],
     view: 'hall',
-    areas: ['hall'],
-    hallPart: 1,
+    areas: [],
   },
   {
     id: 'halle2',
     label: 'Halle 2',
-    hint: 'Regale',
+    hint: 'Regale + Boden',
     points: [[625, 223], [810, 220], [808, 488], [619, 488]],
     labelAt: [715, 355],
     view: 'hall',
     areas: ['hall'],
-    hallPart: 2,
   },
   {
     id: 'halle3',
     label: 'Halle 3',
-    hint: 'Regale',
+    hint: 'leer',
     points: [[440, 226], [625, 223], [619, 488], [425, 488]],
     labelAt: [530, 355],
     view: 'hall',
-    areas: ['hall'],
-    hallPart: 3,
+    areas: [],
   },
   {
     id: 'vorne',
@@ -86,26 +82,9 @@ export const MAP_ZONES: MapZone[] = [
   },
 ]
 
-/** Regalnummern je Hallendrittel: aufsteigend sortiert, vorne aufgerundet (8 → 3/3/2) */
-export function hallRacks(slots: BoardSlot[], part: 1 | 2 | 3): number[] {
-  const racks = [...new Set(slots.filter((s) => s.area === 'hall' && s.rack != null).map((s) => s.rack!))].sort((a, b) => a - b)
-  const size = Math.ceil(racks.length / 3)
-  return racks.slice((part - 1) * size, part * size)
-}
-
-/** Plätze einer Zone (Hallendrittel über die Regalnummer) */
+/** Plätze einer Zone */
 export function zoneSlots(zone: MapZone, slots: BoardSlot[]): BoardSlot[] {
-  const inArea = slots.filter((s) => zone.areas.includes(s.area))
-  if (!zone.hallPart) return inArea
-  const racks = new Set(hallRacks(slots, zone.hallPart))
-  return inArea.filter((s) => s.rack != null && racks.has(s.rack))
-}
-
-/** Regalbereich als Text, z. B. „R1–R3“ */
-export function rackRange(slots: BoardSlot[], part: 1 | 2 | 3): string {
-  const r = hallRacks(slots, part)
-  if (r.length === 0) return 'keine Regale'
-  return r.length === 1 ? `R${r[0]}` : `R${r[0]}–R${r[r.length - 1]}`
+  return slots.filter((s) => zone.areas.includes(s.area))
 }
 
 export interface ZoneSummary {

@@ -7,9 +7,15 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 
 ### Neu
 - **Lageplan mit Geländekarte:** Neuer erster Reiter „Karte“ zeigt das Drohnenfoto des Geländes (Münchner Str. 60) mit antippbaren Zonen: Halle 1, Halle 2, Halle 3 (die große Halle in Dritteln, von rechts nach links), Außen vorne, Außen rechts. Das Wohnhaus ist keine Zone. Jede Zone zeigt die Belegung (z. B. 14/40), ist nach Auslastung grün, orange oder rot eingefärbt und hat einen roten Punkt, wenn dort heute eine Abholung ansteht
-- Antippen einer Zone öffnet die passende Platzansicht (Halle 1–3 → nur deren Regale, Außen vorne → Außen A, Außen rechts → Außen B), dort wird wie bisher der Stellplatz gewählt. „← Karte“ führt zurück
-- Die Regale werden der Nummer nach auf die drei Hallen verteilt, bei 8 Regalen: Halle 1 = R1–R3, Halle 2 = R4–R6, Halle 3 = R7–R8. Ändert sich die Regalzahl unter Einstellungen, verschiebt sich die Aufteilung mit
+- Antippen einer Zone öffnet die passende Platzansicht (Halle 2 → Regale und Bodenplätze, Außen vorne → Außen A, Außen rechts → Außen B); dort wird wie bisher der Stellplatz gewählt. „← Karte“ führt zurück. Halle 1 und Halle 3 haben noch keine Plätze und sind grau
+- **Bodenplätze in der Halle:** Halle 2 hat links 4 Regale mit 2 Ebenen (R1–R4, E1–E2) und rechts 4 Stellplätze ohne Ebene (Boden 1–4, Code R5-E1 … R8-E1). Die Hallenansicht zeigt Regale links und Bodenplätze rechts daneben
+- Einstellungen → Stellplätze: Die Halle hat neben Regalen und Ebenen jetzt den Wert „Bodenplätze“
 - Zuordnung Zone → Bereich steht in `src/lib/siteMap.ts` und lässt sich dort ändern
+
+### Datenbank
+- Migration `20261215000100_hall_floor_places.sql`: `set_hall_layout(Regale, Ebenen, Bodenplätze)`. Bodenplätze sind Regale mit nur Ebene 1; Regal-Logik, Vorschläge, QR-Codes und Schlüsselfächer bleiben unverändert
+- **Bestehende Datenbank umstellen:** Nach der Migration unter Einstellungen → Stellplätze die Halle auf **4 Regale × 2 Ebenen + 4 Bodenplätze** stellen. Plätze, die wegfallen, werden deaktiviert, nicht gelöscht; stehen dort Fahrzeuge, verlangt die App vorher das Umsetzen
+- `seed.sql` legt für neue Datenbanken gleich 4 × 2 + 4 an, `demo.sql` belegt Halle 2 (Konflikt-Beispiel jetzt in R4)
 
 ## 0.56.0 – 12.12.2026
 

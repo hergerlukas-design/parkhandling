@@ -36,18 +36,22 @@ function Stepper({ label, value, min, max, onChange }: {
 interface Dimension {
   label: string
   max: number
+  min?: number
 }
 
 /**
- * Ein Bereich mit zwei Größen (Halle: Regale × Ebenen, Außen: Reihen × Plätze je Reihe).
+ * Ein Bereich mit mehreren Größen (Halle: Regale × Ebenen + Bodenplätze, Außen: Reihen × Plätze je Reihe).
+ * `count` rechnet aus den Werten die Platzzahl, `describe` beschreibt sie in Worten.
  * Wegfallende Plätze werden deaktiviert, nicht gelöscht; belegte oder reservierte sperren die Umstellung.
  */
-function LayoutEditor({ title, dims, current, preview, apply, onApplied }: {
+function LayoutEditor({ title, dims, current, count, describe, preview, apply, onApplied }: {
   title: string
-  dims: [Dimension, Dimension]
-  current: [number, number]
-  preview: (a: number, b: number) => LayoutPreview
-  apply: (a: number, b: number) => Promise<LayoutResult>
+  dims: Dimension[]
+  current: number[]
+  count: (v: number[]) => number
+  describe: (v: number[]) => string
+  preview: (v: number[]) => LayoutPreview
+  apply: (v: number[]) => Promise<LayoutResult>
   onApplied: () => Promise<void>
 }) {
   const [values, setValues] = useState(current)
@@ -56,15 +60,15 @@ function LayoutEditor({ title, dims, current, preview, apply, onApplied }: {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
 
+  const key = current.join('|')
   // nach dem Umstellen die neue Größe übernehmen
-  useEffect(() => setValues([current[0], current[1]]), [current[0], current[1]])
+  useEffect(() => setValues(key.split('|').map(Number)), [key])
 
-  const [a, b] = values
-  const p = preview(a, b)
-  const changed = a !== current[0] || b !== current[1]
+  const p = preview(values)
+  const changed = values.join('|') !== key
 
-  function change(i: 0 | 1, v: number) {
-    setValues(i === 0 ? [v, b] : [a, v])
+  function change(i: number, v: number) {
+    setValues(values.map((x, j) => (j === i ? v : x)))
     setDone(null)
     setError(null)
   }
@@ -72,7 +76,7 @@ function LayoutEditor({ title, dims, current, preview, apply, onApplied }: {
   async function run() {
     setSaving(true)
     try {
-      const r = await apply(a, b)
+      const r = await apply(values)
       setDone(`${title} umgestellt: ${r.created + r.activated} Plätze dazu, ${r.deactivated} deaktiviert.`)
       await onApplied()
     } catch (e) {
@@ -88,19 +92,20 @@ function LayoutEditor({ title, dims, current, preview, apply, onApplied }: {
       <h3 className="flex items-baseline justify-between text-sm font-semibold">
         {title}
         <span className="font-normal text-muted">
-          aktuell {current[0]} × {current[1]} = {current[0] * current[1]} Plätze
+          aktuell {describe(current)} = {count(current)} Plätze
         </span>
       </h3>
       <ErrorList errors={error ? [error] : []} />
       {done && <p className="rounded-lg bg-ok-soft px-4 py-2 text-sm text-ok-ink">{done}</p>}
       <div>
-        <Stepper label={dims[0].label} value={a} min={1} max={dims[0].max} onChange={(v) => change(0, v)} />
-        <Stepper label={dims[1].label} value={b} min={1} max={dims[1].max} onChange={(v) => change(1, v)} />
+        {dims.map((d, i) => (
+          <Stepper key={d.label} label={d.label} value={values[i]} min={d.min ?? 1} max={d.max} onChange={(v) => change(i, v)} />
+        ))}
       </div>
       {changed && (
         <div className="text-sm">
           <p>
-            Neu: {a} × {b} = {a * b} Plätze
+            Neu: {describe(values)} = {count(values)} Plätze
             {p.added > 0 && ` · ${p.added} kommen dazu`}
             {p.removed.length > 0 && ` · ${p.removed.length} fallen weg`}
           </p>
@@ -113,7 +118,7 @@ function LayoutEditor({ title, dims, current, preview, apply, onApplied }: {
       )}
       {changed && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={p.blockers.length > 0} onClick={() => setConfirming(true)}>
+          <Button variant="primary" disabled={p.blockers.length > 0 || count(values) === 0} onClick={() => setConfirming(true)}>
             {title} umstellen
           </Button>
           <Button onClick={() => setValues(current)}>Zurücksetzen</Button>
@@ -133,7 +138,7 @@ function LayoutEditor({ title, dims, current, preview, apply, onApplied }: {
           }
         >
           <p className="text-sm">
-            {title} wird auf <strong>{a} {dims[0].label} × {b} {dims[1].label}</strong> umgestellt.
+            {title} wird auf <strong>{describe(values)}</strong> umgestellt.
           </p>
           {p.removed.length > 0 && (
             <p className="mt-2 text-sm text-subtle">
@@ -181,11 +186,13 @@ export function SiteLayoutSettings() {
     <div className="flex flex-col gap-4">
       {error && <ErrorList errors={[error]} />}
       <LayoutEditor
-        title="Halle"
-        dims={[{ label: 'Regale', max: 30 }, { label: 'Ebenen', max: 5 }]}
-        current={[hallLayout(board).racks, hallLayout(board).levels]}
-        preview={(a, b) => previewHallLayout(board, a, b)}
-        apply={setHallLayout}
+        title="Halle 2"
+        dims={[{ label: 'Regale', max: 30, min: 0 }, { label: 'Ebenen', max: 5 }, { label: 'Bodenplätze', max: 30, min: 0 }]}
+        current={[hallLayout(board).racks, hallLayout(board).levels, hallLayout(board).floor]}
+        count={([r, e, f]) => r * e + f}
+        describe={([r, e, f]) => `${r} Regale × ${e} Ebenen${f ? ` + ${f} Bodenplätze` : ''}`}
+        preview={([r, e, f]) => previewHallLayout(board, r, e, f)}
+        apply={([r, e, f]) => setHallLayout(r, e, f)}
         onApplied={reload}
       />
       {OUTDOOR.map(({ area, title }) => {
@@ -196,8 +203,10 @@ export function SiteLayoutSettings() {
             title={title}
             dims={[{ label: 'Reihen', max: 9 }, { label: 'Plätze je Reihe', max: 99 }]}
             current={[size.rows, size.places]}
-            preview={(a, b) => previewOutdoorLayout(board, area, a, b)}
-            apply={(a, b) => setOutdoorLayout(area, a, b)}
+            count={([a, b]) => a * b}
+            describe={([a, b]) => `${a} Reihen × ${b} Plätze`}
+            preview={([a, b]) => previewOutdoorLayout(board, area, a, b)}
+            apply={([a, b]) => setOutdoorLayout(area, a, b)}
             onApplied={reload}
           />
         )
