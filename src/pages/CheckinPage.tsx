@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
-import { HallGrid } from '../components/siteplan/HallGrid'
-import { OutdoorGrid, WorkAreas } from '../components/siteplan/OutdoorGrid'
-import { Legend } from '../components/siteplan/SlotTile'
+import { PlacePicker } from '../components/siteplan/PlacePicker'
+import { zoneOfSlot, type MapZone } from '../lib/siteMap'
 import { Button, ErrorList, TextInput } from '../components/ui'
 import { formatPickup } from '../lib/due'
 import { formatDate } from '../lib/format'
@@ -25,13 +24,6 @@ import { useUpdateBlocker } from '../lib/update/updateGuard'
 import { PARKING_TYPE_LABEL } from '../types/domain'
 
 type Step = 'vehicle' | 'protocol' | 'place'
-type PlanTab = 'hall' | 'outdoor' | 'work'
-
-const PLAN_TABS: [PlanTab, string][] = [['hall', 'Halle'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']]
-
-function tabOf(area: BoardSlot['area']): PlanTab {
-  return area === 'hall' ? 'hall' : area === 'outdoor_a' || area === 'outdoor_b' ? 'outdoor' : 'work'
-}
 
 type IntakeState = 'none' | 'draft' | 'final' | null
 
@@ -68,7 +60,8 @@ export function CheckinPage() {
   const [busy, setBusy] = useState(false)
   const [intake, setIntake] = useState<IntakeState>(null)
   const [board, setBoard] = useState<BoardSlot[]>([])
-  const [tab, setTab] = useState<PlanTab>('hall')
+  // offene Zone der Geländekarte bei der Platzwahl (null = Karte)
+  const [zone, setZone] = useState<MapZone | null>(null)
 
   // Einchecken erst nach abgeschlossenem (unterschriebenem) Annahmeprotokoll
   const step: Step = !booking ? 'vehicle' : intake === 'final' ? 'place' : 'protocol'
@@ -130,12 +123,19 @@ export function CheckinPage() {
   }, [booking])
 
   const boardReady = board.length > 0
-  // Reiter nach gewähltem Platz, sonst nach Parkart
+  // Neues Fahrzeug: mit der Karte beginnen; sobald ein Platz vorausgewählt ist (Vorschlag oder ?platz=),
+  // einmal dessen Zone öffnen. Danach entscheidet der Nutzer (← Karte), nicht jedes Live-Update.
+  const autoZoneFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!booking) return
-    const slot = chosen ? board.find((b) => b.code === chosen) : null
-    setTab(slot ? tabOf(slot.area) : booking.parking_type === 'indoor' ? 'hall' : 'outdoor')
-  }, [booking, boardReady]) // nur bei Fahrzeugwechsel bzw. erstem Laden, nicht bei jedem Live-Update
+    setZone(null)
+  }, [booking?.id])
+  useEffect(() => {
+    if (!booking || !boardReady || !chosen || autoZoneFor.current === booking.id) return
+    const slot = board.find((b) => b.code === chosen)
+    if (!slot) return
+    autoZoneFor.current = booking.id
+    setZone(zoneOfSlot(slot, board) ?? null)
+  }, [booking, boardReady, chosen, board])
 
   // Vorgeschlagenes Feld einmal in den sichtbaren Bereich holen (Smartphone: Plan ist lang)
   const [scrolledFor, setScrolledFor] = useState<string | null>(null)
@@ -148,10 +148,8 @@ export function CheckinPage() {
       setScrolledFor(booking.id)
     }, 100)
     return () => clearTimeout(t)
-  }, [booking, boardReady, chosen, scrolledFor, tab])
+  }, [booking, boardReady, chosen, scrolledFor, zone])
 
-  const hall = useMemo(() => board.filter((b) => b.area === 'hall'), [board])
-  const outdoor = useMemo(() => board.filter((b) => b.area === 'outdoor_a' || b.area === 'outdoor_b'), [board])
   const chosenSlot = chosen ? board.find((b) => b.code === chosen) ?? null : null
   const chosenSuggestion = chosen ? suggestions.find((x) => x.code === chosen) ?? null : null
 
@@ -316,20 +314,12 @@ export function CheckinPage() {
           <section className="flex min-w-0 flex-col gap-3 pb-28 md:pb-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">Platz wählen</h2>
-              <div className="inline-flex rounded-xl bg-chip p-1" role="tablist">
-                {PLAN_TABS.map(([t, label]) => (
-                  <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                    className={`touch-target rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === t ? 'bg-surface shadow-sm' : 'text-subtle'}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {recommended && (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                 <span className="text-subtle">Vorschlag:</span>
-                <button type="button" onClick={() => { setChosen(recommended); const sl = board.find((b) => b.code === recommended); if (sl) setTab(tabOf(sl.area)) }}
+                <button type="button" onClick={() => { setChosen(recommended); const sl = board.find((b) => b.code === recommended); if (sl) setZone(zoneOfSlot(sl, board) ?? null) }}
                   className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono font-semibold text-accent-dark">
                   {recommended}
                 </button>
@@ -337,16 +327,10 @@ export function CheckinPage() {
               </p>
             )}
 
-            {tab !== 'work' && <Legend />}
-            {board.length === 0 && <p className="text-sm text-muted">Parkplätze laden …</p>}
-            {tab === 'hall' && hall.length > 0 && (
-              <HallGrid slots={hall} conflictRacks={new Set()} selectedId={chosenSlot?.id ?? null} onSelect={pick} />
-            )}
-            {tab === 'outdoor' && outdoor.length > 0 && (
-              <OutdoorGrid slots={outdoor} selectedId={chosenSlot?.id ?? null} onSelect={pick} />
-            )}
-            {tab === 'work' && board.length > 0 && (
-              <WorkAreas slots={board} selectedId={chosenSlot?.id ?? null} onSelect={pick} />
+            {board.length === 0 ? (
+              <p className="text-sm text-muted">Parkplätze laden …</p>
+            ) : (
+              <PlacePicker slots={board} chosenId={chosenSlot?.id ?? null} onPick={pick} zone={zone} onZoneChange={setZone} />
             )}
 
             {/* Bestätigen: auf dem Smartphone fest über der Navigation */}
