@@ -55,7 +55,7 @@ export function SiteMap({
             <button key={z.id} type="button" onClick={() => onOpen(z)}
               onPointerEnter={() => setHover(z.id)} onPointerLeave={() => setHover(null)}
               onFocus={() => setHover(z.id)} onBlur={() => setHover(null)}
-              aria-label={`${z.label}, ${z.hint}: ${s.used} von ${s.total} belegt${s.dueToday ? `, ${s.dueToday} Abholungen heute` : ''}`}
+              aria-label={`${z.label}${z.hint ? `, ${z.hint}` : ''}: ${s.used} von ${s.total} belegt${s.dueToday ? `, ${s.dueToday} Abholungen heute` : ''}`}
               className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap rounded-lg bg-surface/90 px-1.5 py-0.5 text-center text-ink shadow-md ring-1 ring-black/10 backdrop-blur-sm focus-visible:outline-3 focus-visible:outline-accent ${compact ? '' : 'sm:rounded-xl sm:px-3 sm:py-1.5'}`}
               style={{ left: `${(z.labelAt[0] / W) * 100}%`, top: `${(z.labelAt[1] / H) * 100}%` }}>
               <span className={`text-[11px] font-bold leading-tight ${compact ? '' : 'sm:text-sm'}`}>{z.label}</span>
@@ -63,7 +63,7 @@ export function SiteMap({
                 {s.used}/{s.total}
                 {s.dueToday > 0 && <span className="ml-1 inline-block size-2 rounded-full bg-due-today align-middle" aria-hidden="true" />}
               </span>
-              {!compact && <span className="hidden text-[11px] leading-tight text-muted sm:block">{z.hint}</span>}
+              {!compact && z.hint && <span className="hidden text-[11px] leading-tight text-muted sm:block">{z.hint}</span>}
             </button>
           )
         })}

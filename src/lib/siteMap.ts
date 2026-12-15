@@ -16,7 +16,7 @@ export interface MapZone {
   id: string
   label: string
   /** kurze Erklärung unter dem Namen */
-  hint: string
+  hint?: string
   /** Umriss als Punktliste in Bildpixeln */
   points: [number, number][]
   /** Position der Beschriftung */
@@ -30,8 +30,8 @@ export interface MapZone {
  * Zuordnung Gelände → Bereiche.
  * Die große Halle ist in drei Hallen geteilt, von rechts nach links Halle 1, 2, 3. Nur Halle 2 hat
  * Plätze (links Duplex mit 2 Ebenen, rechts Einzelplätze) und steht auf der Karte; Halle 1 und 3
- * sind ausgeblendet (`HIDDEN_ZONES`). Annahme: vorne vor der Halle stehen die Autos mit Abdeckplane
- * (Außen A), rechts der Kiesplatz ohne Plane (Außen B). Das Wohnhaus ist keine Zone.
+ * sind ausgeblendet (`HIDDEN_ZONES`). Vorne vor der Halle liegt Außen vorne
+ * (Bereich outdoor_a), rechts der Kiesplatz Außen rechts (outdoor_b). Das Wohnhaus ist keine Zone.
  * Wer anders zuordnet, ändert nur diese Liste.
  */
 export const MAP_ZONES: MapZone[] = [
@@ -47,7 +47,6 @@ export const MAP_ZONES: MapZone[] = [
   {
     id: 'vorne',
     label: 'Außen vorne',
-    hint: 'mit Plane',
     points: [[255, 505], [905, 505], [945, 520], [945, 782], [222, 782], [240, 600]],
     labelAt: [585, 645],
     view: 'outdoor',
@@ -56,7 +55,6 @@ export const MAP_ZONES: MapZone[] = [
   {
     id: 'rechts',
     label: 'Außen rechts',
-    hint: 'ohne Plane',
     points: [[1234, 206], [1524, 146], [1770, 745], [1716, 800], [1322, 800]],
     labelAt: [1500, 480],
     view: 'outdoor',

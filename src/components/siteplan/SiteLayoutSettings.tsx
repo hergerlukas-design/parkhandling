@@ -158,8 +158,8 @@ function LayoutEditor({ title, dims, current, count, describe, preview, apply, o
 }
 
 const OUTDOOR: { area: OutdoorArea; title: string }[] = [
-  { area: 'outdoor_a', title: 'Außen vorne (mit Plane)' },
-  { area: 'outdoor_b', title: 'Außen rechts (ohne Plane)' },
+  { area: 'outdoor_a', title: 'Außen vorne' },
+  { area: 'outdoor_b', title: 'Außen rechts' },
 ]
 
 /** Admin: Halle und Außenflächen in der Größe umstellen. */
