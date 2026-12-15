@@ -159,6 +159,7 @@ export function CheckinPage() {
     setErrors([])
     const sug = suggestions.find((x) => x.code === slot.code)
     if (slot.occupancy >= slot.capacity) setErrors([`${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`])
+    else if (slot.locked) setErrors([`${slot.code} ist gesperrt.`])
     else if (slot.status === 'blocked' || sug?.kind === 'relocate') setErrors([`${slot.code} ist nur mit Umparken erreichbar.`])
     else if (slot.area === 'transit') setErrors(['„Unterwegs“ ist kein Parkplatz.'])
     else setChosen(slot.code)

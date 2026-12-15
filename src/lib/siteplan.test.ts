@@ -71,6 +71,11 @@ describe('Platzvorschläge', () => {
     expect(outdoorSuggestions(board, 'outdoor').map((s) => s.code)).toEqual(['B1-01', 'P-01'])
   })
 
+  it('schlägt gesperrte Außenplätze nicht vor', () => {
+    const board = [slot('A1-01', 'outdoor_a', { locked: true }), slot('A1-02', 'outdoor_a')]
+    expect(outdoorSuggestions(board, 'outdoor_cover').map((s) => s.code)).toEqual(['A1-02'])
+  })
+
   it('kürzt Hallenvorschläge und empfiehlt den ersten passenden Platz', () => {
     const list = [sug('R1-E3', 'fits'), sug('R2-E3', 'fits'), sug('R3-E3', 'fits'), sug('R4-E3', 'fits'),
       sug('R5-E2', 'conflict'), sug('P-01', 'buffer')]

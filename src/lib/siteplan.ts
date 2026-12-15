@@ -31,6 +31,14 @@ export interface BoardSlot {
   return_mode: ReturnMode | null
   fuel_type: FuelType | null
   open_task_count: number
+  /** von Hand gesperrt (Longpress in „Parkplätze“); frei → status 'blocked' */
+  locked: boolean
+}
+
+/** Platz sperren oder entsperren (nur Admin und Personal) */
+export async function setLocationLocked(locationId: string, locked: boolean): Promise<void> {
+  const { error } = await db().rpc('set_location_locked', { p_location_id: locationId, p_locked: locked })
+  if (error) throw new Error(error.message)
 }
 
 export async function loadBoard(): Promise<BoardSlot[]> {
@@ -77,7 +85,7 @@ export function rankHallSuggestions(list: Suggestion[]): Suggestion[] {
 /** Außen: erste freie Plätze im passenden Bereich (mit Plane → A, ohne → B), dazu ein Pufferplatz */
 export function outdoorSuggestions(board: BoardSlot[], parkingType: ParkingType): Suggestion[] {
   const area = parkingType === 'outdoor_cover' ? 'outdoor_a' : 'outdoor_b'
-  const free = board.filter((s) => s.status === 'free' && !s.booking_id)
+  const free = board.filter((s) => s.status === 'free' && !s.booking_id && !s.locked)
   const inArea = free.filter((s) => s.area === area).slice(0, 4)
   const buffer = free.filter((s) => s.area === 'buffer').slice(0, 1)
   return [

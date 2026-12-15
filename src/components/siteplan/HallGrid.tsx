@@ -4,20 +4,25 @@ import { SlotTile } from './SlotTile'
 
 /**
  * Halle 2 als Draufsicht: Duplex-Buchten an der linken Wand, Einzelplätze an der rechten Wand,
- * dazwischen die Fahrgasse mit dem Tor zum Vorplatz unten. Je Bucht eine Zeile; bei Duplex eine
- * kleine Kachel je Ebene (oberste links). Duplex und Ebenen ergeben sich aus den aktiven Plätzen
- * (Einstellungen → Stellplätze).
+ * dazwischen die Fahrgasse mit dem Tor zum Vorplatz unten. Gezählt wird vom Tor aus: R1 und
+ * Einzel 1 stehen unten am Tor. Je Bucht eine Zeile; bei Duplex eine kleine Kachel je Ebene
+ * (oberste links). Ein gemeinsames Raster hält Duplex und Einzelplätze auf gleicher Höhe, auch
+ * wenn Kacheln bei großer Schrift höher werden. Duplex und Ebenen ergeben sich aus den aktiven
+ * Plätzen (Einstellungen → Stellplätze).
  */
 export function HallGrid({
   slots,
   conflictRacks,
   selectedId,
   onSelect,
+  onLongPress,
 }: {
   slots: BoardSlot[]
   conflictRacks: Set<number>
   selectedId: string | null
   onSelect: (slot: BoardSlot) => void
+  /** gedrückt halten: sperren/entsperren */
+  onLongPress?: (slot: BoardSlot) => void
 }) {
   const { racks, floor } = splitHall(slots)
   const layout = hallLayout(slots)
@@ -25,64 +30,75 @@ export function HallGrid({
   const at = (rack: number, level: number) => slots.find((s) => s.rack === rack && s.level === level)
   const levelName = (level: number) => (level === 1 ? 'unten' : level === layout.levels ? 'oben' : `E${level}`)
   const rows = Math.max(racks.length, floor.length)
+  // Zeile 0 = oben (hinten in der Halle), letzte Zeile = am Tor; beide Wände zählen ab dem Tor
+  const fromGate = <T,>(list: T[], row: number): T | undefined => list[rows - 1 - row]
+  const nLevels = levels.length
+  const cols = `1.75rem repeat(${nLevels}, minmax(0, 1fr)) 2rem minmax(0, ${Math.max(1, nLevels * 0.7)}fr) 1.25rem`
+  const aisleCol = nLevels + 2
+  const floorCol = nLevels + 3
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4">
       <div className="relative rounded-xl border-4 border-line-strong bg-ground px-2 pt-3 pb-8 sm:px-3">
-        <div className="grid items-start gap-x-2 sm:gap-x-3" style={{ gridTemplateColumns: 'minmax(0, 3fr) 2.25rem minmax(0, 2fr)' }}>
-          {/* Linke Wand: Duplex */}
-          <section aria-label="Duplex-Stellplätze" className="min-w-0">
-            <h3 className="mb-1 text-sm font-semibold">
-              Duplex <span className="font-normal text-muted">· {layout.levels} Ebenen</span>
-            </h3>
-            <div className="grid gap-x-1.5 gap-y-2" style={{ gridTemplateColumns: `1.75rem repeat(${levels.length}, minmax(0, 1fr))` }}>
-              <span />
-              {levels.map((l) => (
-                <span key={l} className="text-[11px] font-semibold text-subtle">{levelName(l)}</span>
-              ))}
-              {racks.map((r) => (
-                <div key={r} className="contents">
-                  <span className={`flex h-14 items-center gap-0.5 text-xs font-bold ${conflictRacks.has(r) ? 'text-danger' : ''}`}>
-                    R{r}
-                    {conflictRacks.has(r) && <Icon name="warning" className="size-3" />}
-                  </span>
-                  {levels.map((l) => {
-                    const slot = at(r, l)
-                    return slot ? (
-                      <SlotTile key={l} slot={slot} mini selected={slot.id === selectedId} onSelect={onSelect}
-                        className={conflictRacks.has(r) ? 'outline-2 outline-offset-1 outline-danger' : ''} />
-                    ) : (
-                      <span key={l} className="h-14" />
-                    )
-                  })}
-                </div>
-              ))}
-            </div>
-          </section>
+        <div className="grid items-stretch gap-x-1.5 gap-y-2 sm:gap-x-2" style={{ gridTemplateColumns: cols }}>
+          {/* Kopf: Duplex links, Einzelplätze rechts */}
+          <h3 className="text-sm font-semibold" style={{ gridColumn: `1 / span ${nLevels + 1}` }}>
+            Duplex <span className="font-normal text-muted">· {layout.levels} Ebenen</span>
+          </h3>
+          <h3 className="text-sm font-semibold" style={{ gridColumn: `${floorCol} / span 2` }}>Einzelplätze</h3>
 
-          {/* Fahrgasse */}
-          <div className="flex flex-col items-center self-stretch pt-6" aria-hidden="true">
+          <span style={{ gridColumn: 1 }} />
+          {levels.map((l) => (
+            <span key={l} className="-mb-1 text-[11px] font-semibold text-subtle">{levelName(l)}</span>
+          ))}
+
+          {/* Fahrgasse über alle Platzzeilen */}
+          <div className="flex flex-col items-center" style={{ gridColumn: aisleCol, gridRow: `3 / span ${rows}` }} aria-hidden="true">
             <div className="w-0 flex-1 border-l-2 border-dashed border-line-strong" />
             <span className="my-2 text-[10px] font-semibold tracking-widest text-muted [writing-mode:vertical-rl] rotate-180">FAHRGASSE</span>
             <div className="w-0 flex-1 border-l-2 border-dashed border-line-strong" />
           </div>
 
-          {/* Rechte Wand: Einzelplätze */}
-          <section aria-label="Einzelplätze" className="min-w-0">
-            <h3 className="mb-1 text-sm font-semibold">Einzelplätze</h3>
-            <div className="grid gap-y-2" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
-              <span className="text-[11px] font-semibold text-subtle">&nbsp;</span>
-              {floor.map((s) => (
-                <div key={s.id} className="flex h-14 min-w-0 items-stretch gap-1.5">
-                  <SlotTile slot={s} mini selected={s.id === selectedId} onSelect={onSelect} />
-                  <span className="flex w-5 shrink-0 items-center justify-center text-[10px] font-bold text-subtle [writing-mode:vertical-rl]">
-                    {floorLabel(s, layout)}
-                  </span>
-                </div>
-              ))}
-              {Array.from({ length: rows - floor.length }, (_, i) => <span key={`pad${i}`} className="h-14" />)}
-            </div>
-          </section>
+          {Array.from({ length: rows }, (_, row) => {
+            const r = fromGate(racks, row)
+            const f = fromGate(floor, row)
+            const gridRow = row + 3
+            return (
+              <div key={row} className="contents">
+                {r !== undefined ? (
+                  <>
+                    <span className={`flex items-center gap-0.5 text-xs font-bold ${conflictRacks.has(r) ? 'text-danger' : ''}`} style={{ gridColumn: 1, gridRow }}>
+                      R{r}
+                      {conflictRacks.has(r) && <Icon name="warning" className="size-3" />}
+                    </span>
+                    {levels.map((l, li) => {
+                      const slot = at(r, l)
+                      return (
+                        <div key={l} className="flex min-w-0" style={{ gridColumn: li + 2, gridRow }}>
+                          {slot && (
+                            <SlotTile slot={slot} mini selected={slot.id === selectedId} onSelect={onSelect} onLongPress={onLongPress}
+                              className={conflictRacks.has(r) ? 'outline-2 outline-offset-1 outline-danger' : ''} />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </>
+                ) : (
+                  <span className="min-h-14" style={{ gridColumn: 1, gridRow }} />
+                )}
+                {f && (
+                  <>
+                    <div className="flex min-w-0" style={{ gridColumn: floorCol, gridRow }}>
+                      <SlotTile slot={f} mini selected={f.id === selectedId} onSelect={onSelect} onLongPress={onLongPress} />
+                    </div>
+                    <span className="flex items-center justify-center text-[10px] font-bold text-subtle [writing-mode:vertical-rl]" style={{ gridColumn: floorCol + 1, gridRow }}>
+                      {floorLabel(f, layout)}
+                    </span>
+                  </>
+                )}
+              </div>
+            )
+          })}
         </div>
 
         {/* Tor zum Vorplatz, unten an der Fahrgasse */}
@@ -90,7 +106,7 @@ export function HallGrid({
           Tor · Vorplatz
         </div>
       </div>
-      <p className="mt-2 text-xs text-subtle">Duplex: oben zuerst einlagern, unten zuerst auslagern. Früheste Abholung gehört nach unten.</p>
+      <p className="mt-2 text-xs text-subtle">Duplex: oben zuerst einlagern, unten zuerst auslagern. Früheste Abholung gehört nach unten. Gezählt wird vom Tor aus.</p>
     </div>
   )
 }
