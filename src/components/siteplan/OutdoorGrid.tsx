@@ -64,9 +64,9 @@ export function WorkAreas({
 }) {
   const places = slots.filter((s) => s.area === 'work' || s.area === 'buffer' || s.area === 'transit')
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4">
+    <section className="@container rounded-2xl border border-line bg-surface p-4">
       <h2 className="mb-3 text-base font-semibold">Arbeitsorte, Puffer, unterwegs</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @3xl:grid-cols-5">
         {places.map((s) => (
           <button
             key={s.id}
