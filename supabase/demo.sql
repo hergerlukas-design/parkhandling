@@ -5,10 +5,10 @@
 --   psql "$DATABASE_URL" -f supabase/demo.sql
 --
 -- Belegung:
---   R1–R5  je 3 Fahrzeuge in korrekter Reihenfolge (früheste Abholung unten)
---   R6     bewusst falsch sortiert: E2 wird VOR E1 abgeholt → Umsetz-Konflikt
---   R7–R8  frei
---   A1/A2  10 Fahrzeuge mit Plane, B1/B2 8 Fahrzeuge ohne Plane
+--   R1–R3  je 2 Fahrzeuge in korrekter Reihenfolge (früheste Abholung unten)
+--   R4     bewusst falsch sortiert: E2 wird VOR E1 abgeholt → Umsetz-Konflikt
+--   R5–R8  Bodenplätze (nur E1), alle belegt
+--   A1/A2  15 Fahrzeuge mit Plane, B1/B2 8 Fahrzeuge ohne Plane
 --   5 Ankünfte in den nächsten Tagen (noch ohne Platz)
 -- =============================================================================
 
@@ -52,19 +52,28 @@ begin
     stored := true;
     loc_code := null;
 
-    if i <= 15 then
-      -- Halle R1–R5 korrekt: E1 früheste, E3 späteste Abholung
+    if i <= 6 then
+      -- Halle 2, Regale R1–R3 korrekt: E1 frühere, E2 spätere Abholung
       ptype := 'indoor';
-      col := (i - 1) / 3 + 1;
-      lvl := 3 - (i - 1) % 3;
+      col := (i - 1) / 2 + 1;
+      lvl := 2 - (i - 1) % 2;
       end_day := (col - 1) + (lvl - 1) * 3;
       loc_code := format('R%s-E%s', col, lvl);
-    elsif i <= 17 then
-      -- Halle R6 falsch sortiert: E1 holt am Tag 9 ab, E2 schon am Tag 5
+    elsif i <= 8 then
+      -- Regal R4 falsch sortiert: E1 holt am Tag 9 ab, E2 schon am Tag 5
       ptype := 'indoor';
-      lvl := i - 15;
+      lvl := i - 6;
       end_day := case lvl when 1 then 9 else 5 end;
-      loc_code := format('R6-E%s', lvl);
+      loc_code := format('R4-E%s', lvl);
+    elsif i <= 12 then
+      -- Bodenplätze R5–R8 (nur E1)
+      ptype := 'indoor';
+      end_day := i - 8;
+      loc_code := format('R%s-E1', i - 4);
+    elsif i <= 17 then
+      ptype := 'outdoor_cover';
+      end_day := (i * 2) % 14;
+      loc_code := format('A1-%s', lpad((i + 7)::text, 2, '0'));
     elsif i <= 27 then
       ptype := 'outdoor_cover';
       end_day := (i * 3) % 14;

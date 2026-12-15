@@ -32,17 +32,17 @@ select pg_temp.assert_eq((select count(*)::int from public.bookings where source
 -- Keine Überbelegung
 select pg_temp.assert_eq((select count(*)::int from public.locations l
   where public.location_occupancy(l.id) > l.capacity), 0, 'keine Überbelegung');
--- Halle: korrekte Spalten sortiert, R6 bewusst falsch
+-- Halle 2: korrekte Spalten sortiert, R4 bewusst falsch
 select pg_temp.assert_eq((
   select count(*)::int from public.locations lo
   join public.bookings bl on bl.current_location_id = lo.id
   join public.locations hi on hi.area = 'hall' and hi.rack = lo.rack and hi.level = lo.level + 1
   join public.bookings bh on bh.current_location_id = hi.id
-  where lo.area = 'hall' and bl.end_at > bh.end_at), 1, 'genau ein Reihenfolge-Konflikt (R6)');
-select pg_temp.assert_eq((select status from public.locations where code = 'R6-E3'), 'blocked',
-  'R6-E3 nur mit Umsetzen');
-select pg_temp.assert_eq((select count(*)::int from public.locations where code like 'R7-%' and status = 'free'), 3,
-  'R7 frei');
+  where lo.area = 'hall' and bl.end_at > bh.end_at), 1, 'genau ein Reihenfolge-Konflikt (R4)');
+select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'hall'), 12,
+  'Halle 2: 4 Regale × 2 Ebenen + 4 Bodenplätze');
+select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'hall' and rack between 5 and 8
+  and level = 1 and booking_id is not null), 4, 'Bodenplätze R5–R8 belegt');
 
 -- Listen-View: Filterzahlen und Chips
 select pg_temp.assert_eq((select count(*)::int from public.booking_list where source = 'demo'), 40, 'View liefert alle Buchungen');

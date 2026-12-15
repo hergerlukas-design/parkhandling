@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { HIDDEN_ZONES, MAP_ZONES, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary } from './siteMap'
+import type { BoardSlot } from './siteplan'
+
+function slot(p: Partial<BoardSlot>): BoardSlot {
+  return {
+    id: Math.random().toString(36), code: 'X', name: null, area: 'hall', rack: null, rack_column: null, level: null,
+    row: null, number: null, has_cover: false, capacity: 1, status: 'free', qr_code: null, sort_order: 0, occupancy: 0,
+    booking_id: null, plate: null, vehicle_model: null, end_at: null, booking_status: null, return_mode: null,
+    fuel_type: null, open_task_count: 0, ...p,
+  }
+}
+
+const zone = (id: string) => MAP_ZONES.find((z) => z.id === id)!
+
+describe('zoneSummary', () => {
+  const now = new Date('2026-12-15T10:00:00')
+
+  it('zählt Plätze und Belegung nur aus den Bereichen der Zone', () => {
+    const slots = [
+      slot({ area: 'outdoor_a', booking_id: 'b1', end_at: '2026-12-20T10:00:00' }),
+      slot({ area: 'outdoor_a' }),
+      slot({ area: 'outdoor_b', booking_id: 'b2', end_at: '2026-12-15T18:00:00' }),
+    ]
+    expect(zoneSummary(zone('vorne'), slots, now)).toEqual({ total: 2, used: 1, dueToday: 0 })
+    expect(zoneSummary(zone('rechts'), slots, now)).toEqual({ total: 1, used: 1, dueToday: 1 })
+  })
+
+  it('gesperrte Plätze zählen nicht zur Kapazität', () => {
+    const slots = [slot({ area: 'hall', rack: 1, status: 'blocked' }), slot({ area: 'hall', rack: 1 })]
+    expect(zoneSummary(zone('halle2'), slots, now).total).toBe(1)
+  })
+
+  it('alle Hallenplätze gehören zu Halle 2', () => {
+    const slots = [slot({ area: 'hall', rack: 1, level: 1, booking_id: 'b' }), slot({ area: 'hall', rack: 5, level: 1 })]
+    expect(zoneSummary(zone('halle2'), slots, now)).toMatchObject({ total: 2, used: 1 })
+    expect(zoneOfSlot(slots[1], slots)?.id).toBe('halle2')
+  })
+})
+
+describe('Zonen', () => {
+  it('auf der Karte nur Halle 2; Halle 1 und 3 ausgeblendet, von rechts nach links 1–3', () => {
+    expect(MAP_ZONES.filter((z) => z.view === 'hall').map((z) => z.label)).toEqual(['Halle 2'])
+    const halls = [...MAP_ZONES, ...HIDDEN_ZONES].filter((z) => z.view === 'hall').sort((a, b) => b.labelAt[0] - a.labelAt[0])
+    expect(halls.map((z) => z.label)).toEqual(['Halle 1', 'Halle 2', 'Halle 3'])
+    expect(MAP_ZONES.some((z) => z.areas.includes('work'))).toBe(false)
+  })
+
+  it('Umrisse und Beschriftungen liegen im Bild', () => {
+    for (const z of [...MAP_ZONES, ...HIDDEN_ZONES]) {
+      for (const [x, y] of [...z.points, z.labelAt]) {
+        expect(x).toBeGreaterThanOrEqual(0)
+        expect(x).toBeLessThanOrEqual(SITE_MAP_IMAGE.width)
+        expect(y).toBeGreaterThanOrEqual(0)
+        expect(y).toBeLessThanOrEqual(SITE_MAP_IMAGE.height)
+      }
+    }
+  })
+})

@@ -3,6 +3,24 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.57.0 – 15.12.2026
+
+### Neu
+- **Parkplätze über die Geländekarte:** Die Seite zeigt das Drohnenfoto des Geländes (Münchner Str. 60) mit antippbaren Zonen: Halle 2 (mittleres Drittel der großen Halle), Außen vorne, Außen rechts. Jede Zone zeigt die Belegung (z. B. 14/40), ist nach Auslastung grün, orange oder rot eingefärbt und hat einen roten Punkt, wenn dort heute eine Abholung ansteht. Halle 1 (rechts) und Halle 3 (links) haben noch keine Plätze und sind ausgeblendet; das Wohnhaus ist keine Zone
+- **Nur noch ein Weg zu den Plätzen:** Die Reiter „Halle · Regale / Außen / Arbeitsorte“ und die Belegungsanzeigen oben entfallen. Zone antippen öffnet ihre Platzansicht (Halle 2 → Duplex und Einzelplätze, Außen vorne → Außen A, Außen rechts → Außen B), „← Karte“ führt zurück. Unter der Karte stehen nur noch drei kleine Karten in einer Zeile: Laden, Aufbereitung und Übergabe, jeweils mit Belegung und den Kennzeichen darin (antippen öffnet den Platz). Puffer und „unterwegs“ werden dort nicht mehr angezeigt
+- Links mit `?platz=…` (Scanner, Fahrzeugdetail, Aufgaben) öffnen direkt die Zone des Platzes
+- **Desktop (ab 1024 px):** Ohne Auswahl füllt die Geländekarte die ganze Breite, darunter die drei Arbeitsorte. Zone antippen: Die Karte gleitet verkleinert nach links, die Platzansicht erscheint rechts daneben; „Karte groß“ klappt sie wieder zu. Die gezeigte Zone ist auf der Karte markiert, das Detailpanel eines gewählten Platzes erscheint unter der Karte. Außenplätze richten die Spaltenzahl nach der verfügbaren Breite
+- **Einheitliche Namen:** „Außen A“ heißt überall „Außen vorne“, „Außen B“ heißt „Außen rechts“, wie auf der Karte; die Angaben „mit/ohne Plane“ entfallen dabei (Platzansicht, Einstellungen „Stellplätze: Halle & Außenfläche“, Heute-Ansicht). Die Platzcodes A…/B… bleiben gleich
+- Außenplätze auf dem Smartphone: Kennzeichen brechen um statt abgeschnitten zu werden („M-AB“ / „1234“), darunter nur das Abholdatum
+- **Halle 2 als Draufsicht:** an der linken Wand 4 Duplex-Buchten mit 2 Ebenen (R1–R4, je Bucht eine Zeile mit einer kleinen Kachel für oben und unten), an der rechten Wand 4 Einzelplätze ohne Ebene (Einzel 1–4, Code R5-E1 … R8-E1), dazwischen die Fahrgasse, unten das Tor zum Vorplatz. Konflikte in einer Duplex-Bucht sind rot umrandet. Auf dem Smartphone bleibt die Aufteilung gleich, Kennzeichen brechen um
+- Einstellungen → Stellplätze: „Halle 2“ mit Duplex, Ebenen und Einzelplätzen
+- Zuordnung Zone → Bereich steht in `src/lib/siteMap.ts` und lässt sich dort ändern
+
+### Datenbank
+- Migration `20261215000100_hall_floor_places.sql`: `set_hall_layout(Regale, Ebenen, Bodenplätze)`. Einzelplätze (Bodenplätze) sind Regale mit nur Ebene 1; Regal-Logik, Vorschläge, QR-Codes und Schlüsselfächer bleiben unverändert
+- **Bestehende Datenbank umstellen:** Nach der Migration unter Einstellungen → Stellplätze Halle 2 auf **4 Duplex × 2 Ebenen + 4 Einzelplätze** stellen. Plätze, die wegfallen, werden deaktiviert, nicht gelöscht; stehen dort Fahrzeuge, verlangt die App vorher das Umsetzen
+- `seed.sql` legt für neue Datenbanken gleich 4 × 2 + 4 an, `demo.sql` belegt Halle 2 (Konflikt-Beispiel jetzt in R4)
+
 ## 0.56.0 – 12.12.2026
 
 ### Geändert

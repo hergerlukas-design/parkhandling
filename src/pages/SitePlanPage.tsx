@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
 import { HallGrid } from '../components/siteplan/HallGrid'
 import { MoveDialog } from '../components/siteplan/MoveDialog'
 import { OutdoorGrid, WorkAreas } from '../components/siteplan/OutdoorGrid'
+import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
 import { formatDate } from '../lib/format'
+import { zoneOfSlot, type MapZone } from '../lib/siteMap'
 import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
-
-type Tab = 'hall' | 'outdoor' | 'work'
 
 interface Conflict {
   rack: number
@@ -35,26 +35,37 @@ function findConflicts(hall: BoardSlot[]): Conflict[] {
   return out
 }
 
-function CapacityPill({ label, used, total }: { label: string; used: number; total: number }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-chip px-3 py-1 text-sm">
-      <strong>{label}</strong>
-      <span className="font-mono">{used}/{total}</span>
-      <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-surface sm:inline-block">
-        <span className="block h-full bg-accent" style={{ width: `${total ? (used / total) * 100 : 0}%` }} />
-      </span>
-    </span>
-  )
+/** Breiter Bildschirm (Desktop): Karte groß, nach Antippen einer Zone links neben der Platzansicht */
+const WIDE = '(min-width: 1024px)'
+
+function useMediaQuery(query: string): boolean {
+  const [match, setMatch] = useState(() => window.matchMedia?.(query).matches ?? false)
+  useEffect(() => {
+    const mq = window.matchMedia?.(query)
+    if (!mq) return
+    const onChange = () => setMatch(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [query])
+  return match
 }
 
+/**
+ * Parkplätze: Einziger Weg zu den Stellplätzen ist die Geländekarte.
+ * Smartphone/Tablet: Karte (darunter Arbeitsorte) → Zone antippen → Platzansicht, „← Karte“ zurück.
+ * Desktop: Karte groß; Zone antippen → Karte gleitet verkleinert nach links, Platzansicht rechts daneben.
+ */
 export function SitePlanPage() {
   const [params, setParams] = useSearchParams()
   const [slots, setSlots] = useState<BoardSlot[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('hall')
+  // Geöffnete Zone der Karte; null = nur die Karte
+  const [zone, setZone] = useState<MapZone | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [move, setMove] = useState<'checkout' | 'relocate' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const wide = useMediaQuery(WIDE)
 
   const reload = useCallback(() => {
     loadBoard().then(setSlots).catch((e: Error) => setError(e.message))
@@ -65,14 +76,14 @@ export function SitePlanPage() {
     return subscribeBoard(reload)
   }, [reload])
 
-  // ?platz=R3-E1 → Platz vorauswählen (z. B. aus der Fahrzeug-Detailansicht)
+  // ?platz=R3-E1 → Platz vorauswählen und seine Zone öffnen (z. B. aus der Fahrzeug-Detailansicht)
   useEffect(() => {
     const code = params.get('platz')
     if (!code || slots.length === 0) return
     const slot = slots.find((s) => s.code === code)
     if (slot) {
       setSelectedId(slot.id)
-      setTab(slot.area === 'hall' ? 'hall' : slot.area.startsWith('outdoor') ? 'outdoor' : 'work')
+      setZone(zoneOfSlot(slot, slots) ?? null)
     }
   }, [params, slots])
 
@@ -86,6 +97,18 @@ export function SitePlanPage() {
     const below = hall.filter((s) => s.rack === selected.rack && s.level! < selected.level! && s.booking_id)
     return below.length ? below.map((s) => `${s.plate} (E${s.level})`).join(', ') : null
   }, [selected, hall])
+
+  // Desktop: beim Schließen bleibt die letzte Zone sichtbar, bis ihre Spalte zugeklappt ist
+  const lastZone = useRef<MapZone | null>(null)
+  if (zone) lastZone.current = zone
+  const shown = wide ? zone ?? lastZone.current : zone
+  const view = shown?.view ?? null
+  const highlightZoneId = (selected ? zoneOfSlot(selected, slots)?.id : null) ?? zone?.id ?? null
+
+  function openZone(z: MapZone) {
+    setZone(z)
+    setNotice(null)
+  }
 
   function select(slot: BoardSlot) {
     setSelectedId(slot.id)
@@ -103,53 +126,79 @@ export function SitePlanPage() {
     />
   )
 
+  const zoneView = shown && (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {wide ? (
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-semibold">{shown.label}</h2>
+            <button type="button" onClick={() => setZone(null)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs font-semibold text-accent-dark hover:bg-accent-soft/50">
+              Karte groß
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setZone(null)}
+            className="touch-target -ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent-dark">
+            ← Karte · {shown.label}
+          </button>
+        )}
+        <Legend />
+      </div>
+
+      {view === 'hall' &&
+        conflicts.map((c, i) => (
+          <div key={i} role="alert" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger-ink">
+            <Icon name="warning" className="mt-0.5 size-5 shrink-0" />
+            <span>{c.text}</span>
+          </div>
+        ))}
+      {view === 'hall' && (
+        <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
+      )}
+      {view === 'outdoor' && (
+        <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} only={shown.areas} />
+      )}
+    </div>
+  )
+
   return (
     <div className="flex h-full min-h-0">
       <div className="mx-auto flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl bg-chip p-1" role="tablist">
-            {([['hall', 'Halle · Regale'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']] as [Tab, string][]).map(([t, label]) => (
-              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-surface shadow-sm' : 'text-subtle'}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <CapacityPill label="Halle" used={hall.filter((s) => s.booking_id).length} total={hall.length} />
-            <CapacityPill label="Außen" used={outdoor.filter((s) => s.booking_id).length} total={outdoor.length} />
-          </div>
-        </div>
-
-        {tab !== 'work' && <Legend />}
         {error && <p className="text-sm text-danger">{error}</p>}
         {notice && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink">{notice}</p>}
 
-        {tab === 'hall' &&
-          conflicts.map((c, i) => (
-            <div key={i} role="alert" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger-ink">
-              <Icon name="warning" className="mt-0.5 size-5 shrink-0" />
-              <span>{c.text}</span>
+        {wide ? (
+          // Desktop: Spalten gleiten von „nur Karte“ zu „Karte links, Platzansicht rechts“
+          <div
+            className="grid items-start transition-[grid-template-columns,gap] duration-500 ease-out motion-reduce:transition-none"
+            style={{
+              gridTemplateColumns: zone ? 'minmax(0,38fr) minmax(0,62fr)' : 'minmax(0,100fr) minmax(0,0fr)',
+              columnGap: zone ? '1.25rem' : '0',
+            }}
+          >
+            <div className="sticky top-0 flex min-w-0 flex-col gap-3">
+              <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} compact={!!zone} />
+              {selected && <div className="rounded-2xl border border-line bg-surface p-5">{panel}</div>}
+              <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
             </div>
-          ))}
-
-        {tab === 'hall' && (
+            <div className="min-w-0 overflow-hidden" inert={!zone} aria-hidden={!zone}>
+              {shown && zoneView}
+            </div>
+          </div>
+        ) : shown ? (
+          zoneView
+        ) : (
           <>
-            <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
-            <p className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-subtle">
-              <span>↓ Einlagern: oben zuerst (E3 → E1)</span>
-              <span>↑ Auslagern: unten zuerst (E1 → E3)</span>
-              <span>Früheste Abholung gehört nach unten.</span>
-            </p>
+            <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} />
+            <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
           </>
         )}
-        {tab === 'outdoor' && <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} />}
-        {tab === 'work' && <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />}
         <div className="h-48 md:hidden" aria-hidden="true" />
       </div>
 
       {/* Detailpanel: rechts (Tablet) */}
-      {selected && (
+      {selected && !wide && (
         <aside className="hidden w-80 shrink-0 border-l border-line bg-surface p-5 md:block">{panel}</aside>
       )}
       {/* Bottom-Sheet (Smartphone) */}
