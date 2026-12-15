@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, keyHint, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
+import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, keyHint, moveTargetProblem, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
 
 describe('parseScan', () => {
   it('erkennt Schlüssel- und Stellplatz-QR-Codes', () => {
@@ -163,5 +163,34 @@ describe('bookingSearchFilter', () => {
   })
   it('entfernt Zeichen, die den Filter brechen würden', () => {
     expect(bookingSearchFilter('Müller, (Test)')).toContain('customer_name.ilike.%Müller   Test %')
+  })
+})
+
+describe('Umpark-Ziel auf der Karte', () => {
+  const slot = (code: string, patch: Partial<BoardSlot> = {}) =>
+    ({ id: code, code, area: 'hall', rack: 1, rack_column: 1, level: 1, capacity: 1, occupancy: 0,
+       status: 'free', booking_id: null, plate: null, locked: false, ...patch }) as BoardSlot
+
+  it('lehnt belegte, gesperrte und den eigenen Platz ab', () => {
+    const own = slot('R1-E1', { booking_id: 'b1', occupancy: 1, plate: 'M-A 1' })
+    const busy = slot('R2-E1', { rack: 2, booking_id: 'b2', occupancy: 1, plate: 'M-B 2' })
+    const locked = slot('R3-E1', { rack: 3, locked: true, status: 'blocked' })
+    const all = [own, busy, locked]
+    expect(moveTargetProblem(own, 'b1', all)).toMatch(/bereits/)
+    expect(moveTargetProblem(busy, 'b1', all)).toBe('R2-E1 ist belegt (M-B 2).')
+    expect(moveTargetProblem(locked, 'b1', all)).toBe('R3-E1 ist gesperrt.')
+  })
+
+  it('Duplex oben: nicht erreichbar, solange darunter ein Fahrzeug steht (wie die Datenbank)', () => {
+    const lower = slot('R1-E1', { booking_id: 'b1', occupancy: 1, plate: 'M-A 1' })
+    const upper = slot('R1-E2', { level: 2, status: 'blocked' })
+    const free = slot('R2-E2', { rack: 2, level: 2 })
+    expect(moveTargetProblem(upper, 'b9', [lower, upper])).toBe('R1-E2 nur mit Umparken erreichbar: darunter steht M-A 1.')
+    expect(moveTargetProblem(free, 'b1', [lower, upper, free])).toBeNull()
+  })
+
+  it('Übergabezone mit Kapazität 6 nimmt weitere Fahrzeuge', () => {
+    const ueb = slot('W-UEB', { area: 'work', capacity: 6, occupancy: 2, booking_id: 'b2', plate: 'M-B 2' })
+    expect(moveTargetProblem(ueb, 'b1', [ueb])).toBeNull()
   })
 })
