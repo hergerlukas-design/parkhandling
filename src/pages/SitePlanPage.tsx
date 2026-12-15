@@ -8,7 +8,7 @@ import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
 import { formatDate } from '../lib/format'
-import { MAP_ZONES, zoneOfSlot, type MapZone } from '../lib/siteMap'
+import { MAP_ZONES, zoneOfSlot, zoneSummary, type MapZone } from '../lib/siteMap'
 import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
 type Tab = 'map' | 'hall' | 'outdoor' | 'work'
@@ -37,15 +37,26 @@ function findConflicts(hall: BoardSlot[]): Conflict[] {
   return out
 }
 
-function CapacityPill({ label, used, total }: { label: string; used: number; total: number }) {
+/** Belegung einer Zone; antippen öffnet deren Platzansicht */
+function CapacityPill({ label, used, total, active, onClick }: {
+  label: string
+  used: number
+  total: number
+  active: boolean
+  onClick: () => void
+}) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-chip px-3 py-1 text-sm">
-      <strong>{label}</strong>
+    <button type="button" onClick={onClick} aria-pressed={active}
+      aria-label={`${label}: ${used} von ${total} belegt`}
+      className={`touch-target inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm sm:gap-2 sm:px-3 ${active ? 'bg-accent-soft ring-2 ring-accent' : 'bg-chip'}`}>
+      {/* Smartphone: „Außen vorne“ → „Vorne“, damit alle Zonen in eine Zeile passen */}
+      <strong className="sm:hidden">{label.replace(/^Außen (\w)/, (_, c: string) => c.toUpperCase())}</strong>
+      <strong className="hidden sm:inline">{label}</strong>
       <span className="font-mono">{used}/{total}</span>
       <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-surface sm:inline-block">
         <span className="block h-full bg-accent" style={{ width: `${total ? (used / total) * 100 : 0}%` }} />
       </span>
-    </span>
+    </button>
   )
 }
 
@@ -160,8 +171,13 @@ export function SitePlanPage() {
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <CapacityPill label="Halle" used={hall.filter((s) => s.booking_id).length} total={hall.length} />
-            <CapacityPill label="Außen" used={outdoor.filter((s) => s.booking_id).length} total={outdoor.length} />
+            {MAP_ZONES.map((z) => {
+              const sum = zoneSummary(z, slots)
+              return (
+                <CapacityPill key={z.id} label={z.label} used={sum.used} total={sum.total}
+                  active={tab !== 'map' && shownZoneId === z.id && !selected} onClick={() => openZone(z)} />
+              )
+            })}
           </div>
         </div>
 
