@@ -40,6 +40,21 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Edge Functions (gemeinsames Supabase-Projekt) prüfen; blockiert den App-Deploy nicht
+  edge-functions:
+    name: Edge Functions inquiry-submit, booking-checkout, booking-sync (Deno)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test --no-lock inquiry-submit/ booking-checkout/ booking-sync/
+      - run: deno check --no-lock inquiry-submit/index.ts booking-checkout/index.ts booking-sync/index.ts
+
   # Frontend nur ausliefern, wenn die Datenbank alle Migrationen aus dem Repo hat (Issue #9)
   migrations:
     name: Migrationsstand
