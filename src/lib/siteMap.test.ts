@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAP_ZONES, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary } from './siteMap'
+import { HIDDEN_ZONES, MAP_ZONES, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary } from './siteMap'
 import type { BoardSlot } from './siteplan'
 
 function slot(p: Partial<BoardSlot>): BoardSlot {
@@ -31,23 +31,23 @@ describe('zoneSummary', () => {
     expect(zoneSummary(zone('halle2'), slots, now).total).toBe(1)
   })
 
-  it('alle Hallenplätze gehören zu Halle 2, Halle 1 und 3 sind leer', () => {
+  it('alle Hallenplätze gehören zu Halle 2', () => {
     const slots = [slot({ area: 'hall', rack: 1, level: 1, booking_id: 'b' }), slot({ area: 'hall', rack: 5, level: 1 })]
     expect(zoneSummary(zone('halle2'), slots, now)).toMatchObject({ total: 2, used: 1 })
-    expect(zoneSummary(zone('halle1'), slots, now)).toMatchObject({ total: 0, used: 0 })
     expect(zoneOfSlot(slots[1], slots)?.id).toBe('halle2')
   })
 })
 
 describe('Zonen', () => {
-  it('Hallen von rechts nach links 1–3, Wohnhaus ist keine Zone', () => {
-    const halls = MAP_ZONES.filter((z) => z.view === 'hall').sort((a, b) => b.labelAt[0] - a.labelAt[0])
+  it('auf der Karte nur Halle 2; Halle 1 und 3 ausgeblendet, von rechts nach links 1–3', () => {
+    expect(MAP_ZONES.filter((z) => z.view === 'hall').map((z) => z.label)).toEqual(['Halle 2'])
+    const halls = [...MAP_ZONES, ...HIDDEN_ZONES].filter((z) => z.view === 'hall').sort((a, b) => b.labelAt[0] - a.labelAt[0])
     expect(halls.map((z) => z.label)).toEqual(['Halle 1', 'Halle 2', 'Halle 3'])
     expect(MAP_ZONES.some((z) => z.areas.includes('work'))).toBe(false)
   })
 
   it('Umrisse und Beschriftungen liegen im Bild', () => {
-    for (const z of MAP_ZONES) {
+    for (const z of [...MAP_ZONES, ...HIDDEN_ZONES]) {
       for (const [x, y] of [...z.points, z.labelAt]) {
         expect(x).toBeGreaterThanOrEqual(0)
         expect(x).toBeLessThanOrEqual(SITE_MAP_IMAGE.width)

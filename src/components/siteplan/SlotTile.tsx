@@ -7,16 +7,24 @@ export function SlotTile({
   slot,
   selected,
   compact = false,
+  mini = false,
+  tall = false,
+  className = '',
   onSelect,
 }: {
   slot: BoardSlot
   selected: boolean
   compact?: boolean
+  /** kleine Kachel (Duplex-Ebene in der Hallen-Draufsicht): nur Kennzeichen und Datum */
+  mini?: boolean
+  /** hohe, schmale Kachel (Einzelplatz in der Hallen-Draufsicht): Kennzeichen darf umbrechen */
+  tall?: boolean
+  className?: string
   onSelect: (slot: BoardSlot) => void
 }) {
   const occupied = !!slot.booking_id && !!slot.end_at
   const due = occupied ? dueCategory(slot.end_at!) : null
-  const base = 'flex w-full flex-col rounded-xl border-2 p-2 text-left transition focus-visible:outline-3 focus-visible:outline-accent'
+  const base = `flex w-full flex-col border-2 text-left transition focus-visible:outline-3 focus-visible:outline-accent ${mini ? 'rounded-lg px-1.5 py-1' : 'rounded-xl p-2'}`
   const style = occupied
     ? `${DUE_STYLE[due!].tile} ${DUE_STYLE[due!].text}`
     : slot.status === 'blocked'
@@ -25,12 +33,30 @@ export function SlotTile({
         ? 'border-dashed border-accent bg-accent-soft/40 text-accent-dark'
         : 'border-dashed border-slot-free bg-surface text-subtle'
   const ring = selected ? 'ring-3 ring-ink ring-offset-1' : ''
-  const height = compact ? 'min-h-16' : 'min-h-28'
+  const height = mini ? 'h-14' : compact ? 'min-h-16' : 'min-h-28'
 
   return (
-    <button type="button" onClick={() => onSelect(slot)} className={`${base} ${style} ${ring} ${height}`}
+    <button type="button" onClick={() => onSelect(slot)} className={`${base} ${style} ${ring} ${height} ${className}`}
       aria-label={`${slot.code}${occupied ? ` ${slot.plate}` : slot.status === 'blocked' ? ' nur mit Umparken' : ' frei'}`}>
-      {occupied ? (
+      {mini ? (
+        occupied ? (
+          <>
+            <span className="font-mono text-[11px] leading-tight font-semibold break-words sm:truncate sm:text-xs">{slot.plate}</span>
+            <span className="mt-auto text-[11px] font-bold">{formatDate(slot.end_at!).slice(0, 6)}</span>
+          </>
+        ) : (
+          <>
+            <span className="text-xs font-semibold">{slot.status === 'blocked' ? 'gesperrt' : slot.status === 'reserved' ? 'reserviert' : 'frei'}</span>
+            <span className="mt-auto text-[10px] opacity-80">{slot.code}</span>
+          </>
+        )
+      ) : tall && occupied ? (
+        <>
+          <span className="font-mono text-[13px] leading-tight font-semibold break-words">{slot.plate}</span>
+          <span className="mt-auto text-[11px] opacity-80">Abholung</span>
+          <span className="text-xs font-bold">{formatDate(slot.end_at!).slice(0, 6)}</span>
+        </>
+      ) : occupied ? (
         <>
           <span className="truncate font-mono text-[13px] font-semibold">{slot.plate}</span>
           {!compact && <span className="truncate text-xs opacity-80">{slot.vehicle_model}</span>}

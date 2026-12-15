@@ -29,38 +29,20 @@ export interface MapZone {
 /**
  * Zuordnung Gelände → Bereiche.
  * Die große Halle ist in drei Hallen geteilt, von rechts nach links Halle 1, 2, 3. Nur Halle 2 hat
- * Plätze (links Regale mit 2 Ebenen, rechts Bodenplätze); Halle 1 und 3 haben noch keine
- * (`areas: []`, auf der Karte grau). Annahme: vorne vor der Halle stehen die Autos mit Abdeckplane
+ * Plätze (links Duplex mit 2 Ebenen, rechts Einzelplätze) und steht auf der Karte; Halle 1 und 3
+ * sind ausgeblendet (`HIDDEN_ZONES`). Annahme: vorne vor der Halle stehen die Autos mit Abdeckplane
  * (Außen A), rechts der Kiesplatz ohne Plane (Außen B). Das Wohnhaus ist keine Zone.
  * Wer anders zuordnet, ändert nur diese Liste.
  */
 export const MAP_ZONES: MapZone[] = [
   {
-    id: 'halle1',
-    label: 'Halle 1',
-    hint: 'leer',
-    points: [[810, 220], [994, 216], [997, 382], [966, 437], [905, 440], [902, 488], [808, 488]],
-    labelAt: [880, 340],
-    view: 'hall',
-    areas: [],
-  },
-  {
     id: 'halle2',
     label: 'Halle 2',
-    hint: 'Regale + Boden',
+    hint: 'Duplex + Einzel',
     points: [[625, 223], [810, 220], [808, 488], [619, 488]],
     labelAt: [715, 355],
     view: 'hall',
     areas: ['hall'],
-  },
-  {
-    id: 'halle3',
-    label: 'Halle 3',
-    hint: 'leer',
-    points: [[440, 226], [625, 223], [619, 488], [425, 488]],
-    labelAt: [530, 355],
-    view: 'hall',
-    areas: [],
   },
   {
     id: 'vorne',
@@ -86,6 +68,31 @@ export const MAP_ZONES: MapZone[] = [
 export function zoneSlots(zone: MapZone, slots: BoardSlot[]): BoardSlot[] {
   return slots.filter((s) => zone.areas.includes(s.area))
 }
+
+/**
+ * Ausgeblendete Zonen: Halle 1 (rechts) und Halle 3 (links) haben noch keine Stellplätze.
+ * Zum Einblenden in MAP_ZONES verschieben und `areas` setzen.
+ */
+export const HIDDEN_ZONES: MapZone[] = [
+  {
+    id: 'halle1',
+    label: 'Halle 1',
+    hint: 'noch keine Plätze',
+    points: [[810, 220], [994, 216], [997, 382], [966, 437], [905, 440], [902, 488], [808, 488]],
+    labelAt: [880, 340],
+    view: 'hall',
+    areas: [],
+  },
+  {
+    id: 'halle3',
+    label: 'Halle 3',
+    hint: 'noch keine Plätze',
+    points: [[440, 226], [625, 223], [619, 488], [425, 488]],
+    labelAt: [530, 355],
+    view: 'hall',
+    areas: [],
+  },
+]
 
 export interface ZoneSummary {
   total: number

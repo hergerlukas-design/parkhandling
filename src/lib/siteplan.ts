@@ -314,7 +314,7 @@ export interface HallLayout {
   /** Regale mit Ebenen */
   racks: number
   levels: number
-  /** Bodenplätze ohne Ebene, im Anschluss an die Regale (Code R{n}-E1) */
+  /** Einzelplätze ohne Ebene (Bodenplätze), im Anschluss an die Duplex-Regale (Code R{n}-E1) */
   floor: number
 }
 
@@ -342,9 +342,9 @@ export function splitHall(board: BoardSlot[]): { racks: number[]; floor: BoardSl
   }
 }
 
-/** Kurzname eines Bodenplatzes in der Halle: R5-E1 bei 4 Regalen → „Boden 1“ */
+/** Kurzname eines Einzelplatzes in der Halle: R5-E1 bei 4 Duplex → „Einzel 1“ */
 export function floorLabel(slot: BoardSlot, layout: HallLayout): string {
-  return `Boden ${slot.rack! - layout.racks}`
+  return `Einzel ${slot.rack! - layout.racks}`
 }
 
 export type OutdoorArea = 'outdoor_a' | 'outdoor_b'

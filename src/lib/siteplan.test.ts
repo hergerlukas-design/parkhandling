@@ -112,7 +112,7 @@ describe('Hallengröße', () => {
     expect(hallLayout(halle2)).toEqual({ racks: 4, levels: 2, floor: 4 })
     expect(splitHall(halle2).racks).toEqual([1, 2, 3, 4])
     expect(splitHall(halle2).floor.map((s) => s.code)).toEqual(['R5-E1', 'R6-E1', 'R7-E1', 'R8-E1'])
-    expect(floorLabel(halle2.find((s) => s.code === 'R6-E1')!, hallLayout(halle2))).toBe('Boden 2')
+    expect(floorLabel(halle2.find((s) => s.code === 'R6-E1')!, hallLayout(halle2))).toBe('Einzel 2')
   })
   it('nur Plätze mit einer Ebene gelten als Regale, nicht als Boden', () => {
     expect(hallLayout([hall(1, 1), hall(2, 1)])).toEqual({ racks: 2, levels: 1, floor: 0 })

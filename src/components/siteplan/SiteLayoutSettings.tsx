@@ -40,7 +40,7 @@ interface Dimension {
 }
 
 /**
- * Ein Bereich mit mehreren Größen (Halle: Regale × Ebenen + Bodenplätze, Außen: Reihen × Plätze je Reihe).
+ * Ein Bereich mit mehreren Größen (Halle: Duplex × Ebenen + Einzelplätze, Außen: Reihen × Plätze je Reihe).
  * `count` rechnet aus den Werten die Platzzahl, `describe` beschreibt sie in Worten.
  * Wegfallende Plätze werden deaktiviert, nicht gelöscht; belegte oder reservierte sperren die Umstellung.
  */
@@ -187,10 +187,10 @@ export function SiteLayoutSettings() {
       {error && <ErrorList errors={[error]} />}
       <LayoutEditor
         title="Halle 2"
-        dims={[{ label: 'Regale', max: 30, min: 0 }, { label: 'Ebenen', max: 5 }, { label: 'Bodenplätze', max: 30, min: 0 }]}
+        dims={[{ label: 'Duplex', max: 30, min: 0 }, { label: 'Ebenen', max: 5 }, { label: 'Einzelplätze', max: 30, min: 0 }]}
         current={[hallLayout(board).racks, hallLayout(board).levels, hallLayout(board).floor]}
         count={([r, e, f]) => r * e + f}
-        describe={([r, e, f]) => `${r} Regale × ${e} Ebenen${f ? ` + ${f} Bodenplätze` : ''}`}
+        describe={([r, e, f]) => `${r} Duplex × ${e} Ebenen${f ? ` + ${f} Einzelplätze` : ''}`}
         preview={([r, e, f]) => previewHallLayout(board, r, e, f)}
         apply={([r, e, f]) => setHallLayout(r, e, f)}
         onApplied={reload}
