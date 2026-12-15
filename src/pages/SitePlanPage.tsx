@@ -8,7 +8,7 @@ import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
 import { formatDate } from '../lib/format'
-import { zoneOfSlot, type MapZone } from '../lib/siteMap'
+import { MAP_ZONES, zoneOfSlot, type MapZone } from '../lib/siteMap'
 import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
 type Tab = 'map' | 'hall' | 'outdoor' | 'work'
@@ -49,6 +49,22 @@ function CapacityPill({ label, used, total }: { label: string; used: number; tot
   )
 }
 
+/** Breiter Bildschirm (Desktop): Geländekarte steht rechts neben der Platzansicht */
+const WIDE = '(min-width: 1024px)'
+
+function useMediaQuery(query: string): boolean {
+  const [match, setMatch] = useState(() => window.matchMedia?.(query).matches ?? false)
+  useEffect(() => {
+    const mq = window.matchMedia?.(query)
+    if (!mq) return
+    const onChange = () => setMatch(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [query])
+  return match
+}
+
 export function SitePlanPage() {
   const [params, setParams] = useSearchParams()
   const [slots, setSlots] = useState<BoardSlot[]>([])
@@ -59,6 +75,12 @@ export function SitePlanPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [move, setMove] = useState<'checkout' | 'relocate' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const wide = useMediaQuery(WIDE)
+
+  // Desktop: kein eigener Karten-Reiter, die Karte steht daneben
+  useEffect(() => {
+    if (wide && tab === 'map') setTab('hall')
+  }, [wide, tab])
 
   const reload = useCallback(() => {
     loadBoard().then(setSlots).catch((e: Error) => setError(e.message))
@@ -92,6 +114,11 @@ export function SitePlanPage() {
     return below.length ? below.map((s) => `${s.plate} (E${s.level})`).join(', ') : null
   }, [selected, hall])
 
+  // Auf der Karte markierte Zone: gewählter Platz, sonst die gerade gezeigte Ansicht
+  const shownZoneId = selected
+    ? zoneOfSlot(selected, slots)?.id ?? null
+    : zone?.id ?? (tab === 'hall' ? MAP_ZONES.find((z) => z.view === 'hall')?.id ?? null : null)
+
   function openZone(z: MapZone) {
     setZone(z)
     setTab(z.view)
@@ -123,7 +150,9 @@ export function SitePlanPage() {
       <div className="mx-auto flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl bg-chip p-1" role="tablist">
-            {([['map', 'Karte'], ['hall', 'Halle 2'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']] as [Tab, string][]).map(([t, label]) => (
+            {([['map', 'Karte'], ['hall', 'Halle 2'], ['outdoor', 'Außen'], ['work', 'Arbeitsorte']] as [Tab, string][])
+              .filter(([t]) => !(wide && t === 'map'))
+              .map(([t, label]) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => switchTab(t)}
                 className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-surface shadow-sm' : 'text-subtle'}`}>
                 {label}
@@ -136,12 +165,14 @@ export function SitePlanPage() {
           </div>
         </div>
 
-        {zone && tab !== 'map' && (
+        {zone && tab !== 'map' && !wide && (
           <button type="button" onClick={() => switchTab('map')}
             className="touch-target inline-flex items-center gap-1 self-start rounded-lg px-2 py-1 text-sm font-semibold text-accent-dark">
             ← Karte · {zone.label}
           </button>
         )}
+        <div className={wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(320px,38%)] items-start gap-5' : 'contents'}>
+        <div className="flex min-w-0 flex-col gap-3">
         {(tab === 'hall' || tab === 'outdoor') && <Legend />}
         {error && <p className="text-sm text-danger">{error}</p>}
         {notice && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink">{notice}</p>}
@@ -159,19 +190,25 @@ export function SitePlanPage() {
             <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
           </>
         )}
-        {tab === 'map' && (
-          <SiteMap slots={slots} highlightZoneId={selected ? zoneOfSlot(selected, slots)?.id : null} onOpen={openZone} />
-        )}
+        {tab === 'map' && !wide && <SiteMap slots={slots} highlightZoneId={shownZoneId} onOpen={openZone} />}
         {tab === 'outdoor' && (
           <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select}
             only={zone?.view === 'outdoor' ? zone.areas : undefined} />
         )}
         {tab === 'work' && <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />}
+        </div>
+        {wide && (
+          <div className="sticky top-0 flex flex-col gap-3">
+            <SiteMap slots={slots} highlightZoneId={shownZoneId} onOpen={openZone} compact />
+            {selected && <div className="rounded-2xl border border-line bg-surface p-5">{panel}</div>}
+          </div>
+        )}
+        </div>
         <div className="h-48 md:hidden" aria-hidden="true" />
       </div>
 
       {/* Detailpanel: rechts (Tablet) */}
-      {selected && (
+      {selected && !wide && (
         <aside className="hidden w-80 shrink-0 border-l border-line bg-surface p-5 md:block">{panel}</aside>
       )}
       {/* Bottom-Sheet (Smartphone) */}

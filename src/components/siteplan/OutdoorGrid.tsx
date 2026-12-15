@@ -25,7 +25,7 @@ export function OutdoorGrid({
         const rows = [...new Set(inArea.map((s) => s.row!))].sort()
         const used = inArea.filter((s) => s.booking_id).length
         return (
-          <section key={area} className="rounded-2xl border border-line bg-surface p-4">
+          <section key={area} className="@container rounded-2xl border border-line bg-surface p-4">
             <h2 className="mb-3 flex items-baseline justify-between text-base font-semibold">
               {title}
               <span className="text-sm font-normal text-muted">{used}/{inArea.length} belegt</span>
@@ -34,7 +34,7 @@ export function OutdoorGrid({
               {rows.map((row) => (
                 <div key={row}>
                   <div className="mb-1 text-xs font-semibold text-subtle">Reihe {row}</div>
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12">
+                  <div className="grid grid-cols-4 gap-2 @lg:grid-cols-6 @3xl:grid-cols-8 @6xl:grid-cols-12">
                     {inArea
                       .filter((s) => s.row === row)
                       .sort((a, b) => (a.number ?? 0) - (b.number ?? 0))

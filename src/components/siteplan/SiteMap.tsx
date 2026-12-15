@@ -18,10 +18,13 @@ export function SiteMap({
   slots,
   highlightZoneId,
   onOpen,
+  compact = false,
 }: {
   slots: BoardSlot[]
   highlightZoneId?: string | null
   onOpen: (zone: MapZone) => void
+  /** schmale Darstellung neben der Platzansicht: kleinere Beschriftungen ohne Hinweis */
+  compact?: boolean
 }) {
   const [hover, setHover] = useState<string | null>(null)
   const { width: W, height: H } = SITE_MAP_IMAGE
@@ -53,19 +56,19 @@ export function SiteMap({
               onPointerEnter={() => setHover(z.id)} onPointerLeave={() => setHover(null)}
               onFocus={() => setHover(z.id)} onBlur={() => setHover(null)}
               aria-label={`${z.label}, ${z.hint}: ${s.used} von ${s.total} belegt${s.dueToday ? `, ${s.dueToday} Abholungen heute` : ''}`}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap rounded-lg bg-surface/90 px-1.5 py-0.5 text-center text-ink shadow-md ring-1 ring-black/10 backdrop-blur-sm focus-visible:outline-3 focus-visible:outline-accent sm:rounded-xl sm:px-3 sm:py-1.5"
+              className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap rounded-lg bg-surface/90 px-1.5 py-0.5 text-center text-ink shadow-md ring-1 ring-black/10 backdrop-blur-sm focus-visible:outline-3 focus-visible:outline-accent ${compact ? '' : 'sm:rounded-xl sm:px-3 sm:py-1.5'}`}
               style={{ left: `${(z.labelAt[0] / W) * 100}%`, top: `${(z.labelAt[1] / H) * 100}%` }}>
-              <span className="text-[11px] font-bold leading-tight sm:text-sm">{z.label}</span>
-              <span className="font-mono text-[10px] leading-tight sm:text-xs">
+              <span className={`text-[11px] font-bold leading-tight ${compact ? '' : 'sm:text-sm'}`}>{z.label}</span>
+              <span className={`font-mono text-[10px] leading-tight ${compact ? '' : 'sm:text-xs'}`}>
                 {s.used}/{s.total}
                 {s.dueToday > 0 && <span className="ml-1 inline-block size-2 rounded-full bg-due-today align-middle" aria-hidden="true" />}
               </span>
-              <span className="hidden text-[11px] leading-tight text-muted sm:block">{z.hint}</span>
+              {!compact && <span className="hidden text-[11px] leading-tight text-muted sm:block">{z.hint}</span>}
             </button>
           )
         })}
       </div>
-      <figcaption className="px-4 py-2 text-xs text-muted">
+      <figcaption className={`py-2 text-xs text-muted ${compact ? 'px-3' : 'px-4'}`}>
         Zone antippen, um die Stellplätze zu sehen. Roter Punkt: Abholung heute.
       </figcaption>
     </figure>
