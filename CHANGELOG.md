@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.59.0 – 15.12.2026
+
+### Geändert
+- **Umparken nur noch über die Karte:** „Umparken“ (in Parkplätze und in der Fahrzeug-Detailansicht) zeigt die Geländekarte: Zone antippen, dann den neuen Platz; Laden, Aufbereitung und Übergabe stehen als Karten darunter. Die Eingabe eines Platz-Codes und die Auswahlknöpfe entfallen beim Umparken. Ein Platz, der nicht geht (belegt, gesperrt, Duplex oben über einem Fahrzeug), wird beim Antippen sofort mit Grund angezeigt
+- **Auschecken** bietet nur noch Übergabezone, Hol- & Bringservice und Übergeben; „Anderer Parkplatz“ ist dort entfallen (dafür gibt es Umparken)
+
 ## 0.58.0 – 15.12.2026
 
 ### Neu

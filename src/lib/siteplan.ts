@@ -311,6 +311,24 @@ export async function findBookingAt(code: string): Promise<{ booking_id: string 
 }
 
 /** Ziele beim Auschecken/Umsetzen (Abschnitt 8) */
+/**
+ * Warum ein Platz als Umpark-Ziel nicht geht (null = geht). Gleiche Regeln wie move_vehicle in der
+ * Datenbank, damit die Platzwahl auf der Karte sofort Bescheid gibt; die Datenbank prüft trotzdem.
+ * Duplex: Einlagern nur von oben nach unten – belegt darunter ist auch das eigene Fahrzeug.
+ */
+export function moveTargetProblem(slot: BoardSlot, bookingId: string, slots: BoardSlot[]): string | null {
+  if (slot.booking_id === bookingId) return `Das Fahrzeug steht bereits auf ${slot.code}.`
+  if (slot.locked) return `${slot.code} ist gesperrt.`
+  if (slot.area === 'transit') return '„Unterwegs“ ist kein Parkplatz.'
+  if (slot.occupancy >= slot.capacity) return `${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`
+  if (slot.area === 'hall') {
+    const below = slots.filter((s) => s.area === 'hall' && s.rack === slot.rack && s.rack_column === slot.rack_column
+      && (s.level ?? 0) < (slot.level ?? 0) && s.booking_id)
+    if (below.length) return `${slot.code} nur mit Umparken erreichbar: darunter steht ${below.map((s) => s.plate ?? s.code).join(', ')}.`
+  }
+  return null
+}
+
 export const MOVE_TARGETS: { code: string | null; label: string; reason: string }[] = [
   { code: 'W-UEB', label: 'Übergabezone', reason: 'Übergabe vorbereiten' },
   { code: 'T-VAL', label: 'Hol- & Bringservice unterwegs', reason: 'Hol- & Bringservice' },
