@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MAP_ZONES, SITE_MAP_IMAGE, zoneSummary, type MapZone } from '../../lib/siteMap'
+import { MAP_ZONES, SITE_MAP_IMAGE, rackRange, zoneSummary, type MapZone } from '../../lib/siteMap'
 import type { BoardSlot } from '../../lib/siteplan'
 
 /** Farbe nach Auslastung: unter 70 % grün, bis 90 % orange, darüber rot */
@@ -48,11 +48,12 @@ export function SiteMap({
         </svg>
         {MAP_ZONES.map((z) => {
           const s = zoneSummary(z, slots)
+          const hint = z.hallPart ? rackRange(slots, z.hallPart) : z.hint
           return (
             <button key={z.id} type="button" onClick={() => onOpen(z)}
               onPointerEnter={() => setHover(z.id)} onPointerLeave={() => setHover(null)}
               onFocus={() => setHover(z.id)} onBlur={() => setHover(null)}
-              aria-label={`${z.label}, ${z.hint}: ${s.used} von ${s.total} belegt${s.dueToday ? `, ${s.dueToday} Abholungen heute` : ''}`}
+              aria-label={`${z.label}, ${hint}: ${s.used} von ${s.total} belegt${s.dueToday ? `, ${s.dueToday} Abholungen heute` : ''}`}
               className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap rounded-lg bg-surface/90 px-1.5 py-0.5 text-center sm:rounded-xl text-ink shadow-md ring-1 ring-black/10 backdrop-blur-sm focus-visible:outline-3 focus-visible:outline-accent sm:px-3 sm:py-1.5"
               style={{ left: `${(z.labelAt[0] / W) * 100}%`, top: `${(z.labelAt[1] / H) * 100}%` }}>
               <span className="text-[11px] font-bold leading-tight sm:text-sm">{z.label}</span>
@@ -60,7 +61,7 @@ export function SiteMap({
                 {s.used}/{s.total}
                 {s.dueToday > 0 && <span className="ml-1 inline-block size-2 rounded-full bg-due-today align-middle" aria-hidden="true" />}
               </span>
-              <span className="hidden text-[11px] leading-tight text-muted sm:block">{z.hint}</span>
+              <span className="hidden text-[11px] leading-tight text-muted sm:block">{hint}</span>
             </button>
           )
         })}

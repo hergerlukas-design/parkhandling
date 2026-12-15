@@ -8,7 +8,7 @@ import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
 import { formatDate } from '../lib/format'
-import { zoneOfArea, type MapZone } from '../lib/siteMap'
+import { rackRange, zoneOfSlot, zoneSlots, type MapZone } from '../lib/siteMap'
 import { loadBoard, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
 type Tab = 'map' | 'hall' | 'outdoor' | 'work'
@@ -83,7 +83,9 @@ export function SitePlanPage() {
 
   const hall = useMemo(() => slots.filter((s) => s.area === 'hall'), [slots])
   const outdoor = useMemo(() => slots.filter((s) => s.area === 'outdoor_a' || s.area === 'outdoor_b'), [slots])
-  const conflicts = useMemo(() => findConflicts(hall), [hall])
+  // Aus der Karte gewählte Halle: nur deren Regale zeigen
+  const shownHall = useMemo(() => (zone?.hallPart ? zoneSlots(zone, slots) : hall), [zone, slots, hall])
+  const conflicts = useMemo(() => findConflicts(shownHall), [shownHall])
   const selected = slots.find((s) => s.id === selectedId) ?? null
 
   const blockedBy = useMemo(() => {
@@ -139,7 +141,7 @@ export function SitePlanPage() {
         {zone && tab !== 'map' && (
           <button type="button" onClick={() => switchTab('map')}
             className="touch-target inline-flex items-center gap-1 self-start rounded-lg px-2 py-1 text-sm font-semibold text-accent-dark">
-            ← Karte · {zone.label}
+            ← Karte · {zone.label}{zone.hallPart ? ` · ${rackRange(slots, zone.hallPart)}` : ''}
           </button>
         )}
         {(tab === 'hall' || tab === 'outdoor') && <Legend />}
@@ -156,7 +158,7 @@ export function SitePlanPage() {
 
         {tab === 'hall' && (
           <>
-            <HallGrid slots={hall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
+            <HallGrid slots={shownHall} conflictRacks={new Set(conflicts.map((c) => c.rack))} selectedId={selectedId} onSelect={select} />
             <p className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-subtle">
               <span>↓ Einlagern: oben zuerst (E3 → E1)</span>
               <span>↑ Auslagern: unten zuerst (E1 → E3)</span>
@@ -165,7 +167,7 @@ export function SitePlanPage() {
           </>
         )}
         {tab === 'map' && (
-          <SiteMap slots={slots} highlightZoneId={selected ? zoneOfArea(selected.area)?.id : null} onOpen={openZone} />
+          <SiteMap slots={slots} highlightZoneId={selected ? zoneOfSlot(selected, slots)?.id : null} onOpen={openZone} />
         )}
         {tab === 'outdoor' && (
           <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select}

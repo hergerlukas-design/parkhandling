@@ -6,8 +6,9 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ## 0.57.0 – 15.12.2026
 
 ### Neu
-- **Lageplan mit Geländekarte:** Neuer erster Reiter „Karte“ zeigt das Drohnenfoto des Geländes (Münchner Str. 60) mit antippbaren Zonen: Halle 1, Halle 2, Außen vorne, Außen rechts. Jede Zone zeigt die Belegung (z. B. 14/40), ist nach Auslastung grün, orange oder rot eingefärbt und hat einen roten Punkt, wenn dort heute eine Abholung ansteht
-- Antippen einer Zone öffnet die passende Platzansicht (Halle 1 → Regale, Außen vorne → Außen A, Außen rechts → Außen B, Halle 2 → Arbeitsorte), dort wird wie bisher der Stellplatz gewählt. „← Karte“ führt zurück
+- **Lageplan mit Geländekarte:** Neuer erster Reiter „Karte“ zeigt das Drohnenfoto des Geländes (Münchner Str. 60) mit antippbaren Zonen: Halle 1, Halle 2, Halle 3 (die große Halle in Dritteln, von rechts nach links), Außen vorne, Außen rechts. Das Wohnhaus ist keine Zone. Jede Zone zeigt die Belegung (z. B. 14/40), ist nach Auslastung grün, orange oder rot eingefärbt und hat einen roten Punkt, wenn dort heute eine Abholung ansteht
+- Antippen einer Zone öffnet die passende Platzansicht (Halle 1–3 → nur deren Regale, Außen vorne → Außen A, Außen rechts → Außen B), dort wird wie bisher der Stellplatz gewählt. „← Karte“ führt zurück
+- Die Regale werden der Nummer nach auf die drei Hallen verteilt, bei 8 Regalen: Halle 1 = R1–R3, Halle 2 = R4–R6, Halle 3 = R7–R8. Ändert sich die Regalzahl unter Einstellungen, verschiebt sich die Aufteilung mit
 - Zuordnung Zone → Bereich steht in `src/lib/siteMap.ts` und lässt sich dort ändern
 
 ## 0.56.0 – 12.12.2026
