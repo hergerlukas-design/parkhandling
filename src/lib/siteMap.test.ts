@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIDDEN_ZONES, MAP_ZONES, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary } from './siteMap'
+import { HIDDEN_ZONES, MAP_ZONES, mapCrop, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary } from './siteMap'
 import type { BoardSlot } from './siteplan'
 
 function slot(p: Partial<BoardSlot>): BoardSlot {
@@ -54,6 +54,18 @@ describe('Zonen', () => {
         expect(y).toBeGreaterThanOrEqual(0)
         expect(y).toBeLessThanOrEqual(SITE_MAP_IMAGE.height)
       }
+    }
+  })
+})
+
+describe('Kartenausschnitt', () => {
+  it('lässt links und rechts 10 Bildschirm-Pixel neben den Zonen', () => {
+    for (const shown of [358, 520, 1316]) {
+      const { x, width } = mapCrop(shown)
+      const scale = shown / width
+      const xs = MAP_ZONES.flatMap((z) => z.points.map((p) => p[0]))
+      expect((Math.min(...xs) - x) * scale).toBeCloseTo(10, 5)
+      expect((x + width - Math.max(...xs)) * scale).toBeCloseTo(10, 5)
     }
   })
 })

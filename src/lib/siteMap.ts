@@ -63,6 +63,24 @@ export const MAP_ZONES: MapZone[] = [
 ]
 
 /** Plätze einer Zone */
+/**
+ * Waagrechter Bildausschnitt der Karte: links und rechts so weit abgeschnitten, dass auf dem
+ * Bildschirm `marginPx` Pixel neben den antippbaren Zonen bleiben. Hängt von der angezeigten
+ * Breite ab (Handy und Desktop sollen beide denselben Abstand in Pixeln haben).
+ * Liefert Start und Breite in Bildkoordinaten.
+ */
+export function mapCrop(displayWidth: number, marginPx = 10, zones: MapZone[] = MAP_ZONES): { x: number; width: number } {
+  const xs = zones.flatMap((z) => z.points.map((p) => p[0]))
+  const minX = Math.min(...xs)
+  const maxX = Math.max(...xs)
+  const inner = maxX - minX
+  // Breite w mit Rand m je Seite: w = inner + 2m und m = marginPx * w / displayWidth
+  const share = displayWidth > 2 * marginPx ? (2 * marginPx) / displayWidth : 0.1
+  const width = Math.min(SITE_MAP_IMAGE.width, inner / (1 - share))
+  const x = Math.min(Math.max(0, minX - (width - inner) / 2), SITE_MAP_IMAGE.width - width)
+  return { x, width }
+}
+
 export function zoneSlots(zone: MapZone, slots: BoardSlot[]): BoardSlot[] {
   return slots.filter((s) => zone.areas.includes(s.area))
 }

@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.60.1 – 15.12.2026
+
+### Geändert
+- **Geländekarte schmaler:** Links und rechts ist das Luftbild so beschnitten, dass auf dem Bildschirm 10 px neben den antippbaren Zonen bleiben (auf Handy und Desktop gleich, der Ausschnitt richtet sich nach der angezeigten Breite). Die Karte wird dadurch bei gleicher Breite höher, die Zonen größer
+
 ## 0.60.0 – 15.12.2026
 
 ### Geändert
