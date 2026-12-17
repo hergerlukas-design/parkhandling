@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.69.1 – 17.12.2026
+
+### Behoben
+- **Schlüssel im PDF:** Hat der Kunde den Schlüssel mitgenommen, steht im Annahme-PDF unter Bemerkungen „Schlüssel: vom Kunden mitgenommen (Zustand daher nicht erfasst)“
+
 ## 0.69.0 – 17.12.2026
 
 ### Neu
