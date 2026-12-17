@@ -11,6 +11,9 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 - **Ladestand in der Lade-Aufgabe:** Laden-Aufgaben zeigen den Ladestand aus dem Annahmeprotokoll (z. B. „Ladestand bei Annahme: 35 %“), Tanken-Aufgaben den Tankstand (z. B. „2/8“), auf der Karte und im Aufgaben-Fenster. Ohne erfassten Zustand steht dort nichts
 - **Uhrzeit auf den Aufgaben-Karten:** Die Fälligkeit steht jetzt wie im Aufgaben-Fenster mit Uhrzeit, z. B. „bis 24.12. 18:00“ (heute nur „bis 18:00“)
 
+### Behoben
+- **Kachel „Abholungen“ in der Übersicht:** Ein Klick zeigte immer nur die Abholungen von heute („Heute raus“), auch wenn die Kachel z. B. 7 Tage zählte. Jetzt öffnet „Buchungen“ genau die Abholungen des gewählten Zeitraums (Hinweis oben mit „Filter aufheben“)
+
 ## 0.63.0 – 17.12.2026
 
 ### Neu

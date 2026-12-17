@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { IMPORT_FLAG_LABEL, type ImportFlag } from '../booking-adapters'
 import { BookingFormDialog } from '../components/bookings/BookingFormDialog'
@@ -10,6 +10,7 @@ import { countOpenImports } from '../lib/imports'
 import { CARHANDLING_SOURCE, countNewInquiries, LANDING_SOURCE } from '../lib/landing'
 import { Icon } from '../components/Icon'
 import { Button, PaymentBadge, StatusBadge } from '../components/ui'
+import { formatDate } from '../lib/format'
 import { handoverPaymentBlocked } from '../lib/warnings'
 import { reportPendingCheckinsOnce } from '../lib/ticket'
 import {
@@ -334,6 +335,7 @@ function useSection(
   arrival: ArrivalGroup | undefined,
   enabled: boolean,
   onError: (msg: string | null) => void,
+  pickup?: { from: string; to: string } | null,
 ): Section {
   const [items, setItems] = useState<BookingListItem[]>([])
   const [next, setNext] = useState<BookingCursor | null>(null)
@@ -351,7 +353,7 @@ function useSection(
       }
       setLoading(true)
       try {
-        const page = await listBookings({ search, chip, arrival }, cursor)
+        const page = await listBookings({ search, chip, arrival, pickup: pickup ?? undefined }, cursor)
         if (id !== requestId.current) return
         setItems((prev) => (cursor ? [...prev, ...page.items] : page.items))
         setNext(page.next)
@@ -361,7 +363,7 @@ function useSection(
         if (id === requestId.current) setLoading(false)
       }
     },
-    [search, chip, arrival, enabled, onError],
+    [search, chip, arrival, enabled, onError, pickup],
   )
   return { items, next, loading, load }
 }
@@ -422,22 +424,34 @@ export function VehiclesPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [debounced, setDebounced] = useState('')
-  const [params] = useSearchParams()
-  const [chip, setChip] = useState<ListChip>(() => {
+  const [params, setParams] = useSearchParams()
+  const [chip, setChipState] = useState<ListChip>(() => {
     const f = params.get('filter')
     return LIST_CHIPS.some(([c]) => c === f) ? (f as ListChip) : 'all'
   })
+  // Aus der Übersicht: Abholungen im gewählten Zeitraum (?abholung_von=…&abholung_bis=…)
+  const pickupFrom = params.get('abholung_von')
+  const pickupTo = params.get('abholung_bis')
+  const pickup = useMemo(
+    () => (pickupFrom && pickupTo ? { from: pickupFrom, to: pickupTo } : null),
+    [pickupFrom, pickupTo],
+  )
+  const clearPickup = () => setParams((p) => { p.delete('abholung_von'); p.delete('abholung_bis'); return p }, { replace: true })
+  const setChip = (c: ListChip) => {
+    if (pickup) clearPickup()
+    setChipState(c)
+  }
   const [counts, setCounts] = useState<Partial<Record<ListChip, number>>>({})
   const [error, setError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'new' | 'import' | 'parkos' | 'review' | 'inquiries' | null>(null)
   const [openImports, setOpenImports] = useState(0)
   const [newInquiries, setNewInquiries] = useState(0)
   // „Alle“ ist in drei Abschnitte geteilt: Rückgabe offen · vor Ort · noch nicht angekommen
-  const split = chip === 'all'
+  const split = chip === 'all' && !pickup
   const overdue = useSection(debounced, chip, 'overdue', split, setError)
   // Filter „Gebucht“ nach Ankunft sortieren, alle anderen nach Abholung
   const mainArrival: ArrivalGroup | undefined = split ? 'on_site' : chip === 'expected' ? 'expected' : undefined
-  const main = useSection(debounced, chip, mainArrival, true, setError)
+  const main = useSection(debounced, chip, mainArrival, true, setError, pickup)
   const expected = useSection(debounced, chip, 'expected', split, setError)
   const loadOverdue = overdue.load
   const loadMain = main.load
@@ -527,7 +541,7 @@ export function VehiclesPage() {
             type="button"
             onClick={() => setChip(value)}
             className={`touch-target shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium whitespace-nowrap ${
-              chip === value
+              chip === value && !pickup
                 ? 'border-ink bg-ink text-white'
                 : value === 'overdue' && (counts.overdue ?? 0) > 0
                   ? 'border-danger bg-danger-soft text-danger-ink'
@@ -540,6 +554,17 @@ export function VehiclesPage() {
           </button>
         ))}
       </div>
+
+      {pickup && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-dark">
+          <span className="font-semibold">
+            Abholungen {formatDate(pickup.from).slice(0, 6)} bis {formatDate(new Date(Date.parse(pickup.to) - 1)).slice(0, 6)}
+          </span>
+          <button type="button" onClick={clearPickup} className="touch-target ml-auto rounded-lg px-2 font-semibold underline">
+            Filter aufheben
+          </button>
+        </div>
+      )}
 
       <DueLegend />
 

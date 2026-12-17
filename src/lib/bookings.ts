@@ -80,6 +80,8 @@ export interface BookingFilter {
    * expected = nur „Gebucht“ (noch nicht angekommen), sortiert nach Ankunft.
    */
   arrival?: ArrivalGroup
+  /** Abholung im Zeitraum [from, to) – Kachel „Abholungen“ der Übersicht (seit 0.64.1); ersetzt den Chip */
+  pickup?: { from: string; to: string }
 }
 
 export type ArrivalGroup = 'overdue' | 'on_site' | 'expected'
@@ -189,7 +191,9 @@ export async function listBookings(
     .order(key, { ascending: true })
     .order('id', { ascending: true })
     .limit(PAGE_SIZE)
-  q = applyChip(q, filter.chip ?? 'all')
+  q = filter.pickup
+    ? q.neq('status', 'cancelled').gte('end_at', filter.pickup.from).lt('end_at', filter.pickup.to)
+    : applyChip(q, filter.chip ?? 'all')
   q = applySearch(q, filter.search)
   if (filter.status) q = q.eq('status', filter.status)
   if (filter.paymentStatus) q = q.eq('payment_status', filter.paymentStatus)
