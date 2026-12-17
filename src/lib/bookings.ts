@@ -50,6 +50,7 @@ export type ListChip =
   | 'pickup_today'
   | 'open_services'
   | 'charge_fuel'
+  | 'shuttle'
   | 'expected'
   | 'cancelled'
 
@@ -61,6 +62,7 @@ export const LIST_CHIPS: [ListChip, string][] = [
   ['pickup_today', 'Heute raus'],
   ['open_services', 'Offene Leistungen'],
   ['charge_fuel', 'Laden/Tanken'],
+  ['shuttle', 'Shuttle'],
   ['expected', 'Gebucht'],
   ['cancelled', 'Storniert'],
 ]
@@ -143,6 +145,8 @@ function applyChip(q: Query, chip: ListChip): Query {
   q = q.not('status', 'in', '(completed,cancelled)')
   // Außer „Alle“ zeigen alle Filter nur Fahrzeuge vor Ort; noch nicht angekommene Buchungen
   // (und ihre Reservierung) erscheinen erst nach der Ankunft, vorher nur im Fahrzeug-Detail
+  // Shuttle: auch noch nicht angekommene Buchungen (Hinfahrt zum Terminal steht dann noch an)
+  if (chip === 'shuttle') return q.in('return_mode', ['shuttle', 'pickup_delivery'])
   if (chip !== 'all') q = q.neq('status', 'booked')
   switch (chip) {
     case 'hall':

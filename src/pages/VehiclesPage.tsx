@@ -117,6 +117,17 @@ function SourceBadges({ b, hidePending = false, showPayment = false }: { b: Book
   const flags = b.import_flags ?? []
   return (
     <>
+      {/* Shuttle bzw. Hol-/Bring-Service (seit 0.64.0) */}
+      {b.return_mode === 'shuttle' && (
+        <span title="Shuttle zum und vom Terminal" className="ml-1.5 rounded bg-chip px-1.5 py-0.5 align-middle text-[10px] font-semibold text-ink">
+          Shuttle{b.persons ? ` · ${b.persons} P.` : ''}
+        </span>
+      )}
+      {b.return_mode === 'pickup_delivery' && (
+        <span title="Übernahme und Rückgabe am Terminal" className="ml-1.5 rounded bg-chip px-1.5 py-0.5 align-middle text-[10px] font-semibold text-ink">
+          Hol-/Bring
+        </span>
+      )}
       {/* Karten (Smartphone/iPad) haben keine Zahlungs-Spalte: offene Zahlung hier zeigen (seit 0.63.0) */}
       {showPayment && b.status !== 'cancelled' && handoverPaymentBlocked(b) && (
         <span

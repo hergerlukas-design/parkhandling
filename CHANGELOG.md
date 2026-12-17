@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.64.0 – 17.12.2026
+
+### Neu
+- **Shuttle in den Buchungen:** Buchungen mit Shuttle tragen ein Badge „Shuttle · 2 P.“ (mit Personenzahl), Buchungen mit Hol-/Bring-Service ein Badge „Hol-/Bring“, in der Tabelle und auf den Karten
+- **Filter „Shuttle“:** Zeigt nur Buchungen mit Shuttle oder Hol-/Bring-Service, auch noch nicht angekommene, sortiert nach Abholung
+
 ## 0.63.0 – 17.12.2026
 
 ### Neu
