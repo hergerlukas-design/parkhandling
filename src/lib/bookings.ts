@@ -297,10 +297,14 @@ export async function setKeyWithCustomer(id: string, value: boolean): Promise<vo
 
 /** Zahlung von Hand erfassen (z. B. PayPal, bar): bezahlt mit Zahlungsart, Betrag und Zeitpunkt (seit 0.54.0) */
 export async function recordPayment(id: string, payment: { method: string; amount: number | null }): Promise<void> {
-  const { error } = await db()
-    .from('bookings')
-    .update({ payment_status: 'paid', payment_method: payment.method, paid_amount: payment.amount, paid_at: new Date().toISOString() })
-    .eq('id', id)
+  // seit 0.63.0 über die Datenbank-Funktion: dürfen auch Aushilfen (z. B. bar bei der Rückgabe)
+  const { error } = await db().rpc('record_booking_payment', { p_booking_id: id, p_method: payment.method, p_amount: payment.amount })
+  if (error) throw new Error(error.message)
+}
+
+/** Admin: Übergabe trotz offener Zahlung freigeben (Begründung Pflicht, steht im Rückgabeprotokoll) */
+export async function allowUnpaidHandover(id: string, reason: string): Promise<void> {
+  const { error } = await db().rpc('allow_unpaid_handover', { p_booking_id: id, p_reason: reason })
   if (error) throw new Error(error.message)
 }
 

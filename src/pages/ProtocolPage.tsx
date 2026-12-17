@@ -8,7 +8,9 @@ import { DamageCard } from '../components/protocols/DamageCard'
 import { SignaturePad } from '../components/protocols/SignaturePad'
 import { Button, Dialog, ErrorList, Field, Switch, TextInput, WarningList } from '../components/ui'
 import { isAdminProfile, useAuth } from '../lib/auth'
-import { formatDateTime } from '../lib/format'
+import { formatDateTime, formatMoney } from '../lib/format'
+import { allowUnpaidHandover } from '../lib/bookings'
+import { RecordPaymentDialog } from '../components/bookings/PaymentInfo'
 import { addPdf, addSignature, fullRef, uploadQueue, useMediaUrl, useObjectUrl, useUploadQueue, type MediaOwner } from '../lib/media/mediaService'
 import { getMediaStore } from '../lib/media'
 import type { QueueItem } from '../lib/media/uploadQueue'
@@ -56,7 +58,7 @@ import {
 import { getCheckinCandidate, keyHint, loadBoard, lockedMessage, moveVehicle, recommendedSuggestion, subscribeBoard, suggestLocations, type BoardSlot, type Suggestion } from '../lib/siteplan'
 import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
-import { bookingWarnings } from '../lib/warnings'
+import { bookingWarnings, handoverPaymentBlocked } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
 import type { FuelType, ProtocolType } from '../types/domain'
 
@@ -240,6 +242,12 @@ export function ProtocolPage() {
   const [errors, setErrors] = useState<string[]>([])
   // Fehler beim Abschließen: unten direkt über dem Knopf, wo man gerade tippt
   const [finalizeErrors, setFinalizeErrors] = useState<string[]>([])
+  // Rückgabe nur bezahlt (0.63.0): Zahlung erfassen bzw. Admin-Freigabe mit Begründung
+  const [paymentOpen, setPaymentOpen] = useState(false)
+  const [overrideOpen, setOverrideOpen] = useState(false)
+  const [overrideReason, setOverrideReason] = useState('')
+  const [overrideBusy, setOverrideBusy] = useState(false)
+  const [overrideError, setOverrideError] = useState<string | null>(null)
   // Nach dem Abschließen nach oben zum Abschluss-Kasten (dort „Parken“) scrollen
   const doneRef = useRef<HTMLDivElement>(null)
   const [scrollToDone, setScrollToDone] = useState(false)
@@ -458,6 +466,7 @@ export function ProtocolPage() {
       customer: hasSlot(SIGNATURE_CUSTOMER),
     })
     if (unsavedDamages > 0) problems.unshift('Schäden noch nicht gespeichert: jeweils „Speichern“ drücken')
+    if (paymentBlocked) problems.unshift('Zahlung offen: erst „Zahlung erfassen“, dann abschließen')
     setErrors([])
     setFinalizeErrors(problems)
     if (problems.length) return
@@ -574,6 +583,23 @@ export function ProtocolPage() {
   }
 
   const fieldsDisabled = isFinal || !!busy
+  const paymentBlocked = type === 'handover' && handoverPaymentBlocked(booking)
+
+  async function saveOverride() {
+    if (!booking) return
+    setOverrideBusy(true)
+    setOverrideError(null)
+    try {
+      await allowUnpaidHandover(booking.id, overrideReason)
+      setBooking({ ...booking, payment_override_reason: overrideReason.trim() })
+      setOverrideOpen(false)
+      setFinalizeErrors([])
+    } catch (e) {
+      setOverrideError((e as Error).message)
+    } finally {
+      setOverrideBusy(false)
+    }
+  }
   const unsavedDamages = draftDamages.length + Object.values(dirtyDamages).filter(Boolean).length
   const canCheckIn = booking.status === 'booked' || booking.status === 'arrived'
   const checkinSlot = scannedSlot ?? recommendation?.code ?? null
@@ -875,6 +901,23 @@ export function ProtocolPage() {
                 ? 'Kunde bestätigt den dokumentierten Zustand und die gebuchten Leistungen.'
                 : 'Kunde bestätigt die Rückgabe des Fahrzeugs im dokumentierten Zustand.'}
             </p>
+            {!isFinal && paymentBlocked && (
+              <div role="alert" className="flex flex-col gap-2 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger-ink">
+                <p>
+                  <strong>Zahlung offen{booking.price_total != null ? ` (${formatMoney(Number(booking.price_total))})` : ''}.</strong>{' '}
+                  {booking.payment_status === 'partial' ? 'Die Buchung ist nur teilweise bezahlt. ' : ''}
+                  Das Fahrzeug kann erst nach der Zahlung übergeben werden.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="primary" onClick={() => setPaymentOpen(true)} disabled={!!busy}>Zahlung erfassen</Button>
+                  {isAdminProfile(profile) && (
+                    <Button onClick={() => { setOverrideReason(''); setOverrideError(null); setOverrideOpen(true) }} disabled={!!busy}>
+                      Ohne Zahlung übergeben …
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
             <ErrorList errors={finalizeErrors} />
             {!isFinal && (
               <>
@@ -904,6 +947,35 @@ export function ProtocolPage() {
             onCancel={() => setSigning(null)}
             onConfirm={(png) => void onSignature(png)}
           />
+        </Dialog>
+      )}
+      {paymentOpen && (
+        <RecordPaymentDialog booking={booking} onClose={() => setPaymentOpen(false)}
+          onSaved={() => {
+            setPaymentOpen(false)
+            setBooking({ ...booking, payment_status: 'paid' })
+            setFinalizeErrors([])
+            setNotice('Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
+          }} />
+      )}
+      {overrideOpen && (
+        <Dialog title="Ohne Zahlung übergeben?" onClose={() => setOverrideOpen(false)}
+          footer={<>
+            <Button onClick={() => setOverrideOpen(false)}>Abbrechen</Button>
+            <Button variant="primary" disabled={overrideBusy || overrideReason.trim().length < 3} onClick={() => void saveOverride()}>
+              {overrideBusy ? 'Wird gespeichert …' : 'Freigeben'}
+            </Button>
+          </>}>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-subtle">
+              Nur im Ausnahmefall, z. B. Firmenkunde zahlt per Rechnung. Die Begründung steht im Rückgabeprotokoll.
+            </p>
+            <Field label="Begründung">
+              <TextInput value={overrideReason} maxLength={300} autoFocus placeholder="z. B. Zahlung per Rechnung vereinbart"
+                onChange={(e) => setOverrideReason(e.target.value)} />
+            </Field>
+            <ErrorList errors={overrideError ? [overrideError] : []} />
+          </div>
         </Dialog>
       )}
     </div>

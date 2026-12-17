@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.63.0 – 17.12.2026
+
+### Neu
+- **Übergabe nur bezahlt:** Ist eine Buchung „offen“ oder „teilweise“ bezahlt, lässt sich das Rückgabeprotokoll nicht abschließen und das Fahrzeug nicht übergeben (auch nicht über andere Wege, die Datenbank prüft mit). Parkos ist ausgenommen (Zahlung über das Portal), „Erstattet“ bleibt ein Hinweis
+- **Zahlung im Rückgabeprotokoll erfassen:** Bei offener Zahlung zeigt das Protokoll über dem Knopf „Abschließen“ einen roten Kasten mit „Zahlung erfassen“ (bar, Karte vor Ort, PayPal, Überweisung). Das geht jetzt auch für Aushilfen
+- **Admin-Ausnahme:** Admins können mit „Ohne Zahlung übergeben …“ und einer Begründung freigeben, z. B. bei Zahlung per Rechnung. Die Begründung steht in den Bemerkungen des Rückgabeprotokolls (PDF)
+- **„Zahlung offen“ auf den Buchungskarten:** Smartphone und iPad zeigen offene Zahlungen jetzt auch in der Kartenansicht
+
 ## 0.62.3 – 17.12.2026
 
 ### Behoben

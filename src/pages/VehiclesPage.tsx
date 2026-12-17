@@ -10,6 +10,7 @@ import { countOpenImports } from '../lib/imports'
 import { CARHANDLING_SOURCE, countNewInquiries, LANDING_SOURCE } from '../lib/landing'
 import { Icon } from '../components/Icon'
 import { Button, PaymentBadge, StatusBadge } from '../components/ui'
+import { handoverPaymentBlocked } from '../lib/warnings'
 import { reportPendingCheckinsOnce } from '../lib/ticket'
 import {
   countByChip,
@@ -112,10 +113,19 @@ function BookingRef({ b }: { b: BookingListItem }) {
 }
 
 /** Kleine Hinweise neben dem Kennzeichen: noch nicht angekommen, Portal-Quelle und offene Import-Prüfung */
-function SourceBadges({ b, hidePending = false }: { b: BookingListItem; hidePending?: boolean }) {
+function SourceBadges({ b, hidePending = false, showPayment = false }: { b: BookingListItem; hidePending?: boolean; showPayment?: boolean }) {
   const flags = b.import_flags ?? []
   return (
     <>
+      {/* Karten (Smartphone/iPad) haben keine Zahlungs-Spalte: offene Zahlung hier zeigen (seit 0.63.0) */}
+      {showPayment && b.status !== 'cancelled' && handoverPaymentBlocked(b) && (
+        <span
+          title="Übergabe erst nach der Zahlung möglich"
+          className="ml-1.5 rounded bg-danger-soft px-1.5 py-0.5 align-middle text-[10px] font-semibold text-danger-ink"
+        >
+          Zahlung offen
+        </span>
+      )}
       {isOverdue(b) && (
         <span
           title="Abholung laut Buchung vorbei, Rückgabe-Protokoll fehlt"
@@ -221,7 +231,7 @@ function VehicleCard({ b, hidePending, onOpen }: { b: BookingListItem; hidePendi
               <span className="text-base">
                 <CustomerName b={b} />
               </span>
-              <SourceBadges b={b} hidePending={hidePending} />
+              <SourceBadges b={b} hidePending={hidePending} showPayment />
             </span>
             <span className="text-right text-sm text-subtle">
               {hasKeySlot(code) ? code : code ? whereabouts(code) : ''}

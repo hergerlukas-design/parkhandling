@@ -134,7 +134,8 @@ exception when raise_exception then
   if sqlerrm not like '%Auslagern von R28-E3 nicht möglich%' then raise; end if;
 end;
 $$;
--- Übergabe aus der Übergabezone: Buchung abgeschlossen
+-- Übergabe aus der Übergabezone: Buchung abgeschlossen (nur bezahlt, 0.63.0)
+update public.bookings set payment_status = 'paid' where id = :'b2';
 select public.move_vehicle(:'b2', null, 'Übergeben');
 select pg_temp.assert_eq((select status from public.bookings where id = :'b2'), 'completed', 'Übergabe schließt Buchung ab');
 select pg_temp.assert_eq((select count(*)::int from public.vehicle_movements where booking_id = :'b2'), 3,
