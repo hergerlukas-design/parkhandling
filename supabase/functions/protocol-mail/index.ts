@@ -8,7 +8,7 @@
 //    SMTP_HOST, SMTP_PORT (465), SMTP_USER, SMTP_PASSWORD bzw. RESEND_API_KEY
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/cors.ts'
-import { mailerFromEnv } from '../_shared/mailer.ts'
+import { mailerFromEnv, missingMailConfig } from '../_shared/mailer.ts'
 
 const TEMPLATE_KEY = { intake: 'protocol_intake', handover: 'protocol_handover' } as const
 
@@ -67,8 +67,10 @@ Deno.serve(async (req) => {
 
   const mailer = mailerFromEnv(Deno.env)
   if (!mailer) {
-    await setStatus('not_configured')
-    return json({ status: 'not_configured' })
+    const missing = missingMailConfig(Deno.env)
+    const hint = missing.length ? `Secrets fehlen: ${missing.join(', ')}` : 'Mail-Dienst nicht eingerichtet'
+    await setStatus('not_configured', hint)
+    return json({ status: 'not_configured', error: hint })
   }
 
   const booking = p.booking as unknown as { plate: string; customer_name: string; customer_email: string | null }

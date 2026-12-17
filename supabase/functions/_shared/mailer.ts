@@ -97,19 +97,35 @@ export class SmtpMailer implements Mailer {
   }
 }
 
+type Env = { get(key: string): string | undefined }
+
+const val = (env: Env, key: string) => env.get(key)?.trim() || undefined
+
+function provider(env: Env): string {
+  return (val(env, 'MAIL_PROVIDER') ?? 'resend').toLowerCase()
+}
+
+/** Welche Secrets für den gewählten Anbieter fehlen (nur Namen, nie Werte) – für die Fehlermeldung */
+export function missingMailConfig(env: Env): string[] {
+  const p = provider(env)
+  const need = p === 'smtp' ? ['MAIL_FROM', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD']
+    : p === 'resend' ? ['MAIL_FROM', 'RESEND_API_KEY']
+      : ['MAIL_PROVIDER (smtp oder resend)']
+  return need.filter((k) => k.includes(' ') || !val(env, k))
+}
+
 /** Liefert den konfigurierten Mailer oder null, wenn kein Mail-Dienst eingerichtet ist. */
-export function mailerFromEnv(env: { get(key: string): string | undefined }): Mailer | null {
-  const provider = env.get('MAIL_PROVIDER') ?? 'resend'
-  const from = env.get('MAIL_FROM')
-  if (provider === 'resend') {
-    const apiKey = env.get('RESEND_API_KEY')
+export function mailerFromEnv(env: Env): Mailer | null {
+  const from = val(env, 'MAIL_FROM')
+  if (provider(env) === 'resend') {
+    const apiKey = val(env, 'RESEND_API_KEY')
     return apiKey && from ? new ResendMailer(apiKey, from) : null
   }
-  if (provider === 'smtp') {
-    const host = env.get('SMTP_HOST')
-    const user = env.get('SMTP_USER')
-    const password = env.get('SMTP_PASSWORD')
-    const port = Number(env.get('SMTP_PORT') ?? 465)
+  if (provider(env) === 'smtp') {
+    const host = val(env, 'SMTP_HOST')
+    const user = val(env, 'SMTP_USER')
+    const password = env.get('SMTP_PASSWORD') // Passwort nicht kürzen
+    const port = Number(val(env, 'SMTP_PORT') ?? 465)
     return host && user && password && from ? new SmtpMailer({ host, port, user, password, from }) : null
   }
   return null
