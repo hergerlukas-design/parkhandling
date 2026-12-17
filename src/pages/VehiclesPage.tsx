@@ -376,8 +376,8 @@ function SectionList({
               </tbody>
             </table>
           </div>
-          {/* Smartphone und iPad (Touch): Karten mit Farbbalken nach Abholdatum, auf dem iPad in Spalten */}
-          <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3 pointer-fine:md:hidden">
+          {/* Smartphone und iPad (Touch): Karten mit Farbbalken nach Abholdatum, einspaltig */}
+          <ul className="flex flex-col gap-2 pointer-fine:md:hidden">
             {items.map((b) => (
               <VehicleCard key={b.id} b={b} hidePending={hidePending} onOpen={() => onOpen(b.id)} />
             ))}
