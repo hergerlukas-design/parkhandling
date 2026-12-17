@@ -66,8 +66,21 @@ function KindBadge({ kind }: { kind: DayEvent['kind'] }) {
   )
 }
 
-/** Mehrere Tage: Ereignisse je Tag (Europe/Berlin) mit Überschrift „Do 08.10. · heute · 2 Ankünfte · 1 Abholung“ */
-function groupByDay(events: DayEvent[]): { key: string; label: string; events: DayEvent[] }[] {
+interface DayGroup {
+  key: string
+  /** „Donnerstag“ */
+  weekday: string
+  /** „08.10.“ */
+  date: string
+  /** „heute“ / „morgen“ */
+  rel: string | null
+  ins: number
+  outs: number
+  events: DayEvent[]
+}
+
+/** Mehrere Tage: Ereignisse je Tag (Europe/Berlin), Kopf mit Wochentag, Datum und Anzahl (seit 0.72.1 deutlicher abgesetzt) */
+function groupByDay(events: DayEvent[]): DayGroup[] {
   const todayKey = formatDate(new Date())
   const tomorrowKey = formatDate(new Date(Date.now() + 86_400_000))
   const groups = new Map<string, DayEvent[]>()
@@ -76,13 +89,27 @@ function groupByDay(events: DayEvent[]): { key: string; label: string; events: D
     groups.set(key, [...(groups.get(key) ?? []), e])
   }
   return [...groups.entries()].map(([key, list]) => {
-    const weekday = new Date(list[0].at).toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' })
+    const weekday = new Date(list[0].at).toLocaleDateString('de-DE', { weekday: 'long', timeZone: 'Europe/Berlin' })
     const ins = list.filter((e) => e.kind === 'in').length
-    const outs = list.length - ins
-    const rel = key === todayKey ? 'heute' : key === tomorrowKey ? 'morgen' : null
-    const counts = [ins && `${ins} ${ins === 1 ? 'Ankunft' : 'Ankünfte'}`, outs && `${outs} ${outs === 1 ? 'Abholung' : 'Abholungen'}`]
-    return { key, label: [`${weekday} ${key.slice(0, 6)}`, rel, ...counts].filter(Boolean).join(' · '), events: list }
+    return {
+      key, weekday, date: key.slice(0, 6), events: list, ins, outs: list.length - ins,
+      rel: key === todayKey ? 'heute' : key === tomorrowKey ? 'morgen' : null,
+    }
   })
+}
+
+function DayHeader({ g }: { g: DayGroup }) {
+  return (
+    <h3 className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-y px-4 py-2.5 ${g.rel === 'heute' ? 'border-accent/40 bg-accent-soft' : 'border-line-strong bg-chip'}`}>
+      <span className="text-base font-bold">{g.weekday}</span>
+      <span className="font-mono text-sm font-semibold tabular-nums text-subtle">{g.date}</span>
+      {g.rel && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">{g.rel}</span>}
+      <span className="ml-auto flex gap-1.5 text-xs font-semibold">
+        {g.ins > 0 && <span className="rounded-full bg-surface px-2 py-0.5">{g.ins} {g.ins === 1 ? 'Ankunft' : 'Ankünfte'}</span>}
+        {g.outs > 0 && <span className="rounded-full bg-surface px-2 py-0.5">{g.outs} {g.outs === 1 ? 'Abholung' : 'Abholungen'}</span>}
+      </span>
+    </h3>
+  )
 }
 
 /** Tag der Fahrt relativ zu heute (Europe/Berlin), für /shuttle?tag=… */
@@ -207,9 +234,9 @@ export function TodayPage() {
                 <p className="px-4 py-6 text-sm text-muted">Keine Ankünfte oder Abholungen {data.periodWord}.</p>
               ) : data.multiDay ? (
                 <div>
-                  {groupByDay(data.events).map((g) => (
-                    <section key={g.key}>
-                      <h3 className="border-b border-line bg-ground/60 px-4 py-1.5 text-xs font-semibold text-subtle">{g.label}</h3>
+                  {groupByDay(data.events).map((g, i) => (
+                    <section key={g.key} className={i > 0 ? 'mt-3' : ''}>
+                      <DayHeader g={g} />
                       <ul>
                         {g.events.map((e) => <EventRow key={`${e.kind}-${e.bookingId}`} e={e}/>)}
                       </ul>
