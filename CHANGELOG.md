@@ -11,6 +11,9 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 - **Admin-Ausnahme:** Admins können mit „Ohne Zahlung übergeben …“ und einer Begründung freigeben, z. B. bei Zahlung per Rechnung. Die Begründung steht in den Bemerkungen des Rückgabeprotokolls (PDF)
 - **„Zahlung offen“ auf den Buchungskarten:** Smartphone und iPad zeigen offene Zahlungen jetzt auch in der Kartenansicht
 
+### Geändert
+- **Buchungen auf dem iPad einspaltig:** Die Karten stehen auf dem iPad untereinander wie auf dem Smartphone
+
 ## 0.62.3 – 17.12.2026
 
 ### Behoben
