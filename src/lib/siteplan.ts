@@ -268,9 +268,9 @@ export interface ScanTarget {
  * Fach-Code = Stellplatz-Code (z. B. R1-E1). Die App erfasst keine Schlüssel; der Schlüssel liegt im
  * Fach des Platzes, auf dem das Fahrzeug steht. In Aufbereitung, Puffer oder unterwegs geht er mit.
  */
-const KEY_SLOT_CODE = /^(R\d+-E[1-5]|[AB]\d-\d{2})$/
+const KEY_SLOT_CODE = /^(R\d+-E[1-5]|[HN]\d-\d{2})$/
 
-/** Hat dieser Platz ein Schlüsselfach (Halle, Außen A/B)? */
+/** Hat dieser Platz ein Schlüsselfach (Halle, Hof H, Parkplatz Nord N)? */
 export function hasKeySlot(code: string | null | undefined): code is string {
   return !!code && KEY_SLOT_CODE.test(code)
 }
@@ -303,6 +303,12 @@ export function whereabouts(code: string | null | undefined): string {
  * QR-Inhalt deuten: PF-LOC:R3-E1, ein reiner Stellplatz-Code, PF-KEY:R3-E1 (Anhänger aus 0.17.0),
  * der Kunden-QR des Rechners (…/ticket.html#<32 Hex>) oder eine Buchungsnummer (PH261215-OEC-SH-002).
  */
+/** Alte Außen-Codes (bis 0.70: A = Hof, B = Parkplatz Nord) auf H/N umschreiben – gedruckte Schilder bleiben gültig */
+export function currentOutdoorCode(code: string): string {
+  const m = /^([AB])(\d-\d{2})$/.exec(code)
+  return m ? `${m[1] === 'A' ? 'H' : 'N'}${m[2]}` : code
+}
+
 export function parseScan(raw: string): ScanTarget {
   const ticket = /^(?:https?:\/\/\S*ticket\.html#)?([0-9a-f]{32})$/i.exec(raw.trim())
   if (ticket) return { kind: 'ticket', code: ticket[1].toLowerCase() }
@@ -311,10 +317,10 @@ export function parseScan(raw: string): ScanTarget {
   const text = raw.trim().toUpperCase()
   if (/^PH\d{6}-[A-Z+]{2,3}-[A-Z]{2}-\d{3}$/.test(text)) return { kind: 'booking_ref', code: text }
   const key = /^PF-KEY:([A-Z0-9-]+)$/.exec(text)
-  if (key && hasKeySlot(key[1])) return { kind: 'key', code: key[1] }
+  if (key && hasKeySlot(currentOutdoorCode(key[1]))) return { kind: 'key', code: currentOutdoorCode(key[1]) }
   const loc = /^PF-LOC:([A-Z0-9-]+)$/.exec(text)
-  if (loc) return { kind: 'location', code: loc[1] }
-  if (/^(R\d+-E[1-5]|[AB]\d-\d{2}|W-[A-Z0-9]+|P-\d{2}|T-[A-Z]+)$/.test(text)) return { kind: 'location', code: text }
+  if (loc) return { kind: 'location', code: currentOutdoorCode(loc[1]) }
+  if (/^(R\d+-E[1-5]|[ABHN]\d-\d{2}|W-[A-Z0-9]+|P-\d{2}|T-[A-Z]+)$/.test(text)) return { kind: 'location', code: currentOutdoorCode(text) }
   return { kind: 'unknown', code: raw.trim() }
 }
 
@@ -390,7 +396,7 @@ export function floorLabel(slot: BoardSlot, layout: HallLayout): string {
 
 export type OutdoorArea = 'outdoor_a' | 'outdoor_b'
 
-/** Reihe „A2“ → 2 */
+/** Reihe „H2“ → 2 */
 const rowNumber = (row: string | null) => Number(row?.slice(1) ?? 0)
 
 /** Größe eines Außenbereichs aus den aktiven Plätzen (Reihen × Plätze je Reihe) */

@@ -85,18 +85,18 @@ select pg_temp.assert_eq(pg_temp.error_of('select public.set_outdoor_layout(''ou
 -- Vergrößern: Reihe B3 mit 30 Plätzen, B1/B2 je 6 Plätze mehr
 select pg_temp.assert_eq(public.set_outdoor_layout('outdoor_b', 3, 30) ->> 'created', '42', '42 Außenplätze angelegt');
 select pg_temp.assert_eq((select count(*)::int from public.location_board where area = 'outdoor_b'), 90, 'Außen B 3 × 30');
-select pg_temp.assert_eq((select has_cover::text || ' ' || qr_code from public.locations where code = 'B3-30'), 'false PF-LOC:B3-30',
+select pg_temp.assert_eq((select has_cover::text || ' ' || qr_code from public.locations where code = 'N3-30'), 'false PF-LOC:N3-30',
   'neuer Platz ohne Plane mit QR-Code');
-select pg_temp.assert_eq((select has_cover from public.locations where code = 'A1-01'), true, 'Außen A unverändert mit Plane');
+select pg_temp.assert_eq((select has_cover from public.locations where code = 'H1-01'), true, 'Außen A unverändert mit Plane');
 
 -- Reservierter Platz sperrt das Verkleinern
 reset role;
-update public.locations set status = 'reserved' where code = 'B3-30';
+update public.locations set status = 'reserved' where code = 'N3-30';
 set role authenticated;
-select pg_temp.assert_eq(pg_temp.error_of('select public.set_outdoor_layout(''outdoor_b'', 2, 24)') like '%B3-30 (reserviert)%', true,
+select pg_temp.assert_eq(pg_temp.error_of('select public.set_outdoor_layout(''outdoor_b'', 2, 24)') like '%N3-30 (reserviert)%', true,
   'reservierter Platz sperrt die Umstellung');
 reset role;
-update public.locations set status = 'free' where code = 'B3-30';
+update public.locations set status = 'free' where code = 'N3-30';
 set role authenticated;
 
 select pg_temp.assert_eq(public.set_outdoor_layout('outdoor_b', 2, 24) ->> 'deactivated', '42', '42 Außenplätze deaktiviert');

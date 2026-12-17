@@ -1,7 +1,7 @@
 import type { BoardSlot } from '../../lib/siteplan'
 import { SlotTile } from './SlotTile'
 
-/** Außenbereiche als Reihen mit Platznummern (Code A1-07). */
+/** Außenbereiche als Reihen mit Platznummern (Code H1-07 Hof, N1-07 Parkplatz Nord). */
 export function OutdoorGrid({
   slots,
   selectedId,

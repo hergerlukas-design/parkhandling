@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.71.0 – 17.12.2026
+
+### Geändert
+- **Neue Platz-Codes außen:** Hof-Plätze heißen jetzt **H1-01 …** (vorher A1-01), Parkplatz Nord **N1-01 …** (vorher B1-01). Gilt für Lageplan, Schlüsselfächer, QR-Etiketten und neu angelegte Plätze (Migration `outdoor_codes_hof_nord`). Bereits gedruckte Schilder und Schlüsselanhänger mit A/B werden beim Scannen weiterhin erkannt und auf H/N umgesetzt. Neue Etiketten unter Einstellungen → Schlüsselfächer drucken
+
 ## 0.70.0 – 17.12.2026
 
 ### Geändert

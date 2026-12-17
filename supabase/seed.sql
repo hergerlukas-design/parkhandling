@@ -25,17 +25,17 @@ from (select r, e from generate_series(1, 4) r, generate_series(1, 2) e
       union all select r, 1 from generate_series(5, 8) r) x(r, e)
 on conflict (code) do nothing;
 
--- Außen A [ANNAHME]: mit Abdeckplane, Reihen A1–A2 à 24 Plätze (Code A1-07) – umstellbar unter Einstellungen → Stellplätze
+-- Hof (Außen A) [ANNAHME]: mit Abdeckplane, Reihen H1–H2 à 24 Plätze (Code H1-07) – umstellbar unter Einstellungen → Stellplätze
 insert into public.locations (code, area, "row", number, has_cover, qr_code, sort_order)
-select format('A%s-%s', rw, lpad(n::text, 2, '0')), 'outdoor_a', format('A%s', rw), n, true,
-  format('PF-LOC:A%s-%s', rw, lpad(n::text, 2, '0')), 1000 + rw * 100 + n
+select format('H%s-%s', rw, lpad(n::text, 2, '0')), 'outdoor_a', format('H%s', rw), n, true,
+  format('PF-LOC:H%s-%s', rw, lpad(n::text, 2, '0')), 1000 + rw * 100 + n
 from generate_series(1, 2) rw, generate_series(1, 24) n
 on conflict (code) do nothing;
 
--- Außen B [ANNAHME]: ohne Plane, Reihen B1–B2 à 24 Plätze – ebenso umstellbar
+-- Parkplatz Nord (Außen B) [ANNAHME]: ohne Plane, Reihen N1–N2 à 24 Plätze – ebenso umstellbar
 insert into public.locations (code, area, "row", number, has_cover, qr_code, sort_order)
-select format('B%s-%s', rw, lpad(n::text, 2, '0')), 'outdoor_b', format('B%s', rw), n, false,
-  format('PF-LOC:B%s-%s', rw, lpad(n::text, 2, '0')), 2000 + rw * 100 + n
+select format('N%s-%s', rw, lpad(n::text, 2, '0')), 'outdoor_b', format('N%s', rw), n, false,
+  format('PF-LOC:N%s-%s', rw, lpad(n::text, 2, '0')), 2000 + rw * 100 + n
 from generate_series(1, 2) rw, generate_series(1, 24) n
 on conflict (code) do nothing;
 
