@@ -13,8 +13,9 @@ function dueText(t: BoardTask): { text: string; urgent: boolean } {
   if (t.status === 'done') return { text: t.done_at ? formatTime(t.done_at) : '', urgent: false }
   if (!t.due_at) return { text: '', urgent: false }
   const d = daysUntil(t.due_at)
-  if (d <= 0) return { text: `bis ${d < 0 ? formatDate(t.due_at).slice(0, 6) : formatTime(t.due_at)}`, urgent: true }
-  return { text: `bis ${formatDate(t.due_at).slice(0, 6)}`, urgent: false }
+  // wie im Aufgaben-Fenster mit Uhrzeit; heute nur die Uhrzeit
+  const when = d === 0 ? formatTime(t.due_at) : `${formatDate(t.due_at).slice(0, 6)} ${formatTime(t.due_at)}`
+  return { text: `bis ${when}`, urgent: d <= 0 }
 }
 
 /** Aufgabenkarte wie im Klick-Prototyp. */
