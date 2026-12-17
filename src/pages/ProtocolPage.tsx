@@ -9,7 +9,7 @@ import { SignaturePad } from '../components/protocols/SignaturePad'
 import { Button, Dialog, ErrorList, Field, Switch, TextInput, WarningList } from '../components/ui'
 import { isAdminProfile, useAuth } from '../lib/auth'
 import { formatDateTime, formatMoney } from '../lib/format'
-import { allowUnpaidHandover } from '../lib/bookings'
+import { allowUnpaidHandover, setKeyWithCustomer } from '../lib/bookings'
 import { RecordPaymentDialog } from '../components/bookings/PaymentInfo'
 import { addPdf, addSignature, fullRef, uploadQueue, useMediaUrl, useObjectUrl, useUploadQueue, type MediaOwner } from '../lib/media/mediaService'
 import { getMediaStore } from '../lib/media'
@@ -600,6 +600,22 @@ export function ProtocolPage() {
       setOverrideBusy(false)
     }
   }
+  // Annahme: Kunde nimmt den Schlüssel mit → Zustand (KM, Tank, …) lässt sich nicht erfassen (seit 0.69.0)
+  const keyTaken = type === 'intake' && !!booking.key_with_customer
+  async function toggleKeyTaken(on: boolean) {
+    if (!booking) return
+    setBusy('key')
+    setErrors([])
+    try {
+      await setKeyWithCustomer(booking.id, on)
+      setBooking({ ...booking, key_with_customer: on })
+      update({ condition_recorded: !on })
+    } catch (e) {
+      setErrors([`Schlüssel: ${(e as Error).message}`])
+    } finally {
+      setBusy(null)
+    }
+  }
   const unsavedDamages = draftDamages.length + Object.values(dirtyDamages).filter(Boolean).length
   const canCheckIn = booking.status === 'booked' || booking.status === 'arrived'
   const checkinSlot = scannedSlot ?? recommendation?.code ?? null
@@ -743,6 +759,24 @@ export function ProtocolPage() {
             </div>
           </Section>
 
+          {type === 'intake' && (
+            <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm ${keyTaken ? 'border-warn bg-warn-soft' : 'border-line bg-surface'}`}>
+              <div className="min-w-0">
+                <h2 className="font-semibold">Schlüssel</h2>
+                <p className={`text-sm ${keyTaken ? 'text-warn-ink' : 'text-subtle'}`}>
+                  {keyTaken ? 'Kunde hat den Schlüssel mitgenommen. Fach bleibt leer, Zustand wird nicht erfasst.' : 'Schlüssel bleibt bei uns.'}
+                </p>
+              </div>
+              <Switch
+                checked={keyTaken}
+                disabled={fieldsDisabled}
+                onChange={(on) => void toggleKeyTaken(on)}
+                label="Schlüssel mitgenommen"
+                ariaLabel="Kunde hat Schlüssel mitgenommen"
+              />
+            </section>
+          )}
+
           <Section
             title="Zustand"
             aside={
@@ -756,7 +790,7 @@ export function ProtocolPage() {
           >
             {!form.condition_recorded ? (
               <p className="text-sm text-muted">
-                Zustand wird nicht erfasst: Kilometerstand, Antrieb, Tank-/Ladestand und Bedingungen sind für den Abschluss nicht nötig und erscheinen nicht im PDF.
+                {keyTaken && 'Schlüssel beim Kunden. '}Zustand wird nicht erfasst: Kilometerstand, Antrieb, Tank-/Ladestand und Bedingungen sind für den Abschluss nicht nötig und erscheinen nicht im PDF.
               </p>
             ) : <>
             {type === 'handover' && intake?.mileage != null ? (

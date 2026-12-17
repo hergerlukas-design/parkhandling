@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.69.0 – 17.12.2026
+
+### Neu
+- **Karte „Schlüssel“ im Annahmeprotokoll:** Über dem Zustand gibt es den Schalter **Schlüssel mitgenommen**. An: Die Buchung wird als „Schlüssel beim Kunden“ markiert (wie auf der Fahrzeugseite, Fach bleibt leer) und der Zustand wird automatisch nicht erfasst. Aus: Schlüssel wieder bei uns, Zustand wird wieder erfasst
+
 ## 0.68.0 – 17.12.2026
 
 ### Geändert

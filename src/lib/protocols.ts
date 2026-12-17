@@ -162,6 +162,8 @@ export interface ProtocolBooking {
   price_total?: number | null
   /** Admin-Freigabe der Übergabe ohne Zahlung (seit 0.63.0) */
   payment_override_reason?: string | null
+  /** Kunde hat den Schlüssel mitgenommen (Karte im Annahmeprotokoll, seit 0.69.0) */
+  key_with_customer?: boolean
 }
 
 export function newDamageId(): string {
@@ -421,7 +423,7 @@ const PROTOCOL_COLUMNS =
 export async function getProtocolBooking(bookingId: string): Promise<ProtocolBooking> {
   const { data, error } = await db()
     .from('bookings')
-    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, payment_override_reason')
+    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, payment_override_reason, key_with_customer')
     .eq('id', bookingId)
     .single()
   if (error) throw new Error(error.message)
