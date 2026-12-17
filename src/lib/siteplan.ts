@@ -102,7 +102,7 @@ export function outdoorSuggestions(board: BoardSlot[], parkingType: ParkingType)
   return [
     ...inArea.map((s, i) => ({
       location_id: s.id, code: s.code, kind: 'fits' as const, moves: 0, score: i,
-      reason: area === 'outdoor_a' ? 'Freier Platz Außen vorne.' : 'Freier Außenplatz.',
+      reason: area === 'outdoor_a' ? 'Freier Platz im Hof.' : 'Freier Außenplatz.',
     })),
     ...buffer.map((s) => ({
       location_id: s.id, code: s.code, kind: 'buffer' as const, moves: 0, score: 9999,

@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.62.1 – 17.12.2026
+
+### Geändert
+- **Neue Namen für die Außenbereiche:** „Außen vorne“ heißt jetzt **Hof**, „Außen rechts“ heißt **Parkplatz Nord** (Geländekarte, Platzansicht, Fahrzeug, Dashboard, Einstellungen)
+
 ## 0.62.0 – 17.12.2026
 
 ### Neu

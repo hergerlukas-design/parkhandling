@@ -30,8 +30,8 @@ export interface MapZone {
  * Zuordnung Gelände → Bereiche.
  * Die große Halle ist in drei Hallen geteilt, von rechts nach links Halle 1, 2, 3. Nur Halle 2 hat
  * Plätze (links Duplex mit 2 Ebenen, rechts Einzelplätze) und steht auf der Karte; Halle 1 und 3
- * sind ausgeblendet (`HIDDEN_ZONES`). Vorne vor der Halle liegt Außen vorne
- * (Bereich outdoor_a), rechts der Kiesplatz Außen rechts (outdoor_b). Das Wohnhaus ist keine Zone.
+ * sind ausgeblendet (`HIDDEN_ZONES`). Vorne vor der Halle liegt der Hof
+ * (Bereich outdoor_a), rechts der Kiesplatz „Parkplatz Nord“ (outdoor_b). Das Wohnhaus ist keine Zone.
  * Wer anders zuordnet, ändert nur diese Liste.
  */
 export const MAP_ZONES: MapZone[] = [
@@ -46,7 +46,7 @@ export const MAP_ZONES: MapZone[] = [
   },
   {
     id: 'vorne',
-    label: 'Außen vorne',
+    label: 'Hof',
     points: [[40, 568], [910, 568], [910, 905], [40, 905]],
     labelAt: [475, 736],
     view: 'outdoor',
@@ -54,7 +54,7 @@ export const MAP_ZONES: MapZone[] = [
   },
   {
     id: 'rechts',
-    label: 'Außen rechts',
+    label: 'Parkplatz Nord',
     points: [[1293, 102], [1740, 42], [1805, 105], [1845, 877], [1815, 915], [1342, 915]],
     labelAt: [1570, 500],
     view: 'outdoor',

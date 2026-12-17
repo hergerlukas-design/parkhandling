@@ -11,7 +11,7 @@ function loadColor(used: number, total: number): string {
 }
 
 /**
- * Luftbild des Geländes mit antippbaren Zonen (Hallen, Außen vorne, Außen rechts).
+ * Luftbild des Geländes mit antippbaren Zonen (Hallen, Hof, Parkplatz Nord).
  * Jede Zone zeigt ihre Belegung; Antippen öffnet die passende Platzansicht. Links und rechts ist
  * das Bild so beschnitten, dass 10 px neben den Zonen bleiben (abhängig von der angezeigten Breite).
  */

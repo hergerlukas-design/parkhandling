@@ -201,8 +201,8 @@ export const PARKING_TYPE_LABEL: Record<ParkingType, string> = {
 
 export const AREA_LABEL: Record<LocationArea, string> = {
   hall: 'Halle',
-  outdoor_a: 'Außen vorne',
-  outdoor_b: 'Außen rechts',
+  outdoor_a: 'Hof',
+  outdoor_b: 'Parkplatz Nord',
   work: 'Arbeitsplatz',
   buffer: 'Puffer',
   transit: 'Unterwegs',
