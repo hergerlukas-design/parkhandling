@@ -10,6 +10,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 - **Filter „Shuttle“:** Zeigt nur Buchungen mit Shuttle oder Hol-/Bring-Service, auch noch nicht angekommene, sortiert nach Abholung
 - **Ladestand in der Lade-Aufgabe:** Laden-Aufgaben zeigen den Ladestand aus dem Annahmeprotokoll (z. B. „Ladestand bei Annahme: 35 %“), Tanken-Aufgaben den Tankstand (z. B. „2/8“), auf der Karte und im Aufgaben-Fenster. Ohne erfassten Zustand steht dort nichts
 - **Uhrzeit auf den Aufgaben-Karten:** Die Fälligkeit steht jetzt wie im Aufgaben-Fenster mit Uhrzeit, z. B. „bis 24.12. 18:00“ (heute nur „bis 18:00“)
+- **Terminal im Shuttle größer:** Das Terminal (z. B. „T2“) steht in den Fahrgastzeilen und bei Hol-/Bring-Fahrten als große, dunkle Marke, auch in der Fahreransicht
 
 ### Behoben
 - **Kachel „Abholungen“ in der Übersicht:** Ein Klick zeigte immer nur die Abholungen von heute („Heute raus“), auch wenn die Kachel z. B. 7 Tage zählte. Jetzt öffnet „Buchungen“ genau die Abholungen des gewählten Zeitraums (Hinweis oben mit „Filter aufheben“)
