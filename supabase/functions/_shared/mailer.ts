@@ -10,12 +10,18 @@ export interface MailAttachment {
   /** Inhalt Base64-kodiert */
   contentBase64: string
   contentType?: string
+  /** Inline-Bild (z. B. Logo im Briefkopf), im HTML als cid:<cid> (seit 0.75.0) */
+  cid?: string
 }
 
 export interface MailMessage {
   to: string[]
+  /** Sichtbare Kopie (seit 0.74.1, z. B. settings.mail_cc) */
+  cc?: string[]
   subject: string
   text: string
+  /** Gestaltete Fassung (seit 0.75.0); text bleibt die Klartext-Alternative */
+  html?: string
   replyTo?: string
   attachments?: MailAttachment[]
 }
@@ -39,11 +45,13 @@ export class ResendMailer implements Mailer {
       body: JSON.stringify({
         from: this.from,
         to: message.to,
+        ...(message.cc?.length ? { cc: message.cc } : {}),
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         ...(message.attachments?.length
-          ? { attachments: message.attachments.map((a) => ({ filename: a.filename, content: a.contentBase64 })) }
+          ? { attachments: message.attachments.map((a) => ({ filename: a.filename, content: a.contentBase64, ...(a.cid ? { content_id: a.cid } : {}) })) }
           : {}),
       }),
     })
@@ -79,14 +87,17 @@ export class SmtpMailer implements Mailer {
       await transport.sendMail({
         from: this.config.from,
         to: message.to,
+        ...(message.cc?.length ? { cc: message.cc } : {}),
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
         attachments: (message.attachments ?? []).map((a) => ({
           filename: a.filename,
           content: a.contentBase64,
           encoding: 'base64',
           ...(a.contentType ? { contentType: a.contentType } : {}),
+          ...(a.cid ? { cid: a.cid } : {}),
         })),
       })
     } catch (e) {
@@ -129,4 +140,10 @@ export function mailerFromEnv(env: Env): Mailer | null {
     return host && user && password && from ? new SmtpMailer({ host, port, user, password, from }) : null
   }
   return null
+}
+
+/** Adressen aus einer Einstellung (Text mit Komma/Leerraum oder Liste) – nur gültig aussehende */
+export function addressList(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value.join(',') : typeof value === 'string' ? value : ''
+  return raw.split(/[\s,;]+/).map((a) => a.trim()).filter((a) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a))
 }

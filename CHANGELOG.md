@@ -3,6 +3,17 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.75.0 – 17.12.2026
+
+### Neu
+- **Briefkopf und Signatur in Protokoll-Mails:** Die Mails kommen jetzt gestaltet an: oben das ParkHandling-Logo mit rotem Strich, darunter der Vorlagentext und am Ende die Firmen-Signatur (Adresse, Anfahrt, Telefon, Mail, Web, Handelsregister, Geschäftsführer) mit anklickbaren Links. Das Logo hängt direkt an der Mail und wird ohne Nachladen angezeigt; eine Textfassung ohne Gestaltung ist für einfache Mailprogramme mit dabei
+- Die Signatur steht in der Einstellung `mail_signature` und lässt sich ohne neue Version ändern (Migration `mail_signature`)
+
+## 0.74.1 – 17.12.2026
+
+### Neu
+- **Protokoll-Mails mit fester Kopie:** Jede Protokoll-Mail geht sichtbar in CC an fly@parkhandling.com. Die Adresse steht in der Einstellung `mail_cc` (mehrere durch Komma, leer = keine Kopie) und lässt sich ohne neue Version ändern (Migration `mail_cc`)
+
 ## 0.74.0 – 17.12.2026
 
 ### Neu
