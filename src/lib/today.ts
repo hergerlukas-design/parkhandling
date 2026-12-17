@@ -23,6 +23,8 @@ export interface DayEvent {
   state: EventState
   stateLabel: string
   unpaid: boolean
+  /** Shuttle- bzw. Hol-/Bring-Fahrt zu diesem Ereignis (Hinfahrt bei Ankunft, Rückfahrt bei Abholung), seit 0.65.0 */
+  shuttle?: { jobId: string; at: string } | null
 }
 
 export interface Alert {
@@ -127,7 +129,14 @@ export function buildToday(
   range: PeriodRange,
   now: Date = new Date(),
   shuttle: TransportJob[] = [],
+  trips: TransportJob[] = shuttle,
 ): TodayData {
+  // Fahrt je Buchung und Richtung (Ankunft → zum Terminal, Abholung → vom Terminal)
+  const tripOf = (bookingId: string, kind: 'in' | 'out') => {
+    const dir = kind === 'in' ? 'to_airport' : 'from_airport'
+    const job = trips.find((j) => j.direction === dir && j.status !== 'cancelled' && j.passengers.some((p) => p.booking_id === bookingId))
+    return job ? { jobId: job.id, at: job.scheduled_at } : null
+  }
   const inDay = (iso: string, from: string, to: string) => iso >= from && iso < to
   const live = bookings.filter((b) => b.status !== 'cancelled')
   const arrivals = live.filter((b) => inDay(b.start_at, range.from, range.to))
@@ -150,6 +159,7 @@ export function buildToday(
       state: arrived ? 'done' : late ? 'overdue' : 'expected',
       stateLabel: arrived ? 'erledigt' : late ? 'überfällig' : 'erwartet',
       unpaid: false,
+      shuttle: tripOf(b.id, 'in'),
     })
   }
   for (const b of pickups) {
@@ -169,6 +179,7 @@ export function buildToday(
       state: done ? 'done' : open ? 'open' : 'ready',
       stateLabel: done ? 'erledigt' : open ? `${open} offen` : 'bereit',
       unpaid: !done && (b.payment_status === 'open' || b.payment_status === 'partial'),
+      shuttle: tripOf(b.id, 'out'),
     })
   }
   events.sort((a, b) => a.at.localeCompare(b.at) || a.kind.localeCompare(b.kind))
@@ -269,7 +280,7 @@ export function buildToday(
 export async function loadToday(period: DashboardPeriod = { view: 'tage7', offset: 0 }): Promise<TodayData> {
   const range = periodRange(period)
   const weekAgo = berlinDayStart(-7)
-  const [day, overdue, pickupOverdue, tasks, slots, shuttle] = await Promise.all([
+  const [day, overdue, pickupOverdue, tasks, slots, shuttle, trips] = await Promise.all([
     db()
       .from('booking_list')
       .select('*')
@@ -296,10 +307,12 @@ export async function loadToday(period: DashboardPeriod = { view: 'tage7', offse
     loadTaskBoard(),
     loadBoard(),
     loadTransportBoard(range.today, range.dayAfter).catch(() => [] as TransportJob[]),
+    // Fahrten im gewählten Zeitraum für den Knopf „Shuttle“ je Buchung
+    loadTransportBoard(range.from, range.to).catch(() => [] as TransportJob[]),
   ])
   const failed = [day, overdue, pickupOverdue].find((r) => r.error)
   if (failed?.error) throw new Error(failed.error.message)
   const unique = new Map<string, BookingListItem>()
   for (const b of [...(day.data ?? []), ...(overdue.data ?? []), ...(pickupOverdue.data ?? [])] as BookingListItem[]) unique.set(b.id, b)
-  return buildToday([...unique.values()], tasks, slots, range, new Date(), shuttle)
+  return buildToday([...unique.values()], tasks, slots, range, new Date(), shuttle, trips)
 }

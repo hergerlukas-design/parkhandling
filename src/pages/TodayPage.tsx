@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { isAdminProfile, useAuth } from '../lib/auth'
 import { formatDate, formatTime } from '../lib/format'
+import { berlinDate } from '../lib/stats'
 import { subscribeBoard } from '../lib/siteplan'
 import { subscribeTasks } from '../lib/tasks'
 import { loadToday, type DashboardPeriod, type DayEvent, type EventState, type TodayData } from '../lib/today'
@@ -84,12 +85,23 @@ function groupByDay(events: DayEvent[]): { key: string; label: string; events: D
   })
 }
 
+/** Tag der Fahrt relativ zu heute (Europe/Berlin), für /shuttle?tag=… */
+function dayOffset(iso: string): number {
+  return Math.round((Date.parse(berlinDate(iso)) - Date.parse(berlinDate(new Date()))) / 86_400_000)
+}
+
 function EventRow({ e }: { e: DayEvent }) {
   const st = STATE_STYLE[e.state]
+  // Knöpfe (seit 0.65.0): Annehmen/Abgeben öffnet das Protokoll, Shuttle springt zur Fahrt
+  const protocolPath = e.kind === 'in' ? `/protokoll/annahme/${e.bookingId}` : `/protokoll/uebergabe/${e.bookingId}`
+  const shuttlePath = e.shuttle
+    ? `/shuttle?${new URLSearchParams({ ...(dayOffset(e.shuttle.at) ? { tag: String(dayOffset(e.shuttle.at)) } : {}), fahrt: e.shuttle.jobId })}`
+    : null
+  const action = 'touch-target inline-flex shrink-0 items-center justify-center rounded-lg border px-3 text-xs font-semibold'
   return (
-    <li>
+    <li className={`flex items-center gap-2 border-b border-line pr-3 last:border-b-0 ${st.row}`}>
       <Link to={`/fahrzeuge/${e.bookingId}`}
-        className={`touch-target flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 hover:bg-ground ${st.row}`}>
+        className="touch-target flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 hover:bg-ground">
         <span className="w-12 shrink-0 font-mono text-sm font-semibold tabular-nums">
           {formatTime(e.at)}
         </span>
@@ -106,6 +118,16 @@ function EventRow({ e }: { e: DayEvent }) {
         {e.unpaid && <span className="hidden rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger-ink sm:inline">Zahlung offen</span>}
         <span className={`hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold md:inline ${st.badge}`}>{e.stateLabel}</span>
       </Link>
+      {e.state !== 'done' && (
+        <Link to={protocolPath} className={`${action} border-accent bg-accent text-white`}>
+          {e.kind === 'in' ? 'Annehmen' : 'Abgeben'}
+        </Link>
+      )}
+      {shuttlePath && (
+        <Link to={shuttlePath} className={`${action} border-line-strong bg-surface text-ink`} title={`Fahrt ${formatTime(e.shuttle!.at)}`}>
+          Shuttle {formatTime(e.shuttle!.at)}
+        </Link>
+      )}
     </li>
   )
 }

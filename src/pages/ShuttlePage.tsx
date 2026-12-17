@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
 import { Button, Dialog, Field, Select, TextInput } from '../components/ui'
@@ -147,8 +147,9 @@ function PassengerRow({ job, p, onMove, onReset, compact }: {
   )
 }
 
-function JobCard({ job, drivers, busy, onStatus, onDriver, onMove, onReset }: {
+function JobCard({ job, drivers, busy, onStatus, onDriver, onMove, onReset, focused = false }: {
   job: TransportJob
+  focused?: boolean
   drivers: Driver[]
   busy: boolean
   onStatus: (job: TransportJob) => void
@@ -159,7 +160,8 @@ function JobCard({ job, drivers, busy, onStatus, onDriver, onMove, onReset }: {
   const next = nextStatus(job.status)
   const over = capacityState(job) === 'over'
   return (
-    <article className={`overflow-hidden rounded-2xl border bg-surface shadow-sm ${over ? 'border-danger/50' : 'border-line'} ${job.status === 'done' ? 'opacity-60' : ''}`}>
+    <article data-fahrt={job.id}
+      className={`scroll-mt-24 overflow-hidden rounded-2xl border bg-surface shadow-sm ${over ? 'border-danger/50' : 'border-line'} ${job.status === 'done' ? 'opacity-60' : ''} ${focused ? 'ring-2 ring-accent' : ''}`}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
         <span className="font-mono text-xl font-bold tabular-nums">{formatTime(job.scheduled_at)}</span>
         <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${job.type === 'premium_on_demand' ? 'bg-warn-soft text-warn-ink' : 'bg-accent-soft text-accent-dark'}`}>
@@ -198,10 +200,11 @@ function JobCard({ job, drivers, busy, onStatus, onDriver, onMove, onReset }: {
 }
 
 /** Fahreransicht: nur Zeit, Route, Kennzeichen, Personen und der nächste Schritt */
-function DriverCard({ job, busy, onStatus }: { job: TransportJob; busy: boolean; onStatus: (job: TransportJob) => void }) {
+function DriverCard({ job, busy, onStatus, focused = false }: { job: TransportJob; busy: boolean; onStatus: (job: TransportJob) => void; focused?: boolean }) {
   const next = nextStatus(job.status)
   return (
-    <article className={`overflow-hidden rounded-2xl border border-line bg-surface shadow-sm ${job.status === 'done' ? 'opacity-60' : ''}`}>
+    <article data-fahrt={job.id}
+      className={`scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm ${job.status === 'done' ? 'opacity-60' : ''} ${focused ? 'ring-2 ring-accent' : ''}`}>
       <header className="flex items-center gap-3 px-4 py-3">
         <span className="font-mono text-3xl font-bold tabular-nums">{formatTime(job.scheduled_at)}</span>
         <span className="flex min-w-0 flex-1 flex-col">
@@ -332,6 +335,16 @@ export function ShuttlePage() {
   const [moving, setMoving] = useState<{ job: TransportJob; p: TransportPassenger } | null>(null)
 
   const range = useMemo(() => dayRange(offset), [offset])
+  // Aus der Übersicht (Knopf „Shuttle“): Fahrt markieren und einmal hinscrollen (seit 0.65.0)
+  const focusJob = params.get('fahrt')
+  const scrolledTo = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focusJob || !jobs || scrolledTo.current === focusJob) return
+    const el = document.querySelector(`[data-fahrt="${CSS.escape(focusJob)}"]`)
+    if (!el) return
+    scrolledTo.current = focusJob
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [focusJob, jobs])
 
   const reload = useCallback(() => {
     loadTransportBoard(range.from, range.to)
@@ -423,7 +436,7 @@ export function ShuttlePage() {
             {(['to_airport', 'from_airport'] as const).map((dir) => (
               <Column key={dir} direction={dir} jobs={split[dir]}>
                 {split[dir].map((j) => (
-                  <JobCard key={j.id} job={j} drivers={drivers} busy={busy}
+                  <JobCard key={j.id} job={j} drivers={drivers} busy={busy} focused={j.id === focusJob}
                     onStatus={advance}
                     onDriver={(x, d) => void act(() => setJobDriver(x, d))}
                     onMove={(x, p) => setMoving({ job: x, p })}
@@ -454,7 +467,7 @@ export function ShuttlePage() {
           ) : (
             <div className="flex flex-col gap-3">
               {driverOrder(visible, onlyMine ? profile?.id : null).map((j) => (
-                <DriverCard key={j.id} job={j} busy={busy}
+                <DriverCard key={j.id} job={j} busy={busy} focused={j.id === focusJob}
                   onStatus={advance} />
               ))}
             </div>
