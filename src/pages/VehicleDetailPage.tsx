@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { formFromBooking, IMPORT_FLAG_LABEL, type ImportFlag } from '../booking-adapters'
 import { BookingFormDialog } from '../components/bookings/BookingFormDialog'
 import { BookingQrPanel } from '../components/bookings/BookingQrPanel'
+import { ExtraServicesCard } from '../components/bookings/ExtraServices'
 import { PaymentInfo } from '../components/bookings/PaymentInfo'
 import { MoveDialog } from '../components/siteplan/MoveDialog'
 import { TaskSheet } from '../components/tasks/TaskSheet'
@@ -22,6 +23,7 @@ import {
   FUEL_TYPE_LABEL,
   LANGUAGE_LABEL,
   PARKING_TYPE_LABEL,
+  PAYMENT_METHOD_LABEL,
   type FuelType,
   type LocationArea,
   type Task,
@@ -77,6 +79,10 @@ function describeChange(key: string, value: unknown): string {
   const v = value as { old?: unknown; new?: unknown; code?: string }
   if (key === 'service_added') return `Leistung nachgebucht: ${v.code}`
   if (key === 'service_cancelled') return `Leistung storniert: ${v.code}`
+  if (key === 'extras_paid') {
+    const p = value as { amount?: number; method?: string }
+    return `Zusatzleistungen bezahlt: ${formatMoney(Number(p.amount ?? 0))}${p.method ? ` per ${PAYMENT_METHOD_LABEL[p.method] ?? p.method}` : ''}`
+  }
   if (key === 'import_confirmed') return `Geprüft: ${IMPORT_FLAG_LABEL[v.code as ImportFlag] ?? v.code}`
   return `${FIELD_LABEL[key] ?? key}: ${fmtValue(key, v.old)} → ${fmtValue(key, v.new)}`
 }
@@ -411,10 +417,10 @@ export function VehicleDetailPage() {
                 <TaskRow key={t.id} task={t} onOpen={setOpenTask} />
               ))}
             </ul>
-            {services.some((s) => s.price_at_booking != null || s.description) && (
+            {services.some((s) => !s.is_extra && s.status === 'active' && (s.price_at_booking != null || s.description)) && (
               <dl className="mt-3 border-t border-line pt-2">
                 {services
-                  .filter((s) => s.status === 'active' && (s.price_at_booking != null || s.description))
+                  .filter((s) => !s.is_extra && s.status === 'active' && (s.price_at_booking != null || s.description))
                   .map((s) => (
                     <Row key={s.id} label={s.service.name}>
                       {[s.description, s.price_at_booking != null && formatMoney(Number(s.price_at_booking))]
@@ -425,6 +431,8 @@ export function VehicleDetailPage() {
               </dl>
             )}
           </Card>
+
+          <ExtraServicesCard bookingId={b.id} services={services} closed={closed} onChanged={load} />
         </div>
 
         <div className="flex flex-col gap-4">

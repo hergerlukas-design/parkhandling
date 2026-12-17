@@ -162,6 +162,8 @@ export interface ProtocolBooking {
   price_total?: number | null
   /** Admin-Freigabe der Übergabe ohne Zahlung (seit 0.63.0) */
   payment_override_reason?: string | null
+  /** Offene Zusatzleistungen (seit 0.74.0) */
+  extras_open_amount?: number | string | null
   /** Kunde hat den Schlüssel mitgenommen (Karte im Annahmeprotokoll, seit 0.69.0) */
   key_with_customer?: boolean
 }
@@ -386,7 +388,7 @@ export function buildPdfData(input: {
       ? `Schlüssel: vom Kunden mitgenommen${form.condition_recorded ? '' : ' (Zustand daher nicht erfasst)'}`
       : '',
     type === 'intake' && form.customer_signer_name ? `Fahrzeug übergeben von: ${form.customer_signer_name}` : '',
-    type === 'handover' && booking.payment_override_reason && booking.payment_status !== 'paid'
+    type === 'handover' && booking.payment_override_reason && (booking.payment_status !== 'paid' || Number(booking.extras_open_amount ?? 0) > 0)
       ? `Übergabe ohne Zahlung freigegeben (Admin): ${booking.payment_override_reason}`
       : '',
     ...(input.comparison?.lines ?? []),
@@ -427,7 +429,7 @@ const PROTOCOL_COLUMNS =
 export async function getProtocolBooking(bookingId: string): Promise<ProtocolBooking> {
   const { data, error } = await db()
     .from('bookings')
-    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, payment_override_reason, key_with_customer')
+    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, payment_override_reason, key_with_customer, extras_open_amount')
     .eq('id', bookingId)
     .single()
   if (error) throw new Error(error.message)

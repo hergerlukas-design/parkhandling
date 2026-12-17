@@ -4,6 +4,7 @@ import { loadBoard, type BoardSlot } from './siteplan'
 import { loadTaskBoard, type BoardTask } from './tasks'
 import { supabase } from './supabase'
 import { capacityState, DIRECTION_LABEL, isValet, loadTransportBoard, type TransportJob } from './transport'
+import { extrasOpenAmount } from './warnings'
 import { PARKING_TYPE_LABEL, RETURN_MODE_LABEL } from '../types/domain'
 
 function db() {
@@ -178,7 +179,8 @@ export function buildToday(
       ].filter(Boolean).join(' · '),
       state: done ? 'done' : open ? 'open' : 'ready',
       stateLabel: done ? 'erledigt' : open ? `${open} offen` : 'bereit',
-      unpaid: !done && (b.payment_status === 'open' || b.payment_status === 'partial'),
+      // seit 0.74.0 auch offene Zusatzleistungen (bezahlte Buchung gilt dann nicht als bezahlt)
+      unpaid: !done && (b.payment_status === 'open' || b.payment_status === 'partial' || extrasOpenAmount(b) > 0),
       shuttle: tripOf(b.id, 'out'),
     })
   }

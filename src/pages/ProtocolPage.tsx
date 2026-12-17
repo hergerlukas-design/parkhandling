@@ -11,6 +11,7 @@ import { isAdminProfile, useAuth } from '../lib/auth'
 import { formatDateTime, formatMoney } from '../lib/format'
 import { allowUnpaidHandover, setKeyWithCustomer } from '../lib/bookings'
 import { RecordPaymentDialog } from '../components/bookings/PaymentInfo'
+import { RecordExtraPaymentDialog } from '../components/bookings/ExtraServices'
 import { addPdf, addSignature, fullRef, uploadQueue, useMediaUrl, useObjectUrl, useUploadQueue, type MediaOwner } from '../lib/media/mediaService'
 import { getMediaStore } from '../lib/media'
 import type { QueueItem } from '../lib/media/uploadQueue'
@@ -58,7 +59,7 @@ import {
 import { getCheckinCandidate, keyHint, loadBoard, lockedMessage, moveVehicle, recommendedSuggestion, subscribeBoard, suggestLocations, type BoardSlot, type Suggestion } from '../lib/siteplan'
 import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
-import { bookingWarnings, handoverPaymentBlocked } from '../lib/warnings'
+import { bookingWarnings, extrasOpenAmount, handoverPaymentBlocked, paymentOutstanding } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
 import type { FuelType, ProtocolType } from '../types/domain'
 
@@ -584,6 +585,9 @@ export function ProtocolPage() {
 
   const fieldsDisabled = isFinal || !!busy
   const paymentBlocked = type === 'handover' && handoverPaymentBlocked(booking)
+  // Zuerst die Buchung selbst, danach offene Zusatzleistungen (seit 0.74.0)
+  const extrasOpen = extrasOpenAmount(booking)
+  const mainOpen = paymentOutstanding({ ...booking, extras_open_amount: 0 })
 
   async function saveOverride() {
     if (!booking) return
@@ -938,8 +942,15 @@ export function ProtocolPage() {
             {!isFinal && paymentBlocked && (
               <div role="alert" className="flex flex-col gap-2 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger-ink">
                 <p>
-                  <strong>Zahlung offen{booking.price_total != null ? ` (${formatMoney(Number(booking.price_total))})` : ''}.</strong>{' '}
-                  {booking.payment_status === 'partial' ? 'Die Buchung ist nur teilweise bezahlt. ' : ''}
+                  {mainOpen ? (
+                    <>
+                      <strong>Zahlung offen{booking.price_total != null ? ` (${formatMoney(Number(booking.price_total))})` : ''}.</strong>{' '}
+                      {booking.payment_status === 'partial' ? 'Die Buchung ist nur teilweise bezahlt. ' : ''}
+                      {extrasOpen > 0 ? `Dazu Zusatzleistungen (${formatMoney(extrasOpen)}). ` : ''}
+                    </>
+                  ) : (
+                    <><strong>Zusatzleistungen nicht bezahlt ({formatMoney(extrasOpen)}).</strong>{' '}</>
+                  )}
                   Das Fahrzeug kann erst nach der Zahlung übergeben werden.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -983,13 +994,24 @@ export function ProtocolPage() {
           />
         </Dialog>
       )}
-      {paymentOpen && (
+      {paymentOpen && mainOpen && (
         <RecordPaymentDialog booking={booking} onClose={() => setPaymentOpen(false)}
           onSaved={() => {
             setPaymentOpen(false)
             setBooking({ ...booking, payment_status: 'paid' })
             setFinalizeErrors([])
-            setNotice('Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
+            setNotice(extrasOpen > 0
+              ? 'Zahlung erfasst. Jetzt noch die Zusatzleistungen kassieren.'
+              : 'Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
+          }} />
+      )}
+      {paymentOpen && !mainOpen && extrasOpen > 0 && (
+        <RecordExtraPaymentDialog bookingId={booking.id} amount={extrasOpen} onClose={() => setPaymentOpen(false)}
+          onSaved={() => {
+            setPaymentOpen(false)
+            setBooking({ ...booking, extras_open_amount: 0 })
+            setFinalizeErrors([])
+            setNotice('Zusatzleistungen bezahlt. Das Protokoll kann jetzt abgeschlossen werden.')
           }} />
       )}
       {overrideOpen && (

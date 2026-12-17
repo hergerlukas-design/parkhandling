@@ -196,7 +196,12 @@ export async function listBookings(
     : applyChip(q, filter.chip ?? 'all')
   q = applySearch(q, filter.search)
   if (filter.status) q = q.eq('status', filter.status)
-  if (filter.paymentStatus) q = q.eq('payment_status', filter.paymentStatus)
+  // Offene Zusatzleistungen: „Bezahlt“ heißt auch ohne offene Zusatzleistung, „Teilweise“ schließt sie ein (seit 0.74.0)
+  if (filter.paymentStatus === 'paid') q = q.eq('payment_status', 'paid').lte('extras_open_amount', 0)
+  else if (filter.paymentStatus === 'partial') {
+    q = q.or('payment_status.eq.partial,and(payment_status.in.(paid,refunded),extras_open_amount.gt.0)')
+  } else if (filter.paymentStatus === 'refunded') q = q.eq('payment_status', 'refunded').lte('extras_open_amount', 0)
+  else if (filter.paymentStatus) q = q.eq('payment_status', filter.paymentStatus)
   const now = new Date().toISOString()
   if (filter.arrival === 'expected') q = q.eq('status', 'booked')
   if (filter.arrival === 'on_site') q = q.neq('status', 'booked').gte('end_at', now)
@@ -308,6 +313,30 @@ export async function recordPayment(id: string, payment: { method: string; amoun
   // seit 0.63.0 über die Datenbank-Funktion: dürfen auch Aushilfen (z. B. bar bei der Rückgabe)
   const { error } = await db().rpc('record_booking_payment', { p_booking_id: id, p_method: payment.method, p_amount: payment.amount })
   if (error) throw new Error(error.message)
+}
+
+/** Zusatzleistung nachbuchen (Karte „Zusatzleistungen“, seit 0.74.0): wird extra bezahlt */
+export async function addExtraService(bookingId: string, input: { serviceId: string; price: number; description: string }): Promise<void> {
+  const { error } = await db().rpc('add_extra_service', {
+    p_booking_id: bookingId,
+    p_service_id: input.serviceId,
+    p_price: input.price,
+    p_description: input.description,
+  })
+  if (error) throw new Error(error.message)
+}
+
+/** Nachgebuchte Zusatzleistung stornieren (nur solange sie nicht bezahlt ist) */
+export async function cancelExtraService(bookingServiceId: string): Promise<void> {
+  const { error } = await db().rpc('cancel_extra_service', { p_booking_service_id: bookingServiceId })
+  if (error) throw new Error(error.message)
+}
+
+/** Alle offenen Zusatzleistungen einer Buchung als bezahlt erfassen */
+export async function recordExtraPayment(bookingId: string, method: string): Promise<number> {
+  const { data, error } = await db().rpc('record_extra_payment', { p_booking_id: bookingId, p_method: method })
+  if (error) throw new Error(error.message)
+  return Number((data as { amount?: number } | null)?.amount ?? 0)
 }
 
 /** Admin: Übergabe trotz offener Zahlung freigeben (Begründung Pflicht, steht im Rückgabeprotokoll) */
