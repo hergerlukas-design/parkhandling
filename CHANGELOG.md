@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.74.1 – 17.12.2026
+
+### Neu
+- **Protokoll-Mails mit fester Kopie:** Jede Protokoll-Mail geht sichtbar in CC an fly@parkhandling.com. Die Adresse steht in der Einstellung `mail_cc` (mehrere durch Komma, leer = keine Kopie) und lässt sich ohne neue Version ändern (Migration `mail_cc`)
+
 ## 0.74.0 – 17.12.2026
 
 ### Neu

@@ -14,6 +14,8 @@ export interface MailAttachment {
 
 export interface MailMessage {
   to: string[]
+  /** Sichtbare Kopie (seit 0.74.1, z. B. settings.mail_cc) */
+  cc?: string[]
   subject: string
   text: string
   replyTo?: string
@@ -39,6 +41,7 @@ export class ResendMailer implements Mailer {
       body: JSON.stringify({
         from: this.from,
         to: message.to,
+        ...(message.cc?.length ? { cc: message.cc } : {}),
         subject: message.subject,
         text: message.text,
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
@@ -79,6 +82,7 @@ export class SmtpMailer implements Mailer {
       await transport.sendMail({
         from: this.config.from,
         to: message.to,
+        ...(message.cc?.length ? { cc: message.cc } : {}),
         subject: message.subject,
         text: message.text,
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
@@ -129,4 +133,10 @@ export function mailerFromEnv(env: Env): Mailer | null {
     return host && user && password && from ? new SmtpMailer({ host, port, user, password, from }) : null
   }
   return null
+}
+
+/** Adressen aus einer Einstellung (Text mit Komma/Leerraum oder Liste) – nur gültig aussehende */
+export function addressList(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value.join(',') : typeof value === 'string' ? value : ''
+  return raw.split(/[\s,;]+/).map((a) => a.trim()).filter((a) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a))
 }
