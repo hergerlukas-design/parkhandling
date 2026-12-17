@@ -23,7 +23,7 @@ import {
   type ListChip,
   type TaskChip,
 } from '../lib/bookings'
-import { DUE_STYLE, dueCategory, formatPeriod, formatPickup } from '../lib/due'
+import { DUE_LEGEND, DUE_STYLE, dueCategory, type DueCategory, formatPeriod, formatPickup } from '../lib/due'
 import { hasKeySlot, whereabouts } from '../lib/siteplan'
 
 /** "Aufbereitung innen" → "Innen" (kompakte Chips wie im Klick-Prototyp) */
@@ -56,10 +56,25 @@ function ServiceChips({ chips }: { chips: TaskChip[] }) {
 function PickupCell({ b }: { b: BookingListItem }) {
   const due = dueCategory(b.end_at)
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap" title={`Abholung ${DUE_LEGEND[due]}`}>
       <span className={`size-2.5 rounded-sm ${DUE_STYLE[due].dot}`} aria-hidden="true" />
       {formatPickup(b.end_at)}
     </span>
+  )
+}
+
+/** Legende zu den Farben in Spalte „Abholung“ bzw. am Kartenrand */
+function DueLegend() {
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-subtle">
+      <span className="font-semibold">Abholung:</span>
+      {(Object.keys(DUE_LEGEND) as DueCategory[]).map((c) => (
+        <span key={c} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className={`size-2.5 rounded-sm ${DUE_STYLE[c].dot}`} aria-hidden="true" />
+          {DUE_LEGEND[c]}
+        </span>
+      ))}
+    </p>
   )
 }
 
@@ -156,14 +171,14 @@ function VehicleRow({ b, hidePending, onOpen }: { b: BookingListItem; hidePendin
         <span className="block">{b.vehicle_model ?? '–'}</span>
         <span className="block font-mono text-xs font-semibold whitespace-nowrap text-subtle">{b.plate}</span>
       </td>
-      <td className="px-3 py-3 whitespace-nowrap">
+      <td className="px-3 py-3">
         {hasKeySlot(code) ? (
-          <span>
-            <span className="font-mono font-semibold">{code}</span>
-            {b.key_with_customer && <span className="ml-1 text-xs text-subtle">· Schlüssel beim Kunden</span>}
-          </span>
+          <>
+            <span className="block font-mono font-semibold whitespace-nowrap">{code}</span>
+            {b.key_with_customer && <span className="block text-xs text-subtle">Schlüssel beim Kunden</span>}
+          </>
         ) : code ? (
-          <span>{whereabouts(code)} <span className="font-mono text-xs text-muted">{code}</span></span>
+          <span className="whitespace-nowrap">{whereabouts(code)} <span className="font-mono text-xs text-muted">{code}</span></span>
         ) : (
           '–'
         )}
@@ -504,6 +519,8 @@ export function VehiclesPage() {
           </button>
         ))}
       </div>
+
+      <DueLegend />
 
       {error && <p className="text-sm text-danger">{error}</p>}
 
