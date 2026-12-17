@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.65.0 – 17.12.2026
+
+### Neu
+- **Knöpfe in der Übersicht:** Im Ablauf hat jede offene Ankunft den Knopf **Annehmen** (öffnet das Annahmeprotokoll) und jede offene Abholung den Knopf **Abgeben** (öffnet das Rückgabeprotokoll). Buchungen mit Shuttle oder Hol-/Bring-Service haben zusätzlich **Shuttle HH:MM**: Er öffnet die Shuttle-Seite am richtigen Tag, die Fahrt ist markiert und wird angescrollt
+- **Shuttle in den Aufgaben:** Die Shuttle- und Hol-/Bring-Fahrten von heute stehen als Karten im Aufgaben-Board (geplant → Offen, unterwegs → In Arbeit, erledigt → Erledigt heute), zeitlich zwischen den Aufgaben einsortiert, mit Terminal, Kennzeichen, Personen und Fahrer. Neuer Filter „Shuttle“. Tippen öffnet die Fahrt im Shuttle
+
 ## 0.64.0 – 17.12.2026
 
 ### Neu

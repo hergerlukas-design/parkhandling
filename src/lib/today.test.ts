@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BookingListItem } from './bookings'
 import type { BoardSlot } from './siteplan'
 import type { BoardTask } from './tasks'
+import type { TransportJob } from './transport'
 import { buildToday, periodRange } from './today'
 
 // 06.10.2026 in Europe/Berlin (UTC+2)
@@ -44,6 +45,24 @@ const slots = [
 ] as BoardSlot[]
 
 describe('buildToday', () => {
+  it('hängt die Shuttle-Fahrt an Ankunft (Hinfahrt) und Abholung (Rückfahrt)', () => {
+    const job = (id: string, direction: TransportJob['direction'], bookingId: string, at: string) =>
+      ({ id, direction, status: 'planned', scheduled_at: at, passengers: [{ booking_id: bookingId }] }) as TransportJob
+    const data = buildToday(
+      [
+        booking({ id: 'sh-in', status: 'booked', start_at: '2026-10-06T13:00:00Z' }),
+        booking({ id: 'sh-out', status: 'ready', end_at: '2026-10-06T16:00:00Z' }),
+        booking({ id: 'self', status: 'booked', start_at: '2026-10-06T14:00:00Z', return_mode: 'self' }),
+      ],
+      [], slots, range, now, [],
+      [job('j-hin', 'to_airport', 'sh-in', '2026-10-06T13:20:00Z'), job('j-rueck', 'from_airport', 'sh-out', '2026-10-06T16:10:00Z')],
+    )
+    const by = (id: string) => data.events.find((e) => e.bookingId === id)!
+    expect(by('sh-in').shuttle).toEqual({ jobId: 'j-hin', at: '2026-10-06T13:20:00Z' })
+    expect(by('sh-out').shuttle).toEqual({ jobId: 'j-rueck', at: '2026-10-06T16:10:00Z' })
+    expect(by('self').shuttle).toBeNull()
+  })
+
   it('erstellt den Tagesablauf mit Status je Ankunft und Abholung', () => {
     const data = buildToday(
       [

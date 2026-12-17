@@ -73,7 +73,7 @@ export function taskKindLabel(t: Pick<BoardTask, 'type' | 'service_category'>): 
   return 'Service'
 }
 
-export type TaskFilter = 'all' | TaskKind | 'due_today'
+export type TaskFilter = 'all' | TaskKind | 'shuttle' | 'due_today'
 
 export const TASK_FILTERS: [TaskFilter, string][] = [
   ['all', 'Alle'],
@@ -81,6 +81,7 @@ export const TASK_FILTERS: [TaskFilter, string][] = [
   ['charge_fuel', 'Laden/Tanken'],
   ['relocate', 'Umparken'],
   ['service', 'Service'],
+  ['shuttle', 'Shuttle'],
   ['due_today', 'Nur heute fällig'],
 ]
 
