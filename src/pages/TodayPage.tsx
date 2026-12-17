@@ -125,7 +125,7 @@ function EventRow({ e }: { e: DayEvent }) {
       )}
       {shuttlePath && (
         <Link to={shuttlePath} className={`${action} border-line-strong bg-surface text-ink`} title={`Fahrt ${formatTime(e.shuttle!.at)}`}>
-          Shuttle {formatTime(e.shuttle!.at)}
+          Shuttle
         </Link>
       )}
     </li>

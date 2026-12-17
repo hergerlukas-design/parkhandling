@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.69.2 – 17.12.2026
+
+### Geändert
+- **Übersicht:** Der Knopf heißt nur noch „Shuttle“, ohne Uhrzeit (die Uhrzeit steht weiter im Tooltip)
+
 ## 0.69.1 – 17.12.2026
 
 ### Behoben
