@@ -33,11 +33,22 @@ export interface BoardSlot {
   open_task_count: number
   /** von Hand gesperrt (Longpress in „Parkplätze“); frei → status 'blocked' */
   locked: boolean
+  /** optionaler Grund der Sperre (z. B. „Wasserschaden“) */
+  locked_reason?: string | null
 }
 
-/** Platz sperren oder entsperren (nur Admin und Personal) */
-export async function setLocationLocked(locationId: string, locked: boolean): Promise<void> {
-  const { error } = await db().rpc('set_location_locked', { p_location_id: locationId, p_locked: locked })
+/** „R1-E2 ist gesperrt (Wasserschaden).“ */
+export function lockedMessage(slot: Pick<BoardSlot, 'code' | 'locked_reason'>): string {
+  return `${slot.code} ist gesperrt${slot.locked_reason ? ` (${slot.locked_reason})` : ''}.`
+}
+
+/** Platz sperren (Grund optional) oder entsperren (nur Admin und Personal) */
+export async function setLocationLocked(locationId: string, locked: boolean, reason?: string): Promise<void> {
+  const { error } = await db().rpc('set_location_locked', {
+    p_location_id: locationId,
+    p_locked: locked,
+    p_reason: locked ? reason?.trim() || null : null,
+  })
   if (error) throw new Error(error.message)
 }
 
@@ -318,7 +329,7 @@ export async function findBookingAt(code: string): Promise<{ booking_id: string 
  */
 export function moveTargetProblem(slot: BoardSlot, bookingId: string, slots: BoardSlot[]): string | null {
   if (slot.booking_id === bookingId) return `Das Fahrzeug steht bereits auf ${slot.code}.`
-  if (slot.locked) return `${slot.code} ist gesperrt.`
+  if (slot.locked) return lockedMessage(slot)
   if (slot.area === 'transit') return '„Unterwegs“ ist kein Parkplatz.'
   if (slot.occupancy >= slot.capacity) return `${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`
   if (slot.area === 'hall') {

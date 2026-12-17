@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.62.0 – 17.12.2026
+
+### Neu
+- **Grund für gesperrte Plätze:** Beim Sperren eines Platzes kann ein Grund eingetragen werden (optional, z. B. „Wasserschaden“). Er steht in der Platzansicht, beim Hovern über dem Platz und in der Meldung, wenn jemand dort parken will. Beim Freigeben wird der Grund gelöscht
+
 ## 0.61.2 – 17.12.2026
 
 ### Geändert

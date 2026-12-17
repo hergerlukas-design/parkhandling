@@ -7,7 +7,7 @@ import { OutdoorGrid, WorkAreas } from '../components/siteplan/OutdoorGrid'
 import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
-import { Button, Dialog } from '../components/ui'
+import { Button, Dialog, Field, TextInput } from '../components/ui'
 import { isStaffProfile, useAuth } from '../lib/auth'
 import { formatDate } from '../lib/format'
 import { zoneOfSlot, type MapZone } from '../lib/siteMap'
@@ -70,9 +70,11 @@ export function SitePlanPage() {
   // Platz, der nach Longpress gesperrt bzw. entsperrt werden soll (Rückfrage)
   const [lockTarget, setLockTarget] = useState<BoardSlot | null>(null)
   const [locking, setLocking] = useState(false)
+  // optionaler Grund beim Sperren
+  const [lockReason, setLockReason] = useState('')
   const { profile } = useAuth()
   const canLock = isStaffProfile(profile)
-  const askLock = canLock ? (slot: BoardSlot) => setLockTarget(slot) : undefined
+  const askLock = canLock ? (slot: BoardSlot) => { setLockReason(''); setLockTarget(slot) } : undefined
   const wide = useMediaQuery(WIDE)
 
   const reload = useCallback(() => {
@@ -133,7 +135,7 @@ export function SitePlanPage() {
   async function toggleLock(slot: BoardSlot) {
     setLocking(true)
     try {
-      await setLocationLocked(slot.id, !slot.locked)
+      await setLocationLocked(slot.id, !slot.locked, lockReason)
       setNotice(slot.locked ? `${slot.code} ist wieder frei.` : `${slot.code} ist gesperrt.`)
       setError(null)
       reload()
@@ -268,6 +270,18 @@ export function SitePlanPage() {
                 ? `${lockTarget.plate} bleibt stehen. Danach wird hier nicht mehr geparkt, bis die Sperre aufgehoben ist.`
                 : 'Hier wird dann nicht geparkt und nichts vorgeschlagen, bis die Sperre aufgehoben ist.'}
           </p>
+          {lockTarget.locked && lockTarget.locked_reason && (
+            <p className="mt-2 text-sm text-subtle">Grund: {lockTarget.locked_reason}</p>
+          )}
+          {!lockTarget.locked && (
+            <div className="mt-3">
+              <Field label="Grund (optional)">
+                <TextInput value={lockReason} maxLength={200} placeholder="z. B. Wasserschaden, Reifen beschädigt"
+                  onChange={(e) => setLockReason(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !locking) void toggleLock(lockTarget) }} />
+              </Field>
+            </div>
+          )}
         </Dialog>
       )}
 

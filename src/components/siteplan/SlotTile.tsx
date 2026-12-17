@@ -103,7 +103,8 @@ export function SlotTile({
     <button type="button" {...press.handlers}
       onClick={() => { if (!press.consumeClick()) onSelect(slot) }}
       className={`${base} ${style} ${ring} ${height} ${onLongPress ? 'select-none [-webkit-touch-callout:none]' : ''} ${className}`}
-      aria-label={`${slot.code}${occupied ? ` ${slot.plate}` : ''}${locked ? ' gesperrt' : occupied ? '' : slot.status === 'blocked' ? ' nur mit Umparken' : ' frei'}`}>
+      title={locked && slot.locked_reason ? `Gesperrt: ${slot.locked_reason}` : undefined}
+      aria-label={`${slot.code}${occupied ? ` ${slot.plate}` : ''}${locked ? ` gesperrt${slot.locked_reason ? ` (${slot.locked_reason})` : ''}` : occupied ? '' : slot.status === 'blocked' ? ' nur mit Umparken' : ' frei'}`}>
       {locked && occupied && <Icon name="lock" className="absolute top-1 right-1 size-3" />}
       {mini ? (
         occupied ? (

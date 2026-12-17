@@ -53,7 +53,7 @@ import {
   type ProtocolRow,
   type SlotMedia,
 } from '../lib/protocols'
-import { getCheckinCandidate, keyHint, loadBoard, moveVehicle, recommendedSuggestion, subscribeBoard, suggestLocations, type BoardSlot, type Suggestion } from '../lib/siteplan'
+import { getCheckinCandidate, keyHint, loadBoard, lockedMessage, moveVehicle, recommendedSuggestion, subscribeBoard, suggestLocations, type BoardSlot, type Suggestion } from '../lib/siteplan'
 import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
 import { bookingWarnings } from '../lib/warnings'
@@ -675,7 +675,7 @@ export function ProtocolPage() {
                 chosenId={checkinSlot ? board.find((b) => b.code === checkinSlot)?.id ?? null : null}
                 onPick={(slot) => {
                   const why = slot.occupancy >= slot.capacity ? `${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`
-                    : slot.locked ? `${slot.code} ist gesperrt.`
+                    : slot.locked ? lockedMessage(slot)
                       : slot.status === 'blocked' ? `${slot.code} ist nur mit Umparken erreichbar.`
                         : slot.area === 'transit' ? '„Unterwegs“ ist kein Parkplatz.'
                           : null
