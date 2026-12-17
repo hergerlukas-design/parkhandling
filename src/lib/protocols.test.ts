@@ -66,7 +66,7 @@ describe('formFromRow', () => {
   it('setzt Vorgaben für die Annahme', () => {
     const f = formFromRow(null, { type: 'intake', booking, inspectorName: 'Mitarbeiter 1' })
     expect(f.inspector_name).toBe('Mitarbeiter 1')
-    expect(f.location_text).toBe('Park&Fly Münchnerstrasse 60, 85467 Neuching')
+    expect(f.location_text).toBe('Park&Fly Münchner Strasse 60, 85467 Neuching')
     expect(f.customer_signer_name).toBe('Erika Test')
     expect(f.damages).toEqual([])
   })
@@ -83,7 +83,7 @@ describe('formFromRow', () => {
     const f = formFromRow(null, { type: 'handover', booking, inspectorName: 'M2', intake })
     expect(f.plate).toBe('M-PF 1002')
     expect(f.fuel_type).toBe('hybrid')
-    expect(f.location_text).toBe('Park&Fly Münchnerstrasse 60, 85467 Neuching → Erika Test')
+    expect(f.location_text).toBe('Park&Fly Münchner Strasse 60, 85467 Neuching → Erika Test')
   })
 
   it('übernimmt bei der Übergabe den KM-Stand der Annahme', () => {
