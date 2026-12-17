@@ -37,6 +37,9 @@ export const INCLUDED_DAYS = 5
 export const VALET_FEE = 24.5
 /** Selbst bringen/abholen: Nachlass auf den Parkpreis in Prozent */
 export const SELF_DISCOUNT_PERCENT = 10
+/** Economy ab 15 Tagen (Rechner seit 12/2026): 15 Tage kosten zusammen 84 €, danach je Tagespreis */
+export const ECONOMY_15_DAYS = 15
+export const ECONOMY_15_PRICE = 84
 /** E-Auto laden: Ladepauschale, Strom wird bei Rückgabe abgerechnet */
 export const CHARGING_FEE = 10
 export const CHARGING_KWH_PRICE = 0.69
@@ -75,6 +78,8 @@ export interface WebsitePrice {
   days: number
   extraDays: number
   park: number
+  /** Aufschlüsselung des Parkpreises wie im Rechner, z. B. „Grundpreis 43,00 € + 3 × 4,00 €“ */
+  parkText: string
   valet: number
   discount: number
   charging: number
@@ -83,23 +88,44 @@ export interface WebsitePrice {
 
 const cents = (n: number) => Math.round(n * 100) / 100
 
+const euro = (n: number) => `${n.toFixed(2).replace('.', ',')} €`
+
+/** Parkpreis wie im Rechner: Grundpreis bis 5 Tage + weitere Tage × Tagespreis; Economy ab Tag 15: 84 € für 15 Tage + je Tagespreis */
+export function parkPrice(
+  tariff: Pick<Tariff, 'base_price' | 'extra_day_price'> & { code?: string },
+  days: number,
+): { park: number; parkText: string } {
+  if (tariff.code === 'economy' && days >= ECONOMY_15_DAYS) {
+    const rest = days - ECONOMY_15_DAYS
+    return {
+      park: cents(ECONOMY_15_PRICE + rest * tariff.extra_day_price),
+      parkText: `${ECONOMY_15_DAYS} Tage ${euro(ECONOMY_15_PRICE)}${rest ? ` + ${rest} × ${euro(tariff.extra_day_price)}` : ''}`,
+    }
+  }
+  const extraDays = Math.max(0, days - INCLUDED_DAYS)
+  return {
+    park: cents(tariff.base_price + extraDays * tariff.extra_day_price),
+    parkText: `Grundpreis ${euro(tariff.base_price)}${extraDays ? ` + ${extraDays} × ${euro(tariff.extra_day_price)}` : ''}`,
+  }
+}
+
 /**
- * Preis wie im Website-Rechner: Grundpreis (bis 5 Tage) + weitere Tage × Tagespreis,
+ * Preis wie im Website-Rechner: Parkpreis (siehe parkPrice),
  * Hol-/Bring-Service +24,50 €, Selbst bringen/abholen −10 % auf den Parkpreis,
  * E-Auto laden +10,00 € Pauschale. Unter 5 Tagen gilt der Grundpreis.
  */
 export function websitePrice(
-  tariff: Pick<Tariff, 'base_price' | 'extra_day_price'>,
+  tariff: Pick<Tariff, 'base_price' | 'extra_day_price'> & { code?: string },
   args: { startDate: string; endDate: string; returnMode: ReturnMode; charging: boolean },
 ): WebsitePrice | null {
   const days = websiteDays(args.startDate, args.endDate)
   if (days === null) return null
   const extraDays = Math.max(0, days - INCLUDED_DAYS)
-  const park = cents(tariff.base_price + extraDays * tariff.extra_day_price)
+  const { park, parkText } = parkPrice(tariff, days)
   const valet = args.returnMode === 'pickup_delivery' ? VALET_FEE : 0
   const discount = args.returnMode === 'self' ? Math.round(park * SELF_DISCOUNT_PERCENT) / 100 : 0
   const charging = args.charging ? CHARGING_FEE : 0
-  return { days, extraDays, park, valet, discount, charging, total: cents(park + valet - discount + charging) }
+  return { days, extraDays, park, parkText, valet, discount, charging, total: cents(park + valet - discount + charging) }
 }
 
 /** Beschreibung der Leistung „Laden“ wie bei Online-Buchungen */

@@ -436,8 +436,7 @@ export function BookingFormDialog({
             <span className="min-w-0 flex-1">
               Preis laut Website: <strong>{money(price.total)}</strong>
               <span className="text-muted">
-                {' '}· {tariff.label}, {price.days} {price.days === 1 ? 'Tag' : 'Tage'}: Grundpreis {money(tariff.base_price)}
-                {price.extraDays > 0 && ` + ${price.extraDays} × ${money(tariff.extra_day_price)}`}
+                {' '}· {tariff.label}, {price.days} {price.days === 1 ? 'Tag' : 'Tage'}: {price.parkText}
                 {price.valet > 0 && ` + Hol-/Bring-Service ${money(price.valet)}`}
                 {price.discount > 0 && ` − Nachlass Selbst bringen/abholen ${money(price.discount)}`}
                 {price.charging > 0 && ` + Ladepauschale ${money(price.charging)}`}

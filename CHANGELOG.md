@@ -3,6 +3,16 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.69.0 – 17.12.2026
+
+### Neu
+- **Karte „Schlüssel“ im Annahmeprotokoll:** Über dem Zustand gibt es den Schalter **Schlüssel mitgenommen**. An: Die Buchung wird als „Schlüssel beim Kunden“ markiert (wie auf der Fahrzeugseite, Fach bleibt leer) und der Zustand wird automatisch nicht erfasst. Aus: Schlüssel wieder bei uns, Zustand wird wieder erfasst
+
+## 0.68.0 – 17.12.2026
+
+### Geändert
+- **Tarife wie im Rechner:** Economy 43 € bis 5 Tage, danach 4 €/Tag; Economy + 48 € / 5 €; Business 56 € / 6 €; Premium 65 € / 8 €. Neu wie im Rechner: Economy ab 15 Tagen kostet 84 € für 15 Tage, danach je 4 €. Gilt für den Preisvorschlag bei manuellen Buchungen (mit Aufschlüsselung) und den Checkout dieses Backends. Bestehende Buchungen behalten ihren Preis (Migration `tariffs_rechner_dezember`)
+
 ## 0.67.0 – 17.12.2026
 
 ### Neu

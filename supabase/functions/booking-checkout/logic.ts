@@ -267,8 +267,11 @@ export function websiteAmount(park: number, returnMode: ReturnMode, charging: bo
   return Math.round((park + valet - discount + fee) * 100) / 100
 }
 
-/** Betrag = Grundpreis (bis 5 Tage) + Preis je weiterem Tag, auf Cent gerundet */
-export function priceFor(tariff: Pick<TariffRow, 'base_price' | 'extra_day_price'>, days: number): number {
+/** Betrag = Grundpreis (bis 5 Tage) + Preis je weiterem Tag, auf Cent gerundet; Economy ab 15 Tagen wie im Rechner: 84 € für 15 Tage + je Tagespreis */
+export function priceFor(tariff: Pick<TariffRow, 'base_price' | 'extra_day_price'> & { code?: string }, days: number): number {
+  if (tariff.code === 'economy' && days >= 15) {
+    return Math.round((84 + (days - 15) * Number(tariff.extra_day_price)) * 100) / 100
+  }
   const extra = Math.max(0, days - INCLUDED_DAYS)
   return Math.round((Number(tariff.base_price) + extra * Number(tariff.extra_day_price)) * 100) / 100
 }
