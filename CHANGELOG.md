@@ -8,6 +8,9 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ### Neu
 - **Schritt „Shuttle starten“ nach der Annahme:** Hat die Buchung eine offene Shuttle-Hinfahrt zum Flughafen, kommt nach dem Parken (Protokoll → Platz wählen) ein dritter Schritt. Er zeigt Fahrt, Uhrzeit, Personen und Status. **Shuttle starten** setzt die Fahrt auf „unterwegs“ (ohne eingeteilten Fahrer wird, wer startet, Fahrer) und öffnet sie in der Fahreransicht. **Fahrt ansehen** öffnet sie in der Dispo, ohne zu starten. Läuft die Fahrt schon, geht es direkt zur Fahrt. Hol- & Bring ist ausgenommen
 
+### Geändert
+- **Ort im Protokoll:** Schreibweise jetzt „Park&Fly Münchner Strasse 60, 85467 Neuching“. Bereits gespeicherte Protokolle behalten ihren Ort
+
 ## 0.66.0 – 17.12.2026
 
 ### Neu

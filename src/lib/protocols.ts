@@ -13,7 +13,7 @@ function db() {
 // Stammlisten (aus fahrzeug-protokolle-v2)
 // ---------------------------------------------------------------------------
 
-export const SITE_NAME = 'Park&Fly Münchnerstrasse 60, 85467 Neuching'
+export const SITE_NAME = 'Park&Fly Münchner Strasse 60, 85467 Neuching'
 
 export const INSPECTION_CONDITIONS = ['Verschmutzung', 'Regen', 'Dunkelheit', 'Schlechtes Licht'] as const
 
