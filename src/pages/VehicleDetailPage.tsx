@@ -228,6 +228,7 @@ export function VehicleDetailPage() {
     try {
       await setKeyWithCustomer(b.id, value)
       setData((d) => (d ? { ...d, booking: { ...d.booking, key_with_customer: value } } : d))
+      load() // Aufgaben werden storniert bzw. wieder angelegt (seit 0.72.0)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -355,7 +356,7 @@ export function VehicleDetailPage() {
                 {b.key_with_customer ? (
                   <>
                     <div className="text-base font-bold">Beim Kunden</div>
-                    <div className="text-xs text-subtle">Kunde hat den Schlüssel mitgenommen, Fach bleibt leer</div>
+                    <div className="text-xs text-subtle">Kunde hat den Schlüssel mitgenommen, Fach bleibt leer, keine Aufgaben (Shuttle bleibt)</div>
                   </>
                 ) : (
                   <>

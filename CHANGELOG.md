@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.72.0 – 17.12.2026
+
+### Geändert
+- **Schlüssel beim Kunden = keine Aufgaben:** Hat der Kunde den Schlüssel mitgenommen (Schalter im Annahmeprotokoll oder auf der Fahrzeugseite), werden für die Buchung keine Aufgaben angelegt – weder aus gebuchten noch aus nachgebuchten Leistungen (Aufbereitung, Laden, Tanken). Schon vorhandene offene oder begonnene Aufgaben werden storniert. Kommt der Schlüssel doch zu uns (Schalter aus), entstehen die Aufgaben der gebuchten Leistungen wieder. Shuttle-Fahrten bleiben unberührt (Migration `key_with_customer_no_tasks`)
+
 ## 0.71.0 – 17.12.2026
 
 ### Geändert
