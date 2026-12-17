@@ -1,4 +1,5 @@
 // Gestaltete Mails (seit 0.75.0): Briefkopf mit Logo, Text aus der Vorlage, Signatur aus den Einstellungen.
+// Seit 0.75.1 steht unter dem Text nur die Signatur (ohne Logo und Firmenzeile).
 // Reine Funktionen, damit sie ohne Mailserver testbar sind. Das Logo hängt per CID an der Mail.
 
 export const LOGO_CID = 'parkhandling-logo'
@@ -42,7 +43,7 @@ export interface LayoutInput {
 /** Textfassung: Vorlage + Signatur nach dem Signatur-Trenner */
 export function layoutText({ body, signature }: LayoutInput): string {
   const sig = signature?.trim()
-  return sig ? `${body.trim()}\n\n-- \n${BRAND}\n\n${sig}\n` : `${body.trim()}\n`
+  return sig ? `${body.trim()}\n\n-- \n${sig}\n` : `${body.trim()}\n`
 }
 
 /** HTML-Fassung mit Briefkopf (Logo per CID) und Signatur */
@@ -65,11 +66,7 @@ ${paragraphsHtml(body, `${font}font-size:15px;line-height:1.5;margin:0 0 14px`)}
 </td></tr>
 ${sig ? `<tr><td style="padding:0 24px 24px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #ddd;padding-top:16px">
-    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td style="vertical-align:top;padding-right:12px"><img src="cid:${LOGO_CID}" width="40" height="34" alt="" style="display:block;border:0"></td>
-      <td style="vertical-align:top;${font}font-size:13px;font-weight:bold;padding-top:8px">${escapeHtml(BRAND)}</td>
-    </tr></table>
-    ${paragraphsHtml(sig, `${font}font-size:12px;line-height:1.5;color:#555;margin:10px 0 0`)}
+    ${paragraphsHtml(sig, `${font}font-size:12px;line-height:1.5;color:#555;margin:0 0 10px`)}
   </td></tr></table>
 </td></tr>` : ''}
 </table>

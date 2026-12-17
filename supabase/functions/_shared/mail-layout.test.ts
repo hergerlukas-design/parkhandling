@@ -6,12 +6,13 @@ const signature = 'Im Namen der\nCarHandling GmbH\nhttps://maps.app.goo.gl/abc\n
 Deno.test('Textfassung hängt die Signatur nach dem Trenner an', () => {
   assertEquals(layoutText({ body: 'Hallo\n' }), 'Hallo\n')
   const t = layoutText({ body: 'Hallo', signature })
-  assertStringIncludes(t, 'Hallo\n\n-- \nParkHandling Park & Fly MUC\n\nIm Namen der')
+  assertStringIncludes(t, 'Hallo\n\n-- \nIm Namen der')
 })
 
-Deno.test('HTML: Logo per CID, Text escaped, Links in der Signatur', () => {
+Deno.test('HTML: Logo nur im Briefkopf, Text escaped, Links in der Signatur', () => {
   const h = layoutHtml({ body: 'Guten Tag <Max>,\n\nanbei & mehr', signature })
-  assertStringIncludes(h, `cid:${LOGO_CID}`)
+  assertEquals(h.match(new RegExp(`cid:${LOGO_CID}`, 'g'))?.length, 1)
+  assertEquals(h.match(/ParkHandling Park &amp; Fly MUC/g)?.length, 1)
   assertStringIncludes(h, 'Guten Tag &lt;Max&gt;,')
   assertStringIncludes(h, 'anbei &amp; mehr')
   assertStringIncludes(h, 'href="mailto:fly@parkhandling.com"')

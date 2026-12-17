@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.75.1 – 17.12.2026
+
+### Geändert
+- **Protokoll-Mails:** Unter dem Text steht nur noch die Signatur. Das kleine Logo mit „ParkHandling Park & Fly MUC“ darüber ist weg; der Briefkopf oben bleibt
+
 ## 0.75.0 – 17.12.2026
 
 ### Neu
