@@ -5,7 +5,9 @@ import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { zoneOfSlot, type MapZone } from '../lib/siteMap'
 import { Button, ErrorList, TextInput } from '../components/ui'
 import { formatPickup } from '../lib/due'
-import { formatDate } from '../lib/format'
+import { formatDate, formatTime } from '../lib/format'
+import { useAuth } from '../lib/auth'
+import { intakeShuttle, loadBookingTrips, startShuttle, TRANSPORT_STATUS_LABEL, TRANSPORT_TYPE_LABEL, type BookingTrip } from '../lib/transport'
 import { getProtocol } from '../lib/protocols'
 import {
   getCheckinCandidate,
@@ -28,11 +30,13 @@ type Step = 'vehicle' | 'protocol' | 'place'
 
 type IntakeState = 'none' | 'draft' | 'final' | null
 
-function Stepper({ step, intake }: { step: Step; intake: IntakeState }) {
+function Stepper({ step, intake, shuttle }: { step: Step; intake: IntakeState; shuttle: boolean }) {
   const items: [string, boolean, boolean][] = [
     ['Protokoll', step === 'protocol', intake === 'final'],
     ['Platz wählen', step === 'place', false],
   ]
+  // Mit Shuttle zum Flughafen: dritter Schritt nach dem Parken (seit 0.67.0)
+  if (shuttle) items.push(['Shuttle starten', false, false])
   return (
     <ol className="hidden items-center gap-4 text-sm lg:flex">
       {items.map(([label, active, done]) => (
@@ -64,6 +68,10 @@ export function CheckinPage() {
   const [board, setBoard] = useState<BoardSlot[]>([])
   // offene Zone der Geländekarte bei der Platzwahl (null = Karte)
   const [zone, setZone] = useState<MapZone | null>(null)
+  const { profile } = useAuth()
+  // Offene Hinfahrt zum Flughafen dieser Buchung (Schritt „Shuttle starten“ nach dem Parken)
+  const [shuttle, setShuttle] = useState<BookingTrip | null>(null)
+  const [parked, setParked] = useState(false)
 
   // Einchecken erst nach abgeschlossenem (unterschriebenem) Annahmeprotokoll
   const step: Step = !booking ? 'vehicle' : intake === 'final' ? 'place' : 'protocol'
@@ -85,6 +93,32 @@ export function CheckinPage() {
         setErrors([`Annahmeprotokoll konnte nicht geprüft werden: ${e.message}`])
       })
   }, [booking])
+
+  useEffect(() => {
+    setShuttle(null)
+    if (!booking) return
+    let cancelled = false
+    loadBookingTrips(booking.id)
+      .then((trips) => !cancelled && setShuttle(intakeShuttle(trips)))
+      .catch(() => undefined) // Shuttle-Schritt ist optional
+    return () => {
+      cancelled = true
+    }
+  }, [booking])
+
+  async function startTrip() {
+    if (!shuttle) return
+    setBusy(true)
+    setErrors([])
+    try {
+      await startShuttle(shuttle, profile?.id ?? null)
+      navigate(`/shuttle?ansicht=fahrer&fahrt=${shuttle.job_id}`)
+    } catch (e) {
+      setErrors([(e as Error).message])
+    } finally {
+      setBusy(false)
+    }
+  }
 
   // Buchung aus URL übernehmen
   useEffect(() => {
@@ -183,9 +217,10 @@ export function CheckinPage() {
         : []
       const all = [...extra, ...res.warnings]
       const keyTodo = keyHint(res.from, res.to, res.key_with_customer)
-      if (all.length || keyTodo) {
+      if (all.length || keyTodo || shuttle) {
         setHint(keyTodo)
         setWarnings(all)
+        setParked(true)
       } else navigate(`/fahrzeuge/${booking.id}`)
     } catch (e) {
       setErrors([(e as Error).message])
@@ -219,8 +254,28 @@ export function CheckinPage() {
             {warnings.map((w) => <li key={w}>{w}</li>)}
           </ul>
         )}
+        {parked && shuttle && (
+          <section className="flex flex-col gap-3 rounded-2xl border border-accent bg-surface p-4 shadow-sm">
+            <div>
+              <p className="text-xs font-semibold text-accent">Nächster Schritt</p>
+              <h2 className="text-lg font-semibold">Shuttle zum Flughafen</h2>
+              <p className="text-sm text-subtle">
+                {TRANSPORT_TYPE_LABEL[shuttle.type]} {formatTime(shuttle.scheduled_at)} · {shuttle.persons} {shuttle.persons === 1 ? 'Person' : 'Personen'} · {TRANSPORT_STATUS_LABEL[shuttle.status]}
+              </p>
+            </div>
+            <ErrorList errors={errors} />
+            <div className="flex flex-wrap gap-2">
+              {shuttle.status === 'underway' ? (
+                <Button variant="primary" onClick={() => navigate(`/shuttle?ansicht=fahrer&fahrt=${shuttle.job_id}`)}>Zur Fahrt (unterwegs)</Button>
+              ) : (
+                <Button variant="primary" disabled={busy} onClick={() => void startTrip()}>{busy ? 'Startet …' : 'Shuttle starten'}</Button>
+              )}
+              <Button onClick={() => navigate(`/shuttle?fahrt=${shuttle.job_id}`)}>Fahrt ansehen</Button>
+            </div>
+          </section>
+        )}
         <div className="flex gap-2">
-          <Button variant="primary" onClick={() => navigate(`/fahrzeuge/${booking.id}`)}>Zum Fahrzeug</Button>
+          <Button variant={parked && shuttle ? 'secondary' : 'primary'} onClick={() => navigate(`/fahrzeuge/${booking.id}`)}>Zum Fahrzeug</Button>
           <Button onClick={() => navigate('/lageplan')}>Parkplätze</Button>
         </div>
       </div>
@@ -235,7 +290,7 @@ export function CheckinPage() {
           <Icon name="close" className="size-5" /> Abbrechen
         </button>
         <h1 className="text-lg font-semibold">Fahrzeug parken</h1>
-        <div className="ml-auto"><Stepper step={step} intake={intake} /></div>
+        <div className="ml-auto"><Stepper step={step} intake={intake} shuttle={!!shuttle} /></div>
       </header>
 
       <div className="grid flex-1 gap-4 p-4 md:p-6 lg:grid-cols-[minmax(0,26rem)_1fr]">

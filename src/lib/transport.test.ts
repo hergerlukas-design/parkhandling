@@ -3,6 +3,7 @@ import {
   capacityState,
   driverOrder,
   groupByDay,
+  intakeShuttle,
   weekRange,
   moveTargets,
   nextStatus,
@@ -14,6 +15,7 @@ import {
   splitByDirection,
   summarize,
   waitAfterLanding,
+  type BookingTrip,
   type TransportJob,
   type TransportPassenger,
 } from './transport'
@@ -192,5 +194,30 @@ describe('Shuttle-Wochenübersicht', () => {
     expect(days[1].summary.trips).toBe(2)
     expect(days[2].jobs.map((j) => j.id)).toEqual([midnight.id])
     expect(days[6].day).toBe('2026-12-20')
+  })
+})
+
+describe('Shuttle nach der Annahme', () => {
+  const trip = (patch: Partial<BookingTrip>): BookingTrip => ({
+    passenger_id: 'p', job_id: 'j', type: 'shuttle_slot', direction: 'to_airport',
+    scheduled_at: '2026-12-17T10:00:00Z', status: 'planned', persons: 2, manual: false, ...patch,
+  })
+
+  it('nimmt die offene Hinfahrt', () => {
+    const back = trip({ job_id: 'rueck', direction: 'from_airport', scheduled_at: '2026-12-20T10:00:00Z' })
+    const hin = trip({ job_id: 'hin' })
+    expect(intakeShuttle([back, hin])?.job_id).toBe('hin')
+  })
+
+  it('ignoriert erledigte, stornierte und Hol- & Bring', () => {
+    expect(intakeShuttle([
+      trip({ status: 'done' }),
+      trip({ status: 'cancelled' }),
+      trip({ type: 'pickup_delivery' }),
+    ])).toBeNull()
+  })
+
+  it('unterwegs bleibt sichtbar, Auf Abruf zählt mit', () => {
+    expect(intakeShuttle([trip({ job_id: 'x', status: 'underway', type: 'premium_on_demand' })])?.job_id).toBe('x')
   })
 })

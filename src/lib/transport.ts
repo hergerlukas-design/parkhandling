@@ -253,6 +253,19 @@ export async function loadTransportBoard(from: string, to: string): Promise<Tran
   return (data ?? []) as TransportJob[]
 }
 
+/** Shuttle zum Flughafen nach der Annahme (seit 0.67.0): offene Hinfahrt, ohne Hol- & Bring */
+export function intakeShuttle(trips: BookingTrip[]): BookingTrip | null {
+  return trips
+    .filter((t) => t.direction === 'to_airport' && !isValet(t) && t.status !== 'done' && t.status !== 'cancelled')
+    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))[0] ?? null
+}
+
+/** Shuttle losfahren: ohne eingeteilten Fahrer (geplant) wird, wer losfährt, Fahrer */
+export async function startShuttle(trip: Pick<BookingTrip, 'job_id' | 'status'>, me: string | null): Promise<void> {
+  if (trip.status === 'underway') return
+  await setJobStatus(trip.job_id, 'underway', trip.status === 'planned' ? me : null)
+}
+
 export async function loadBookingTrips(bookingId: string): Promise<BookingTrip[]> {
   const { data, error } = await db().rpc('booking_transport', { p_booking_id: bookingId })
   if (error) throw new Error(error.message)
