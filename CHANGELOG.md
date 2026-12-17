@@ -3,6 +3,32 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.62.2 – 17.12.2026
+
+### Geändert
+- **Buchungen auf dem iPad als Karten:** Auf Touch-Geräten (iPad) zeigt „Buchungen“ jetzt die Karten wie auf dem Smartphone, nebeneinander in zwei Spalten (auf großen iPads quer in drei). Am Rechner mit Maus bleibt die Tabelle
+
+## 0.62.1 – 17.12.2026
+
+### Geändert
+- **Neue Namen für die Außenbereiche:** „Außen vorne“ heißt jetzt **Hof**, „Außen rechts“ heißt **Parkplatz Nord** (Geländekarte, Platzansicht, Fahrzeug, Dashboard, Einstellungen)
+
+## 0.62.0 – 17.12.2026
+
+### Neu
+- **Grund für gesperrte Plätze:** Beim Sperren eines Platzes kann ein Grund eingetragen werden (optional, z. B. „Wasserschaden“). Er steht in der Platzansicht, beim Hovern über dem Platz und in der Meldung, wenn jemand dort parken will. Beim Freigeben wird der Grund gelöscht
+
+## 0.61.2 – 17.12.2026
+
+### Geändert
+- **Parken abbrechen führt zurück:** „Abbrechen“ in „Fahrzeug parken“ geht dorthin zurück, woher man kam (z. B. von „Ankünfte“ im Dashboard), statt immer auf die Parkplätze. Nur ohne vorherige Seite geht es zu den Parkplätzen
+- **Ort im Protokoll:** Vorgabe ist jetzt „Park&Fly Münchnerstrasse 60, 85467 Neuching“ (bei der Rückgabe mit „→ Kunde“). Bereits gespeicherte Protokolle behalten ihren Ort
+- **Protokoll-Kopfzeile bleibt stehen:** Kennzeichen, Speicherstatus und PDF-Knopf bleiben beim Scrollen im Annahme- und Rückgabeprotokoll oben sichtbar
+- **Kein Tank-Foto ohne Zustand:** Ist „Zustand erfassen“ aus, entfällt das Foto Tank-/Ladestand im Formular und im PDF
+- **Uhrzeit bei der Unterschrift im PDF:** Unter den Unterschriften steht jetzt Datum und Uhrzeit des Abschlusses (z. B. „17.12.2026, 14:35 Uhr“), auch bei der Rückgabe
+- **Fehler beim Abschließen unten:** Fehlt beim Abschließen etwas (z. B. Unterschrift, Kilometerstand), erscheinen die Hinweise direkt über dem Knopf „Abschließen“ statt oben auf der Seite
+- **Nach dem Abschließen nach oben:** Ist das Protokoll abgeschlossen, scrollt die Seite zum Abschluss-Kasten oben, wo bei der Annahme „Parken auf …“ steht. Darunter zeigt die Annahme jetzt gleich die Geländekarte: Zone und Platz antippen führt direkt zum Parken auf diesem Platz
+
 ## 0.61.1 – 15.12.2026
 
 ### Geändert

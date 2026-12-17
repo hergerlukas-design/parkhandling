@@ -37,7 +37,7 @@ import {
   normalizeDamage,
   PDF_SLOT,
   pendingSlotItems,
-  PHOTO_SLOTS,
+  photoSlots,
   preferLinkedSignatures,
   PROTOCOL_TITLE,
   saveDraft,
@@ -53,7 +53,8 @@ import {
   type ProtocolRow,
   type SlotMedia,
 } from '../lib/protocols'
-import { getCheckinCandidate, keyHint, moveVehicle, recommendedSuggestion, suggestLocations, type Suggestion } from '../lib/siteplan'
+import { getCheckinCandidate, keyHint, loadBoard, lockedMessage, moveVehicle, recommendedSuggestion, subscribeBoard, suggestLocations, type BoardSlot, type Suggestion } from '../lib/siteplan'
+import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
 import { bookingWarnings } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
@@ -237,6 +238,11 @@ export function ProtocolPage() {
   const [form, setForm] = useState<ProtocolForm | null>(null)
   const [media, setMedia] = useState<SlotMedia[]>([])
   const [errors, setErrors] = useState<string[]>([])
+  // Fehler beim Abschließen: unten direkt über dem Knopf, wo man gerade tippt
+  const [finalizeErrors, setFinalizeErrors] = useState<string[]>([])
+  // Nach dem Abschließen nach oben zum Abschluss-Kasten (dort „Parken“) scrollen
+  const doneRef = useRef<HTMLDivElement>(null)
+  const [scrollToDone, setScrollToDone] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [signing, setSigning] = useState<typeof SIGNATURE_STAFF | typeof SIGNATURE_CUSTOMER | null>(null)
   const [pdf, setPdf] = useState<{ blob: Blob; filename: string } | null>(null)
@@ -265,6 +271,12 @@ export function ProtocolPage() {
 
   useUpdateBlocker(!!row && !isFinal, PROTOCOL_TITLE[type])
 
+  useEffect(() => {
+    if (!scrollToDone || !isFinal || !doneRef.current) return
+    doneRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setScrollToDone(false)
+  }, [scrollToDone, isFinal])
+
   // Nach der Annahme direkt den passenden Stellplatz vorschlagen
   const [recommendation, setRecommendation] = useState<Suggestion | null>(null)
   const recommendFor = type === 'intake' && isFinal && booking && (booking.status === 'booked' || booking.status === 'arrived')
@@ -281,6 +293,16 @@ export function ProtocolPage() {
     return () => {
       cancelled = true
     }
+  }, [recommendFor])
+
+  // Geländekarte unter dem Abschluss: Platz antippen → weiter zum Parken mit diesem Platz (live)
+  const [board, setBoard] = useState<BoardSlot[]>([])
+  const [pickError, setPickError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!recommendFor) return
+    const reload = () => loadBoard().then(setBoard).catch(() => undefined) // Karte ist optional; „Weiter zum Parken“ geht immer
+    reload()
+    return subscribeBoard(reload)
   }, [recommendFor])
 
   // Laden: Buchung, ggf. Annahme, Protokoll (Entwurf anlegen), lokalen Entwurf wiederherstellen
@@ -436,12 +458,14 @@ export function ProtocolPage() {
       customer: hasSlot(SIGNATURE_CUSTOMER),
     })
     if (unsavedDamages > 0) problems.unshift('Schäden noch nicht gespeichert: jeweils „Speichern“ drücken')
-    setErrors(problems)
+    setErrors([])
+    setFinalizeErrors(problems)
     if (problems.length) return
     setBusy('Protokoll wird abgeschlossen …')
     try {
       const final = await finalizeProtocol(row.id, form)
       setRow(final)
+      setScrollToDone(true)
       // Rechner-Buchungen: Annahme bzw. Rückgabe an CarHandling melden (Ticket zeigt dann denselben Stand)
       void reportCheckin(row.booking_id)
       await del(draftKey(row.booking_id, row.type)).catch(() => undefined)
@@ -453,7 +477,7 @@ export function ProtocolPage() {
       // Übergabe: mit der Unterschrift ist das Fahrzeug übergeben, Buchung abschließen
       if (type === 'handover' && booking?.status !== 'completed') await handOver()
     } catch (e) {
-      setErrors([(e as Error).message])
+      setFinalizeErrors([(e as Error).message])
     } finally {
       setBusy(null)
     }
@@ -560,7 +584,8 @@ export function ProtocolPage() {
 
   return (
     <div className="mx-auto flex max-w-screen-2xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      {/* Kopfzeile bleibt beim Scrollen im Protokoll stehen */}
+      <header className="sticky top-0 z-20 -mx-4 -mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-ground/95 px-4 py-3 backdrop-blur md:-mx-6 md:-mt-6 md:px-6">
         <div className="flex items-center gap-3">
           <Link to={`/fahrzeuge/${booking.id}`} className="touch-target flex items-center justify-center rounded-lg hover:bg-chip" aria-label="Zurück">
             <Icon name="back" />
@@ -599,7 +624,7 @@ export function ProtocolPage() {
       <ErrorList errors={errors} />
 
       {isFinal && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+        <div ref={doneRef} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
           <div className="text-sm">
             <p className="font-semibold">{title} abgeschlossen – nicht mehr änderbar.</p>
             <p className="text-subtle">
@@ -641,6 +666,25 @@ export function ProtocolPage() {
               <Button variant="primary" onClick={() => navigate(`/fahrzeuge/${booking.id}`)}>Zum Fahrzeug</Button>
             )}
           </div>
+          {type === 'intake' && canCheckIn && board.length > 0 && (
+            <div className="flex w-full flex-col gap-2 border-t border-line pt-3">
+              <p className="text-sm text-subtle">Oder Platz auf der Karte wählen:</p>
+              {pickError && <p role="alert" className="text-sm text-danger">{pickError}</p>}
+              <PlacePicker
+                slots={board}
+                chosenId={checkinSlot ? board.find((b) => b.code === checkinSlot)?.id ?? null : null}
+                onPick={(slot) => {
+                  const why = slot.occupancy >= slot.capacity ? `${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`
+                    : slot.locked ? lockedMessage(slot)
+                      : slot.status === 'blocked' ? `${slot.code} ist nur mit Umparken erreichbar.`
+                        : slot.area === 'transit' ? '„Unterwegs“ ist kein Parkplatz.'
+                          : null
+                  setPickError(why)
+                  if (!why) navigate(`/einchecken?booking=${booking.id}&platz=${encodeURIComponent(slot.code)}`)
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -728,7 +772,7 @@ export function ProtocolPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <Section title="Fotos">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-              {PHOTO_SLOTS.map(({ slot, label }) => (
+              {photoSlots(form.condition_recorded).map(({ slot, label }) => (
                 <div key={slot} className={`flex flex-col gap-2 rounded-xl border p-2 ${hasSlot(slot) ? 'border-ok/50 bg-ok-soft' : 'border-dashed border-line-strong'}`}>
                   <span className="text-sm font-semibold">{slot === 'anzeige' ? gaugePhotoLabel(fuel) : label}{hasSlot(slot) ? ' ✓' : ''}</span>
                   <SlotPreview media={latest.get(slot)} pending={latestPending.get(slot)} />
@@ -831,6 +875,7 @@ export function ProtocolPage() {
                 ? 'Kunde bestätigt den dokumentierten Zustand und die gebuchten Leistungen.'
                 : 'Kunde bestätigt die Rückgabe des Fahrzeugs im dokumentierten Zustand.'}
             </p>
+            <ErrorList errors={finalizeErrors} />
             {!isFinal && (
               <>
                 <Button variant="primary" className="w-full" onClick={() => void finalize()} disabled={!!busy}>

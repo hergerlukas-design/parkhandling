@@ -743,8 +743,11 @@ async function drawSignatures(
   sigImgCarrier: PDFImage | null = null
 ) {
   const dateLang = _lang === 'en' ? 'en-GB' : 'de-DE'
+  // Datum und Uhrzeit der Unterschrift (Abschluss), immer in deutscher Ortszeit
   const dateStr = data.inspection_date
-    ? new Date(data.inspection_date).toLocaleDateString(dateLang)
+    ? new Date(data.inspection_date).toLocaleString(dateLang, {
+      timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    }) + (_lang === 'en' ? '' : ' Uhr')
     : ''
 
   if (data.protocol_type === 'annahme') {
@@ -807,6 +810,10 @@ async function drawSignatures(
         page.drawText(safe(col.name), {
           x: col.x + mm(1), y: sigY + mm(2), size: 8, font: fonts.regular, color: C_BLACK,
         })
+      }
+      if (dateStr) {
+        const dw = fonts.regular.widthOfTextAtSize(dateStr, 7)
+        page.drawText(dateStr, { x: col.x + w - mm(1) - dw, y: sigY + mm(2), size: 7, font: fonts.regular, color: C_LABEL })
       }
       if (col.img) {
         const aspect = col.img.width / col.img.height

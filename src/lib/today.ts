@@ -231,8 +231,8 @@ export function buildToday(
   const capacity = (
     [
       ['Halle (Premium)', (s: BoardSlot) => s.area === 'hall'],
-      ['Außen vorne', (s: BoardSlot) => s.area === 'outdoor_a'],
-      ['Außen rechts', (s: BoardSlot) => s.area === 'outdoor_b'],
+      ['Hof', (s: BoardSlot) => s.area === 'outdoor_a'],
+      ['Parkplatz Nord', (s: BoardSlot) => s.area === 'outdoor_b'],
     ] as const
   ).map(([label, match]) => {
     const area = slots.filter(match)

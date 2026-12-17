@@ -13,7 +13,7 @@ function db() {
 // Stammlisten (aus fahrzeug-protokolle-v2)
 // ---------------------------------------------------------------------------
 
-export const SITE_NAME = 'Park & Fly Flughafen München'
+export const SITE_NAME = 'Park&Fly Münchnerstrasse 60, 85467 Neuching'
 
 export const INSPECTION_CONDITIONS = ['Verschmutzung', 'Regen', 'Dunkelheit', 'Schlechtes Licht'] as const
 
@@ -37,6 +37,11 @@ export const PHOTO_SLOTS = [
   { slot: 'rechts', label: 'Rechts' },
   { slot: 'anzeige', label: 'Tank-/Ladestand' },
 ] as const
+
+/** Foto-Slots des Formulars: ohne Zustandserfassung entfällt das Tank-/Ladestand-Foto */
+export function photoSlots(conditionRecorded: boolean) {
+  return conditionRecorded ? PHOTO_SLOTS : PHOTO_SLOTS.filter((s) => s.slot !== 'anzeige')
+}
 
 /** Bis 0.27: Foto vom Fahrzeugschein; vorhandene Fotos erscheinen unter „Weitere Fotos“ */
 export const LEGACY_SCHEIN_SLOT = 'schein'
@@ -360,7 +365,7 @@ export function buildPdfData(input: {
 }): PdfData {
   const { type, form, booking, slotUrls } = input
   const photos: Record<string, string> = {}
-  for (const { slot } of PHOTO_SLOTS) if (slotUrls[slot]) photos[slot] = slotUrls[slot]
+  for (const { slot } of photoSlots(form.condition_recorded)) if (slotUrls[slot]) photos[slot] = slotUrls[slot]
   for (const [k, v] of Object.entries(slotUrls)) if (k.startsWith('zusatz_')) photos[k] = v
   form.damages.forEach((d, i) => {
     const url = slotUrls[damageSlot(d.id)]

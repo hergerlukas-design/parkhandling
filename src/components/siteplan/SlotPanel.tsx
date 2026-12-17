@@ -47,6 +47,7 @@ export function SlotPanel({
           {occupied
             ? 'Platz ist gesperrt. Das Fahrzeug kann bleiben, danach wird hier nicht mehr geparkt.'
             : 'Platz ist gesperrt. Hier wird nicht geparkt und nichts vorgeschlagen.'}
+          {slot.locked_reason && <><br /><span className="font-semibold">Grund: {slot.locked_reason}</span></>}
         </p>
       )}
       {occupied ? (
