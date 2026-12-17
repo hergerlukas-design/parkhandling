@@ -3,6 +3,31 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.72.0 – 17.12.2026
+
+### Geändert
+- **Schlüssel beim Kunden = keine Aufgaben:** Hat der Kunde den Schlüssel mitgenommen (Schalter im Annahmeprotokoll oder auf der Fahrzeugseite), werden für die Buchung keine Aufgaben angelegt – weder aus gebuchten noch aus nachgebuchten Leistungen (Aufbereitung, Laden, Tanken). Schon vorhandene offene oder begonnene Aufgaben werden storniert. Kommt der Schlüssel doch zu uns (Schalter aus), entstehen die Aufgaben der gebuchten Leistungen wieder. Shuttle-Fahrten bleiben unberührt (Migration `key_with_customer_no_tasks`)
+
+## 0.71.0 – 17.12.2026
+
+### Geändert
+- **Neue Platz-Codes außen:** Hof-Plätze heißen jetzt **H1-01 …** (vorher A1-01), Parkplatz Nord **N1-01 …** (vorher B1-01). Gilt für Lageplan, Schlüsselfächer, QR-Etiketten und neu angelegte Plätze (Migration `outdoor_codes_hof_nord`). Bereits gedruckte Schilder und Schlüsselanhänger mit A/B werden beim Scannen weiterhin erkannt und auf H/N umgesetzt. Neue Etiketten lassen sich über die Seite /schluesselanhaenger drucken
+
+## 0.70.0 – 17.12.2026
+
+### Geändert
+- **Hof zuerst:** Beim Parken (und in der Empfehlung im Annahmeprotokoll) wird für alle Außen-Buchungen – Outdoor und Outdoor mit Car-Cover – zuerst ein freier Platz im **Hof** vorgeschlagen, bis der Hof voll ist. Erst dann kommt **Parkplatz Nord**. Bisher bekam Outdoor (Economy) direkt Parkplatz Nord vorgeschlagen. Halle unverändert
+
+## 0.69.2 – 17.12.2026
+
+### Geändert
+- **Übersicht:** Der Knopf heißt nur noch „Shuttle“, ohne Uhrzeit (die Uhrzeit steht weiter im Tooltip)
+
+## 0.69.1 – 17.12.2026
+
+### Behoben
+- **Schlüssel im PDF:** Hat der Kunde den Schlüssel mitgenommen, steht im Annahme-PDF unter Bemerkungen „Schlüssel: vom Kunden mitgenommen (Zustand daher nicht erfasst)“
+
 ## 0.69.0 – 17.12.2026
 
 ### Neu

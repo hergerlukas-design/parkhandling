@@ -209,6 +209,14 @@ describe('pickSlotUrls / buildPdfData', () => {
     expect([h.drive, h.fuel_level, h.charge_level]).toEqual(['Hybrid', 5, 70])
   })
 
+  it('vermerkt im Annahme-PDF, dass der Kunde den Schlüssel mitgenommen hat', () => {
+    const base = { status: 'final' as const, slotUrls: {}, inspectionDate: '2026-10-06T08:00:00Z', form: form({ condition_recorded: false }) }
+    const taken = { ...booking, key_with_customer: true }
+    expect(buildPdfData({ ...base, type: 'intake', booking: taken }).remarks).toContain('Schlüssel: vom Kunden mitgenommen')
+    expect(buildPdfData({ ...base, type: 'intake', booking }).remarks).not.toContain('Schlüssel')
+    expect(buildPdfData({ ...base, type: 'handover', booking: taken }).remarks).not.toContain('Schlüssel')
+  })
+
   it('lässt den Zustand im PDF weg, wenn er ausgeschaltet ist', () => {
     const base = { type: 'intake' as const, status: 'final' as const, booking, slotUrls: {}, inspectionDate: '2026-10-06T08:00:00Z' }
     const d = buildPdfData({ ...base, form: form({ condition_recorded: false, fuel_level: 5, conditions: ['Regen'] }) })

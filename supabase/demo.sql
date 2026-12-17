@@ -73,15 +73,15 @@ begin
     elsif i <= 17 then
       ptype := 'outdoor_cover';
       end_day := (i * 2) % 14;
-      loc_code := format('A1-%s', lpad((i + 7)::text, 2, '0'));
+      loc_code := format('H1-%s', lpad((i + 7)::text, 2, '0'));
     elsif i <= 27 then
       ptype := 'outdoor_cover';
       end_day := (i * 3) % 14;
-      loc_code := format('A%s-%s', 1 + (i % 2), lpad((i - 15)::text, 2, '0'));
+      loc_code := format('H%s-%s', 1 + (i % 2), lpad((i - 15)::text, 2, '0'));
     elsif i <= 35 then
       ptype := 'outdoor';
       end_day := (i * 5) % 14;
-      loc_code := format('B%s-%s', 1 + (i % 2), lpad((i - 25)::text, 2, '0'));
+      loc_code := format('N%s-%s', 1 + (i % 2), lpad((i - 25)::text, 2, '0'));
     else
       -- künftige Ankünfte
       ptype := (array['indoor', 'outdoor_cover', 'outdoor'])[1 + i % 3];

@@ -764,7 +764,7 @@ export function ProtocolPage() {
               <div className="min-w-0">
                 <h2 className="font-semibold">Schlüssel</h2>
                 <p className={`text-sm ${keyTaken ? 'text-warn-ink' : 'text-subtle'}`}>
-                  {keyTaken ? 'Kunde hat den Schlüssel mitgenommen. Fach bleibt leer, Zustand wird nicht erfasst.' : 'Schlüssel bleibt bei uns.'}
+                  {keyTaken ? 'Kunde hat den Schlüssel mitgenommen. Fach bleibt leer, Zustand wird nicht erfasst, gebuchte Leistungen werden nicht als Aufgaben angelegt (Shuttle bleibt).' : 'Schlüssel bleibt bei uns.'}
                 </p>
               </div>
               <Switch

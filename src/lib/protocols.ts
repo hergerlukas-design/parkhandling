@@ -381,6 +381,10 @@ export function buildPdfData(input: {
   }
 
   const remarks = [
+    // Seit 0.69.1: Schlüssel beim Kunden steht im Annahme-PDF
+    type === 'intake' && booking.key_with_customer
+      ? `Schlüssel: vom Kunden mitgenommen${form.condition_recorded ? '' : ' (Zustand daher nicht erfasst)'}`
+      : '',
     type === 'intake' && form.customer_signer_name ? `Fahrzeug übergeben von: ${form.customer_signer_name}` : '',
     type === 'handover' && booking.payment_override_reason && booking.payment_status !== 'paid'
       ? `Übergabe ohne Zahlung freigegeben (Admin): ${booking.payment_override_reason}`

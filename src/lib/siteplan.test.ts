@@ -4,9 +4,16 @@ import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, key
 describe('parseScan', () => {
   it('erkennt Schlüssel- und Stellplatz-QR-Codes', () => {
     expect(parseScan('PF-KEY:R1-E1')).toEqual({ kind: 'key', code: 'R1-E1' })
-    expect(parseScan('pf-key:a1-07')).toEqual({ kind: 'key', code: 'A1-07' })
+    expect(parseScan('pf-key:h1-07')).toEqual({ kind: 'key', code: 'H1-07' })
+    expect(parseScan('PF-LOC:N2-03')).toEqual({ kind: 'location', code: 'N2-03' })
     expect(parseScan('pf-loc:r3-e1')).toEqual({ kind: 'location', code: 'R3-E1' })
-    expect(parseScan('A1-07')).toEqual({ kind: 'location', code: 'A1-07' })
+    expect(parseScan('H1-07')).toEqual({ kind: 'location', code: 'H1-07' })
+    expect(parseScan('W-UEB')).toEqual({ kind: 'location', code: 'W-UEB' })
+  })
+  it('liest alte Schilder mit A (Hof) und B (Parkplatz Nord) als H und N', () => {
+    expect(parseScan('pf-key:a1-07')).toEqual({ kind: 'key', code: 'H1-07' })
+    expect(parseScan('PF-LOC:B2-24')).toEqual({ kind: 'location', code: 'N2-24' })
+    expect(parseScan('A1-07')).toEqual({ kind: 'location', code: 'H1-07' })
     expect(parseScan('W-UEB')).toEqual({ kind: 'location', code: 'W-UEB' })
   })
   it('kennt keine Schlüsselanhänger für Arbeits-, Puffer- und Transitplätze', () => {
@@ -27,19 +34,19 @@ describe('parseScan', () => {
 
 describe('Schlüsselfächer', () => {
   it('gibt es nur für Halle und Außenflächen', () => {
-    expect(['R1-E1', 'R8-E3', 'A1-07', 'B2-24'].every(hasKeySlot)).toBe(true)
+    expect(['R1-E1', 'R8-E3', 'H1-07', 'N2-24'].every(hasKeySlot)).toBe(true)
     expect(['W-AUF1', 'P-01', 'T-VAL', null].some(hasKeySlot)).toBe(false)
   })
   it('sagt, was nach einer Bewegung mit dem Schlüssel passiert', () => {
     expect(keyHint('W-UEB', 'R1-E1')).toBe('Schlüssel ins Fach R1-E1 legen.')
-    expect(keyHint(null, 'A1-07')).toBe('Schlüssel ins Fach A1-07 legen.')
+    expect(keyHint(null, 'H1-07')).toBe('Schlüssel ins Fach H1-07 legen.')
     expect(keyHint('R1-E1', 'R4-E2')).toBe('Schlüssel mitnehmen: Fach R1-E1 → Fach R4-E2.')
     expect(keyHint('R1-E1', 'W-AUF1')).toBe('Schlüssel aus Fach R1-E1 nehmen, er geht mit dem Fahrzeug.')
     expect(keyHint('R1-E1', null)).toBe('Schlüssel aus Fach R1-E1 nehmen und mit dem Fahrzeug übergeben.')
     expect(keyHint('W-AUF1', 'P-01')).toBeNull()
     // Kunde hat den Schlüssel mitgenommen: nichts umzulegen
     expect(keyHint('R1-E1', 'R4-E2', true)).toBeNull()
-    expect(keyHint(null, 'A1-07', true)).toBeNull()
+    expect(keyHint(null, 'H1-07', true)).toBeNull()
     expect(keyHint(null, 'W-AUF1')).toBeNull()
   })
   it('meldet unbekannte Inhalte', () => {
@@ -59,16 +66,25 @@ describe('Platzvorschläge', () => {
   const sug = (code: string, kind: Suggestion['kind']): Suggestion =>
     ({ location_id: code, code, kind, reason: '', moves: 0, score: 0 })
 
-  it('schlägt außen freie Plätze im passenden Bereich vor, dazu einen Puffer', () => {
+  it('füllt außen zuerst den Hof, dann Parkplatz Nord, dazu einen Puffer', () => {
     const board = [
+      slot('B1-01', 'outdoor_b'),
       slot('A1-01', 'outdoor_a', { status: 'occupied' }),
       slot('A1-02', 'outdoor_a'),
-      slot('B1-01', 'outdoor_b'),
       slot('P-01', 'buffer'),
       slot('P-02', 'buffer'),
     ]
-    expect(outdoorSuggestions(board, 'outdoor_cover').map((s) => s.code)).toEqual(['A1-02', 'P-01'])
-    expect(outdoorSuggestions(board, 'outdoor').map((s) => s.code)).toEqual(['B1-01', 'P-01'])
+    expect(outdoorSuggestions(board, 'outdoor_cover').map((s) => s.code)).toEqual(['A1-02', 'B1-01', 'P-01'])
+    const economy = outdoorSuggestions(board, 'outdoor')
+    expect(economy.map((s) => s.code)).toEqual(['A1-02', 'B1-01', 'P-01'])
+    expect(recommendedSuggestion(economy)?.code).toBe('A1-02')
+  })
+
+  it('Hof voll: Parkplatz Nord wird empfohlen', () => {
+    const board = [slot('A1-01', 'outdoor_a', { status: 'occupied' }), slot('B1-01', 'outdoor_b'), slot('B1-02', 'outdoor_b')]
+    const list = outdoorSuggestions(board, 'outdoor')
+    expect(recommendedSuggestion(list)?.code).toBe('B1-01')
+    expect(list[0].reason).toContain('Hof ist voll')
   })
 
   it('schlägt gesperrte Außenplätze nicht vor', () => {
