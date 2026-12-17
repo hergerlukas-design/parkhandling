@@ -1,4 +1,4 @@
--- Tageszugänge: QR-Freischaltung (Dashboard, seit 0.41.0) und Scanner-PIN (0.41.0)
+-- Tageszugänge: QR-Freischaltung (Dispo, seit 0.41.0) und Scanner-PIN (0.41.0)
 \set ON_ERROR_STOP 1
 \o /dev/null
 
@@ -63,7 +63,7 @@ exception when insufficient_privilege then null;
 end;
 $$;
 
--- 4) Anonymes Gerät löst ein → ganzes Dashboard (staff) bis Tagesende
+-- 4) Anonymes Gerät löst ein → ganze Dispo (staff) bis Tagesende
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000098003';
 set request.jwt.claims = '{"is_anonymous": true}';
 select pg_temp.assert_eq(public.is_staff(), false, 'vor dem Einlösen kein Zugriff');
@@ -71,7 +71,7 @@ select public.redeem_helper_invite(upper(:'code'));
 select pg_temp.assert_eq(public.is_staff(), true, 'Tageszugang hat Zugriff');
 select pg_temp.assert_eq(public.is_personnel(), false, 'Tageszugang ist kein festes Personal');
 reset role;
-select pg_temp.assert_eq((select roles from public.profiles where id = '00000000-0000-0000-0000-000000098003'), array['staff'], 'Rolle staff (ganzes Dashboard)');
+select pg_temp.assert_eq((select roles from public.profiles where id = '00000000-0000-0000-0000-000000098003'), array['staff'], 'Rolle staff (ganze Dispo)');
 select pg_temp.assert_eq((select display_name from public.profiles where id = '00000000-0000-0000-0000-000000098003'), 'Max Aushilfe', 'Name');
 select pg_temp.assert_eq((select role from public.profiles where id = '00000000-0000-0000-0000-000000098003'), 'staff', 'abgeleitete Spalte role');
 

@@ -60,8 +60,8 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'Park & Fly Manager',
-        short_name: 'Park & Fly',
+        name: 'Park & Fly Dispo',
+        short_name: 'Dispo',
         description: 'Interne Steuerung des Park & Fly Betriebs',
         lang: 'de',
         start_url: '/',

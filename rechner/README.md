@@ -1,6 +1,6 @@
 # Buchungsrechner (Kundenseiten und Mitarbeiterseiten)
 
-Statischer Stand des öffentlichen Buchungsrechners [parkhandling-rechner.pplx.app](https://parkhandling-rechner.pplx.app), übernommen am 01.12.2026 aus den veröffentlichten Dateien. Ziel: Rechner und Dashboard liegen im selben Repo und später auf einem gemeinsamen Backend (CarHandling-Supabase `orqkeiveksshijktxepv`).
+Statischer Stand des öffentlichen Buchungsrechners [parkhandling-rechner.pplx.app](https://parkhandling-rechner.pplx.app), übernommen am 01.12.2026 aus den veröffentlichten Dateien. Ziel: Rechner und Dispo liegen im selben Repo und später auf einem gemeinsamen Backend (CarHandling-Supabase `orqkeiveksshijktxepv`).
 
 ## Herkunft und Bereinigung
 

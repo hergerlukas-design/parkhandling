@@ -1,4 +1,4 @@
-# Buchungen aus dem CarHandling-Backend ins Dashboard
+# Buchungen aus dem CarHandling-Backend in die Dispo
 
 Der Rechner (`parkhandling-rechner.pplx.app`) bucht inzwischen im eigenen Supabase-Projekt der
 Organisation CarHandling (`orqkeiveksshijktxepv`, Stripe, Check-in, Tickets). Dieses Backend bleibt führend.
@@ -9,7 +9,7 @@ CarHandling-Projekt jede neue oder geänderte Buchung an unsere Edge Function `b
 Kunde → Rechner → CarHandling-Backend (Stripe, Check-in, Ticket)      ← führend
                          │  Database Webhook: INSERT / UPDATE / DELETE
                          ▼
-          Parkhandling-Supabase: booking-sync → sync_external_booking → Dashboard
+          Parkhandling-Supabase: booking-sync → sync_external_booking → Dispo
 ```
 
 ## Was bei uns passiert
@@ -119,10 +119,10 @@ Buchungs-ID) liefert immer dieselbe Nummer.
 ## Kunden-QR-Code und Annahme (0.39.0)
 
 Der Kunde bekommt nach der Buchung einen QR-Code mit dem Link `https://parkhandling-rechner.pplx.app/ticket.html#<Ticket-Code>`
-(32 Hex-Zeichen, Spalte `checkin_token` bei CarHandling). Die Annahme läuft im Dashboard:
+(32 Hex-Zeichen, Spalte `checkin_token` bei CarHandling). Die Annahme läuft in der Dispo:
 
 ```
-Kunden-QR ──scan──► Dashboard: find_booking_by_scan → Annahmeprotokoll → Einchecken (Stellplatz)
+Kunden-QR ──scan──► Dispo: find_booking_by_scan → Annahmeprotokoll → Einchecken (Stellplatz)
                                          │ Protokoll abgeschlossen
                                          ▼
                     carhandling-checkin ──POST──► CarHandling checkin-status (checked_in_at)
@@ -151,9 +151,9 @@ Kunden-QR ──scan──► Dashboard: find_booking_by_scan → Annahmeprotoko
 
 ## Bekannte Grenzen
 
-- **Kapazität:** Das CarHandling-Backend kennt Parkos- und manuelle Buchungen aus unserem Dashboard nicht. Die Halle
+- **Kapazität:** Das CarHandling-Backend kennt Parkos- und manuelle Buchungen aus unserer Dispo nicht. Die Halle
   kann dort also als frei gelten, obwohl sie bei uns voll ist. **Entschieden (24.11.2026): Der Abgleich in Gegenrichtung wird gebraucht**, als nächster Schritt.
-- **Check-in:** Seit 0.39.0 läuft die Annahme per Kunden-QR im Dashboard und wird an CarHandling gemeldet. Ein Check-in,
+- **Check-in:** Seit 0.39.0 läuft die Annahme per Kunden-QR in der Dispo und wird an CarHandling gemeldet. Ein Check-in,
   der nur bei CarHandling gedrückt wird, steht im Fahrzeug-Detail („Ticket CarHandling“), setzt aber keine Ankunft und
   keinen Stellplatz bei uns.
 - Das Format der CarHandling-Tabelle ist noch nicht bestätigt; die Zuordnung oben ist eine [ANNAHME] und wird

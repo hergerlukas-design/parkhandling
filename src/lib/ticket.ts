@@ -1,4 +1,4 @@
-// Kunden-QR-Code des Rechners (Check-in-Ticket bei CarHandling) im Dashboard:
+// Kunden-QR-Code des Rechners (Check-in-Ticket bei CarHandling) in der Dispo:
 // gescannten Code einer Buchung zuordnen, Ziel für Annahme bzw. Rückgabe bestimmen und
 // Annahme/Rückgabe an CarHandling melden (Edge Function carhandling-checkin).
 import { supabase } from './supabase'

@@ -59,7 +59,7 @@ export interface TodayData {
 }
 
 /**
- * Ansicht des Dashboards: die nächsten 7 Tage ab heute (offset in 7-Tage-Schritten, Standard seit 0.56.0),
+ * Übersicht der Dispo: die nächsten 7 Tage ab heute (offset in 7-Tage-Schritten, Standard seit 0.56.0),
  * ein Tag (offset in Tagen ab heute) oder eine Kalenderwoche (offset in Wochen ab heute)
  */
 export type DashboardPeriod = { view: 'tage7' | 'tag' | 'woche'; offset: number }
@@ -116,7 +116,7 @@ function openTitles(b: BookingListItem): string[] {
   return b.task_chips.filter((c) => c.status !== 'done').map((c) => c.title ?? 'Leistung')
 }
 
-/** Dashboard aus Buchungen des gewählten Zeitraums, Warnungen für heute/morgen, Aufgaben und Lageplan. */
+/** Übersicht aus Buchungen des gewählten Zeitraums, Warnungen für heute/morgen, Aufgaben und Lageplan. */
 export function buildToday(
   bookings: BookingListItem[],
   tasks: BoardTask[],

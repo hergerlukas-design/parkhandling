@@ -19,7 +19,7 @@ function Screen({ title, children }: { title: string; children: ReactNode }) {
             : <img src="/favicon.svg" alt="" className="size-10" />}
           <div>
             <h1 className="text-lg font-semibold">{title}</h1>
-            <p className="text-xs text-muted">Park &amp; Fly Manager · Version {APP_VERSION}</p>
+            <p className="text-xs text-muted">Park &amp; Fly Dispo · Version {APP_VERSION}</p>
           </div>
         </div>
         {children}
@@ -142,7 +142,7 @@ function ScannerLogin() {
   )
 }
 
-/** /aushilfe#<Code>: Tageszugang zum ganzen Dashboard mit dem eigenen Handy (anonyme Anmeldung + Code einlösen) */
+/** /aushilfe#<Code>: Tageszugang zur ganzen Dispo mit dem eigenen Handy (anonyme Anmeldung + Code einlösen) */
 function HelperRedeem() {
   const [error, setError] = useState<string | null>(null)
   const [blocked, setBlocked] = useState(false)
@@ -253,7 +253,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </Screen>
     )
   }
-  // Nach Einladung: Passwort festlegen, bevor das Dashboard erscheint (auch über /passwort)
+  // Nach Einladung: Passwort festlegen, bevor die Dispo erscheint (auch über /passwort)
   if (profile.must_change_password || window.location.pathname === '/passwort') {
     return (
       <Screen title="Passwort festlegen">

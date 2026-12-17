@@ -114,7 +114,7 @@ async function ensureAnonymousSession(): Promise<string | null> {
   return /anonymous/i.test(error.message) ? 'Anmeldung ohne Konto ist im System noch nicht eingeschaltet.' : error.message
 }
 
-/** QR-Freischaltung einlösen: Zugang zum ganzen Dashboard bis Tagesende. Fehlermeldung oder null. */
+/** QR-Freischaltung einlösen: Zugang zur ganzen Dispo bis Tagesende. Fehlermeldung oder null. */
 export async function redeemHelperCode(code: string): Promise<string | null> {
   const err = await ensureAnonymousSession()
   if (err || !supabase) return err ?? 'Supabase ist nicht konfiguriert'

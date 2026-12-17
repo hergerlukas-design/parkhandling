@@ -11,5 +11,5 @@ supabase/*.sql
 mockup
 landing
 
-# Rechner-Kopie gehört nicht ins Dashboard-Image
+# Rechner-Kopie gehört nicht ins Dispo-Image
 rechner

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { MIN_PASSWORD_LENGTH, setPassword } from '../../lib/users'
 import { Button, ErrorList, Field, TextInput } from '../ui'
 
-/** Ziel des Einladungslinks (/passwort): Passwort festlegen, danach ins Dashboard. */
+/** Ziel des Einladungslinks (/passwort): Passwort festlegen, danach in die Dispo. */
 export function SetPassword({ onDone }: { onDone: () => void }) {
   const [password, setValue] = useState('')
   const [repeat, setRepeat] = useState('')

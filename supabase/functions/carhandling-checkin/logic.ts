@@ -1,4 +1,4 @@
-// Annahme und Rückgabe im Dashboard an CarHandling melden (Edge Function checkin-status bei CarHandling).
+// Annahme und Rückgabe in der Dispo an CarHandling melden (Edge Function checkin-status bei CarHandling).
 // Reine Logik ohne Deno-/Supabase-Abhängigkeiten, damit testbar.
 //
 // Annahme = Annahmeprotokoll abgeschlossen → op 'checkin'

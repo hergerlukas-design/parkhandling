@@ -173,7 +173,7 @@
   // ---------- Mitarbeiteransicht ----------
   const DASH = 'https://parkhandling.fly.dev';
   let cur = null;
-  // Nach Rückkehr aus dem Dashboard-Tab den Stand neu laden
+  // Nach Rückkehr aus dem Dispo-Tab den Stand neu laden
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !cur) return;
     try { const r = await scall({ action:'staff_lookup', token }); const nb = (r.bookings || [])[0]; if (nb && (nb.checked_in_at !== cur.checked_in_at || nb.checked_out_at !== cur.checked_out_at)) { cur = nb; render(); } } catch(e){}
@@ -209,9 +209,9 @@
         <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="big">${esc(b.plate)}</span><span>${statusBadges(b)}</span></div>
         <p class="muted">${esc(b.booking_ref)} · ${esc(b.tariff)} · ${esc(b.return_mode_label)}${b.charging ? ' · E-Auto laden' : ''}</p>
         <div class="actions">
-          ${!b.checked_in_at ? `<a class="btn ok" href="${DASH}/annahme#${encodeURIComponent(b.token || token)}" target="_blank" rel="noopener">Annahme im Dashboard</a>` : ''}
+          ${!b.checked_in_at ? `<a class="btn ok" href="${DASH}/annahme#${encodeURIComponent(b.token || token)}" target="_blank" rel="noopener">Annahme in der Dispo</a>` : ''}
           ${b.checked_in_at && !b.checked_out_at ? '<button class="btn ok" data-op="checkout">Fahrzeug zurückgegeben</button>' : ''}
-          ${b.checked_in_at && !b.checked_out_at ? `<a class="btn" href="${DASH}/rueckgabe#${encodeURIComponent(b.token || token)}" target="_blank" rel="noopener">Rückgabe im Dashboard</a>` : ''}
+          ${b.checked_in_at && !b.checked_out_at ? `<a class="btn" href="${DASH}/rueckgabe#${encodeURIComponent(b.token || token)}" target="_blank" rel="noopener">Rückgabe in der Dispo</a>` : ''}
           ${b.checked_in_at && !b.checked_out_at ? '<button class="btn" data-op="undo_checkin">Annahme zurücknehmen</button>' : ''}
           ${b.checked_out_at ? '<button class="btn" data-op="undo_checkout">Rückgabe zurücknehmen</button>' : ''}
         </div>

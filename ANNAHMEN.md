@@ -102,7 +102,7 @@ Alle Werte mit [ANNAHME] liegen als Seed-Daten oder in `settings` und sind ohne 
 - [ANNAHME] Rückfahrt = nächster Slot ab Landung + 30 min für Gepäck (`settings.shuttle_pickup_after_landing_minutes`); ohne Landezeit ab Abholung − Puffer
 - [ANNAHME] Slots im Takt ab Beginn der Betriebszeit (05:00, 06:00, …); liegt die Fahrt außerhalb 05:00–23:00, wird sie eine Fahrt „auf Abruf“
 - [ANNAHME] „Premium“ = Halle (`parking_type = indoor`): immer Fahrt auf Abruf zur genauen Uhrzeit statt Slot
-- [ANNAHME] Kapazität 8 wird nur geprüft und gewarnt (Dispo, Dashboard), nicht automatisch auf andere Slots verteilt, damit niemand einen Flug verpasst
+- [ANNAHME] Kapazität 8 wird nur geprüft und gewarnt (Shuttle-Dispo, Übersicht), nicht automatisch auf andere Slots verteilt, damit niemand einen Flug verpasst
 - [ANNAHME] Von der Dispo umgesetzte Fahrgäste und laufende/erledigte Fahrten plant die App nicht mehr um; Umbuchung, Storno und Personenzahl planen sonst automatisch neu
 - [BELEGT] ⚠ ABWEICHUNG: Eigene Rolle „Fahrer“ (Lukas, 25.10.2026), ersetzt „Fahrer = beliebiges Personal“. Fahrerauswahl in der Dispo zeigt Konten mit Rolle Fahrer (gibt es noch keine: alle aktiven Konten); wer ohne Einteilung „Losfahren“ tippt, wird Fahrer der Fahrt
 
@@ -202,18 +202,18 @@ Alle Werte mit [ANNAHME] liegen als Seed-Daten oder in `settings` und sind ohne 
 - [ANNAHME] Ein Online-Widerruf wird nur angezeigt; Stornieren und Erstatten entscheidet das Personal
 
 ## Buchungen aus dem CarHandling-Backend (0.35.0)
-- [BELEGT 23.11.2026] Der Rechner bucht (bei aktivem Stripe) im Supabase-Projekt der Organisation CarHandling; dieses Backend bleibt führend, das Dashboard bekommt eine Kopie per Webhook (`booking-sync`, `docs/carhandling-sync.md`)
+- [BELEGT 23.11.2026] Der Rechner bucht (bei aktivem Stripe) im Supabase-Projekt der Organisation CarHandling; dieses Backend bleibt führend, die Dispo bekommt eine Kopie per Webhook (`booking-sync`, `docs/carhandling-sync.md`)
 - [ANNAHME] Format der CarHandling-Buchungstabelle: entweder wie unsere `bookings` oder wie das Rechner-Formular; Kennung `booking_ref` (sonst `external_ref`/`id`). Anpassen, sobald ein echter Datensatz vorliegt
 - [ANNAHME] Felder des CarHandling-Backends überschreiben bei jeder Änderung die Werte in der App (auch die Notiz); „bezahlt“ wird nie auf „offen“ zurückgesetzt
 - [OFFEN] Kapazität: Das CarHandling-Backend kennt Parkos- und manuelle Buchungen nicht (Halle kann doppelt vergeben werden). Abgleich in Gegenrichtung noch nicht umgesetzt
-- [BELEGT 25.11.2026] Annahme per Kunden-QR läuft im Dashboard (Annahmeprotokoll, Stellplatz); das Dashboard meldet Check-in/Check-out an CarHandling (`carhandling-checkin` → `checkin-status`)
+- [BELEGT 25.11.2026] Annahme per Kunden-QR läuft in der Dispo (Annahmeprotokoll, Stellplatz); die Dispo meldet Check-in/Check-out an CarHandling (`carhandling-checkin` → `checkin-status`)
 - [ANNAHME] Annahme = Annahmeprotokoll abgeschlossen (→ `checkin`), Rückgabe = Übergabeprotokoll abgeschlossen (→ `checkout`)
 - [ANNAHME] Ein Check-in nur bei CarHandling wird angezeigt („Ticket CarHandling“), setzt aber bei uns keine Ankunft
 - [ANNAHME] Der Ticket-Code wird nur als SHA-256 gespeichert (der Ticket-Link steht wie bisher in der Notiz)
 
 ## Aushilfen (0.40.0)
 - [BELEGT 25.11.2026] Aushilfen nutzen ihr eigenes Handy ohne Registrierung; freischalten darf jeder mit Rolle Personal (oder Admin); Zugang bis Tagesende (Lukas)
-- [BELEGT 25.11.2026] Scanner-Zugang (/scanner) mit gemeinsamer 4-stelliger PIN und Namen; PIN setzen nur Admins; Zugang bis Tagesende, ein PIN-Wechsel beendet laufende Zugänge nicht; QR-Freischaltung gibt Zugang zum ganzen Dashboard (Lukas)
+- [BELEGT 25.11.2026] Scanner-Zugang (/scanner) mit gemeinsamer 4-stelliger PIN und Namen; PIN setzen nur Admins; Zugang bis Tagesende, ein PIN-Wechsel beendet laufende Zugänge nicht; QR-Freischaltung gibt Zugang zur ganzen Dispo (Lukas)
 - [ANNAHME] Sperre gegen Durchprobieren der PIN: je Gerät 5 Fehlversuche in 15 Minuten, insgesamt 20 je Stunde (bei 4 Ziffern bleibt ein Restrisiko; PIN regelmäßig wechseln)
 - [ANNAHME] Tageszugänge per QR (Rolle staff mit Ablaufdatum) dürfen selbst niemanden freischalten oder sperren
 - [ANNAHME] Freischalt-Code 15 Minuten gültig und nur einmal verwendbar; Anmeldung über anonyme Supabase-Anmeldung

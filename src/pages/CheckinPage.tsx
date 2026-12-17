@@ -230,7 +230,7 @@ export function CheckinPage() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="flex flex-wrap items-center gap-4 border-b border-line bg-surface px-4 py-3 md:px-6">
-        {/* Zurück dorthin, woher man kam (z. B. Dashboard „Ankünfte“); nur ohne Verlauf zum Lageplan */}
+        {/* Zurück dorthin, woher man kam (z. B. Übersicht „Ankünfte“); nur ohne Verlauf zum Lageplan */}
         <button type="button" onClick={cancel} className="touch-target inline-flex items-center gap-1 text-sm text-subtle">
           <Icon name="close" className="size-5" /> Abbrechen
         </button>

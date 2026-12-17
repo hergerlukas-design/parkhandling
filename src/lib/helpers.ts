@@ -1,6 +1,6 @@
 // Tageszugänge (0.41.0):
 //  * QR-Freischaltung: Personal erzeugt einen Einmal-Code (15 Minuten), wer ihn mit dem eigenen Handy
-//    scannt, hat bis Tagesende Zugang zum ganzen Dashboard
+//    scannt, hat bis Tagesende Zugang zur ganzen Dispo
 //  * Scanner: /scanner mit gemeinsamer 4-stelliger PIN (setzen nur Admins) und Namen, bis Tagesende
 //    nur Scannen, Annahme, Einparken, Rückgabe
 import { supabase } from './supabase'
@@ -21,7 +21,7 @@ export interface ActiveHelper {
   display_name: string
   access_until: string
   invited_by: string | null
-  /** dashboard = per QR (ganzes Dashboard), scanner = per PIN (nur Scanner) */
+  /** dashboard = per QR (ganze Dispo), scanner = per PIN (nur Scanner) */
   kind: 'dashboard' | 'scanner'
 }
 

@@ -1,4 +1,4 @@
-# Park & Fly Manager
+# Park & Fly Dispo
 
 Interne PWA zur Steuerung des Park & Fly Betriebs am Flughafen München: Buchungen, Lageplan mit
 3-Ebenen-Regalen, Ein-/Auschecken per QR, Aufgaben mit Fotos, Annahme-/Übergabeprotokoll mit

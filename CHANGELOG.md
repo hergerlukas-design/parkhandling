@@ -1,7 +1,13 @@
 # Änderungsprotokoll
 
-Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
+Alle nennenswerten Änderungen an der Park & Fly Dispo. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
+
+## 0.62.4 – 17.12.2026
+
+### Geändert
+- **Neuer Name: Park & Fly Dispo.** Die App heißt nicht mehr „Park & Fly Manager“, sondern **Park & Fly Dispo** (Browser-Tab, Anmeldeseite, Seitenleiste). Auf dem Homescreen steht kurz **Dispo**. Bereits installierte Apps übernehmen den neuen Namen je nach Gerät erst nach dem nächsten Update oder einer Neuinstallation
+- Im Rechner-Ticket heißen die Knöpfe jetzt „Annahme in der Dispo“ und „Rückgabe in der Dispo“ (gilt erst, wenn die Rechner-Seiten aus diesem Stand ausgeliefert werden)
 
 ## 0.62.3 – 17.12.2026
 

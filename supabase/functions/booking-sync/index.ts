@@ -1,5 +1,5 @@
 // Edge Function booking-sync: übernimmt Buchungen aus dem neuen CarHandling-Buchungsbackend
-// (Rechner mit Stripe) ins Dashboard. Das andere Backend bleibt führend; hier entsteht eine Kopie,
+// (Rechner mit Stripe) in die Dispo. Das andere Backend bleibt führend; hier entsteht eine Kopie,
 // die bei jeder Änderung (Zahlung, Umbuchung, Storno) aktualisiert wird.
 //
 // Deploy OHNE JWT-Prüfung (Aufrufer ist ein Database Webhook des anderen Projekts):

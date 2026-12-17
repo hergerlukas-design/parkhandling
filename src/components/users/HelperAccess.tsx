@@ -6,7 +6,7 @@ import { Button, ErrorList, Field, TextInput } from '../ui'
 
 /**
  * Tageszugang per QR: Name eingeben → QR-Code zeigen, die Person scannt ihn mit der Handykamera und hat
- * bis Tagesende Zugang zum ganzen Dashboard. Darunter alle heutigen Tageszugänge (QR und Scanner-PIN).
+ * bis Tagesende Zugang zur ganzen Dispo. Darunter alle heutigen Tageszugänge (QR und Scanner-PIN).
  */
 export function HelperAccess() {
   const [name, setName] = useState('')

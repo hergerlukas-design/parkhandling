@@ -41,7 +41,7 @@ export interface SyncInput {
   payment?: Rec
 }
 
-/** Felder des Rechners, die unverändert an der Buchung gespeichert werden (Spaltenname im Dashboard = Schlüssel) */
+/** Felder des Rechners, die unverändert an der Buchung gespeichert werden (Spaltenname in der Dispo = Schlüssel) */
 const PAYMENT_FIELDS = ['payment_method', 'paid_amount', 'paid_at', 'confirmation_sent_at', 'confirmation_error', 'staff_note'] as const
 
 /**
@@ -81,7 +81,7 @@ const FUEL_ALIASES: Record<string, string> = {
   gasoline: 'combustion', 'benzin/diesel': 'combustion', electric: 'electric', elektro: 'electric', ev: 'electric',
   bev: 'electric', e_auto: 'electric', hybrid: 'hybrid', plugin_hybrid: 'hybrid', plug_in_hybrid: 'hybrid', phev: 'hybrid',
 }
-/** Felder, die nicht ins Protokoll gehören (Kennungen anderer Systeme, kein Nutzen im Dashboard) */
+/** Felder, die nicht ins Protokoll gehören (Kennungen anderer Systeme, kein Nutzen in der Dispo) */
 const RAW_DROP = ['fingerprint', 'stripe_session_id', 'stripe_payment_intent', 'checkin_token', 'ticket_token', 'confirmation_error']
 
 /** Originaldatensatz fürs Protokoll, ohne Fremdkennungen */

@@ -116,7 +116,7 @@ export function AppShell() {
             <Outlet />
           </main>
           <footer className="hidden border-t border-line bg-surface px-4 py-1.5 text-right text-xs text-muted md:block">
-            Park &amp; Fly Manager · Version {APP_VERSION}
+            Park &amp; Fly Dispo · Version {APP_VERSION}
           </footer>
         </div>
       </div>
