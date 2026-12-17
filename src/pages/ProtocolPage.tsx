@@ -239,6 +239,9 @@ export function ProtocolPage() {
   const [errors, setErrors] = useState<string[]>([])
   // Fehler beim Abschließen: unten direkt über dem Knopf, wo man gerade tippt
   const [finalizeErrors, setFinalizeErrors] = useState<string[]>([])
+  // Nach dem Abschließen nach oben zum Abschluss-Kasten (dort „Parken“) scrollen
+  const doneRef = useRef<HTMLDivElement>(null)
+  const [scrollToDone, setScrollToDone] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [signing, setSigning] = useState<typeof SIGNATURE_STAFF | typeof SIGNATURE_CUSTOMER | null>(null)
   const [pdf, setPdf] = useState<{ blob: Blob; filename: string } | null>(null)
@@ -266,6 +269,12 @@ export function ProtocolPage() {
   const pdfPending = pendingAll.some((p) => p.kind === 'pdf')
 
   useUpdateBlocker(!!row && !isFinal, PROTOCOL_TITLE[type])
+
+  useEffect(() => {
+    if (!scrollToDone || !isFinal || !doneRef.current) return
+    doneRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setScrollToDone(false)
+  }, [scrollToDone, isFinal])
 
   // Nach der Annahme direkt den passenden Stellplatz vorschlagen
   const [recommendation, setRecommendation] = useState<Suggestion | null>(null)
@@ -445,6 +454,7 @@ export function ProtocolPage() {
     try {
       const final = await finalizeProtocol(row.id, form)
       setRow(final)
+      setScrollToDone(true)
       // Rechner-Buchungen: Annahme bzw. Rückgabe an CarHandling melden (Ticket zeigt dann denselben Stand)
       void reportCheckin(row.booking_id)
       await del(draftKey(row.booking_id, row.type)).catch(() => undefined)
@@ -603,7 +613,7 @@ export function ProtocolPage() {
       <ErrorList errors={errors} />
 
       {isFinal && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+        <div ref={doneRef} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
           <div className="text-sm">
             <p className="font-semibold">{title} abgeschlossen – nicht mehr änderbar.</p>
             <p className="text-subtle">
