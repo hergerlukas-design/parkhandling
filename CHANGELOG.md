@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.66.0 – 17.12.2026
+
+### Neu
+- **Shuttle-Wochenübersicht:** Neue Ansicht **Woche** auf der Shuttle-Seite (neben Dispo und Fahrer). Zeigt Montag bis Sonntag mit Kalenderwoche und ‹ › zum Blättern. Je Tag: Fahrten und Personen, Hinweise „ohne Fahrer“ und „überbucht“, darunter jede Fahrt mit Uhrzeit, Hin/Rück, Belegung (bzw. Terminal bei Hol- & Bring), Fahrer und Status. Oben die Summen der Woche (Hin/Rück getrennt). Tippen auf einen Tag öffnet dessen Dispo, tippen auf eine Fahrt springt direkt zu ihr
+
 ## 0.65.0 – 17.12.2026
 
 ### Neu

@@ -14,6 +14,10 @@ import {
   routeLabel,
   tripLabel,
   driverOrder,
+  groupByDay,
+  weekRange,
+  type ShuttleDay,
+  type ShuttleWeek,
   listDrivers,
   loadTransportBoard,
   movePassenger,
@@ -36,7 +40,9 @@ import {
 } from '../lib/transport'
 import { PARKING_TYPE_LABEL } from '../types/domain'
 
-type Mode = 'dispo' | 'fahrer'
+type Mode = 'dispo' | 'fahrer' | 'woche'
+
+const MODE_LABEL: Record<Mode, string> = { dispo: 'Dispo', fahrer: 'Fahrer', woche: 'Woche' }
 
 const STATUS_STYLE: Record<TransportJob['status'], string> = {
   planned: 'bg-chip text-subtle',
@@ -307,6 +313,112 @@ function MoveDialog({ job, passenger, jobs, onClose, onDone }: {
   )
 }
 
+function WeekBar({ offset, week, onChange }: { offset: number; week: ShuttleWeek; onChange: (n: number) => void }) {
+  const sunday = new Date(Date.parse(week.to) - 1).toISOString()
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" aria-pressed={offset === 0} onClick={() => onChange(0)}
+        className={`touch-target rounded-full px-4 text-sm font-semibold ${offset === 0 ? 'bg-ink text-white' : 'bg-chip text-subtle hover:bg-line'}`}>
+        Diese Woche
+      </button>
+      <div className="flex items-center gap-1">
+        <button type="button" className="touch-target flex size-11 items-center justify-center rounded-full bg-chip text-lg hover:bg-line"
+          aria-label="Vorherige Woche" onClick={() => onChange(offset - 1)}>‹</button>
+        <span className="min-w-48 px-2 text-center text-sm font-medium tabular-nums">
+          KW {week.week} · {formatDate(week.from).slice(0, 6)} – {formatDate(sunday)}
+        </span>
+        <button type="button" className="touch-target flex size-11 items-center justify-center rounded-full bg-chip text-lg hover:bg-line"
+          aria-label="Nächste Woche" onClick={() => onChange(offset + 1)}>›</button>
+      </div>
+    </div>
+  )
+}
+
+/** Eine Zeile je Fahrt in der Wochenübersicht, tippen öffnet die Fahrt in der Tagesansicht */
+function WeekTrip({ job, offset }: { job: TransportJob; offset: number }) {
+  const over = !isValet(job) && capacityState(job) === 'over'
+  const terminal = meetingTerminal(job)
+  return (
+    <li>
+      <Link to={`/shuttle?${offset ? `tag=${offset}&` : ''}fahrt=${job.id}`}
+        className={`flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line px-3 py-2 text-sm hover:bg-ground ${job.status === 'done' ? 'opacity-60' : ''}`}>
+        <span className="font-mono font-bold tabular-nums">{formatTime(job.scheduled_at)}</span>
+        <span className="text-subtle" title={tripLabel(job)}>{job.direction === 'to_airport' ? 'Hin' : 'Rück'}</span>
+        {job.type !== 'shuttle_slot' && (
+          <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${job.type === 'premium_on_demand' ? 'bg-warn-soft text-warn-ink' : 'bg-accent-soft text-accent-dark'}`}>
+            {TRANSPORT_TYPE_LABEL[job.type]}
+          </span>
+        )}
+        {isValet(job) ? (
+          terminal && <span className="rounded bg-ink px-1.5 py-0.5 text-xs font-bold text-white">{terminal}</span>
+        ) : (
+          <span className={`tabular-nums ${over ? 'font-semibold text-danger-ink' : ''}`}>{job.persons}/{job.capacity} P.</span>
+        )}
+        <span className="ml-auto flex items-center gap-1.5">
+          {job.driver_name
+            ? <span className="max-w-28 truncate text-xs text-subtle">{job.driver_name}</span>
+            : job.status !== 'done' && <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-ink">ohne Fahrer</span>}
+          {job.status !== 'planned' && job.status !== 'assigned' && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[job.status]}`}>{TRANSPORT_STATUS_LABEL[job.status]}</span>
+          )}
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+function WeekDay({ d }: { d: ShuttleDay }) {
+  const weekday = new Date(d.day + 'T12:00:00Z').toLocaleDateString('de-DE', { weekday: 'long', timeZone: 'UTC' })
+  const today = d.offset === 0
+  return (
+    <section className={`flex flex-col overflow-hidden rounded-2xl border bg-surface shadow-sm ${today ? 'border-accent ring-1 ring-accent' : 'border-line'} ${d.offset < 0 ? 'opacity-75' : ''}`}>
+      <Link to={`/shuttle${d.offset ? `?tag=${d.offset}` : ''}`} className="flex flex-col gap-1 px-3 py-2.5 hover:bg-ground">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="font-semibold">{weekday}{today && <span className="ml-1.5 text-xs font-semibold text-accent">Heute</span>}</span>
+          <span className="text-sm text-subtle tabular-nums">{d.day.slice(8, 10)}.{d.day.slice(5, 7)}.</span>
+        </span>
+        <span className="flex flex-wrap gap-1.5 text-xs">
+          <span className="text-subtle">{d.summary.trips} Fahrten · {d.summary.persons} Personen</span>
+          {d.summary.unassigned > 0 && <span className="rounded-full bg-warn-soft px-2 text-warn-ink">{d.summary.unassigned} ohne Fahrer</span>}
+          {d.summary.over > 0 && <span className="rounded-full bg-danger-soft px-2 font-semibold text-danger-ink">{d.summary.over} überbucht</span>}
+        </span>
+      </Link>
+      {d.jobs.length === 0 ? (
+        <p className="border-t border-line px-3 py-3 text-sm text-muted">Keine Fahrten.</p>
+      ) : (
+        <ul>{d.jobs.map((j) => <WeekTrip key={j.id} job={j} offset={d.offset} />)}</ul>
+      )}
+    </section>
+  )
+}
+
+function WeekView({ jobs, week }: { jobs: TransportJob[]; week: ShuttleWeek }) {
+  const days = groupByDay(jobs, week)
+  const all = days.flatMap((d) => d.jobs)
+  const sum = summarize(all)
+  const hin = all.filter((j) => j.direction === 'to_airport')
+  const rueck = all.filter((j) => j.direction === 'from_airport')
+  const persons = (list: TransportJob[]) => list.reduce((s, j) => s + j.persons, 0)
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 text-sm">
+        <span className="rounded-full bg-chip px-3 py-1">{sum.trips} Fahrten · {sum.persons} Personen</span>
+        <span className="rounded-full bg-chip px-3 py-1">Hin {hin.length} ({persons(hin)} P.) · Rück {rueck.length} ({persons(rueck)} P.)</span>
+        {sum.unassigned > 0 && <span className="rounded-full bg-warn-soft px-3 py-1 text-warn-ink">{sum.unassigned} ohne Fahrer</span>}
+        {sum.over > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-3 py-1 font-semibold text-danger-ink">
+            <Icon name="warning" className="size-4" /> {sum.over} überbucht
+          </span>
+        )}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
+        {days.map((d) => <WeekDay key={d.day} d={d} />)}
+      </div>
+      <p className="text-xs text-muted">Tippen auf einen Tag öffnet die Dispo des Tages, tippen auf eine Fahrt springt direkt zu ihr.</p>
+    </>
+  )
+}
+
 function Column({ direction, jobs, children }: { direction: TransportDirection; jobs: TransportJob[]; children: ReactNode }) {
   const persons = jobs.reduce((s, j) => s + j.persons, 0)
   return (
@@ -325,8 +437,10 @@ export function ShuttlePage() {
   const { profile } = useAuth()
   const driverOnly = isDriverOnly(profile)
   // Reiner Fahrer sieht nur die Fahreransicht
-  const mode: Mode = driverOnly || params.get('ansicht') === 'fahrer' ? 'fahrer' : 'dispo'
+  const ansicht = params.get('ansicht')
+  const mode: Mode = driverOnly || ansicht === 'fahrer' ? 'fahrer' : ansicht === 'woche' ? 'woche' : 'dispo'
   const offset = Number(params.get('tag') ?? 0) || 0
+  const weekOffset = Number(params.get('woche') ?? 0) || 0
   const [onlyMine, setOnlyMine] = useState(driverOnly)
   const [jobs, setJobs] = useState<TransportJob[] | null>(null)
   const [drivers, setDrivers] = useState<Driver[]>([])
@@ -334,7 +448,8 @@ export function ShuttlePage() {
   const [busy, setBusy] = useState(false)
   const [moving, setMoving] = useState<{ job: TransportJob; p: TransportPassenger } | null>(null)
 
-  const range = useMemo(() => dayRange(offset), [offset])
+  const week = useMemo(() => (mode === 'woche' ? weekRange(weekOffset) : null), [mode, weekOffset])
+  const range = useMemo(() => week ?? dayRange(offset), [week, offset])
   // Aus der Übersicht (Knopf „Shuttle“): Fahrt markieren und einmal hinscrollen (seit 0.65.0)
   const focusJob = params.get('fahrt')
   const scrolledTo = useRef<string | null>(null)
@@ -407,15 +522,17 @@ export function ShuttlePage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">Shuttle</h1>
           {!driverOnly && <div className="flex gap-1.5" role="group" aria-label="Ansicht">
-            {(['dispo', 'fahrer'] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={mode === m} onClick={() => update({ ansicht: m === 'dispo' ? null : m })}
+            {(['dispo', 'fahrer', 'woche'] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => update({ ansicht: m === 'dispo' ? null : m, fahrt: null })}
                 className={`touch-target rounded-full px-4 text-sm font-semibold ${mode === m ? 'bg-ink text-white' : 'bg-chip text-subtle hover:bg-line'}`}>
-                {m === 'dispo' ? 'Dispo' : 'Fahrer'}
+                {MODE_LABEL[m]}
               </button>
             ))}
           </div>}
         </div>
-        <DayBar offset={offset} onChange={(n) => update({ tag: n === 0 ? null : String(n) })} label={dayLabel(offset, range.from)} />
+        {week
+          ? <WeekBar offset={weekOffset} week={week} onChange={(n) => update({ woche: n === 0 ? null : String(n) })} />
+          : <DayBar offset={offset} onChange={(n) => update({ tag: n === 0 ? null : String(n) })} label={dayLabel(offset, range.from)} />}
       </header>
 
       {error && <p className="rounded-xl bg-danger-soft px-4 py-2 text-sm text-danger-ink">{error}</p>}
@@ -453,6 +570,8 @@ export function ShuttlePage() {
           </p>
         </>
       )}
+
+      {jobs && week && <WeekView jobs={jobs} week={week} />}
 
       {jobs && mode === 'fahrer' && (
         <>

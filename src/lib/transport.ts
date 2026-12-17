@@ -1,6 +1,7 @@
 import type { BookingStatus, ParkingType } from '../types/domain'
 import { berlinDayStart } from './bookings'
 import { formatTime } from './format'
+import { addDays, berlinDate, isoWeek, mondayOf } from './stats'
 import { supabase } from './supabase'
 
 function db() {
@@ -199,6 +200,51 @@ export function moveTargets(jobs: TransportJob[], current: TransportJob): Transp
 /** Tag [from, to) in Europe/Berlin, Versatz in Tagen ab heute */
 export function dayRange(offset: number): { from: string; to: string } {
   return { from: berlinDayStart(offset), to: berlinDayStart(offset + 1) }
+}
+
+/** Tage zwischen zwei Kalendertagen JJJJ-MM-TT */
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000)
+}
+
+export interface ShuttleWeek {
+  /** Montag als JJJJ-MM-TT */
+  monday: string
+  /** Kalenderwoche nach ISO 8601 */
+  week: number
+  /** Versatz des Montags in Tagen ab heute (für dayRange/„tag“-Link) */
+  mondayOffset: number
+  from: string
+  to: string
+}
+
+/** Woche Montag bis Sonntag in Europe/Berlin, Versatz in Wochen ab dieser Woche (seit 0.66.0) */
+export function weekRange(offset: number, now: Date = new Date()): ShuttleWeek {
+  const today = berlinDate(now)
+  const monday = addDays(mondayOf(today), 7 * offset)
+  const mondayOffset = daysBetween(today, monday)
+  return { monday, week: isoWeek(monday), mondayOffset, from: berlinDayStart(mondayOffset), to: berlinDayStart(mondayOffset + 7) }
+}
+
+export interface ShuttleDay {
+  /** JJJJ-MM-TT */
+  day: string
+  /** Versatz in Tagen ab heute */
+  offset: number
+  jobs: TransportJob[]
+  summary: DispoSummary
+}
+
+/** Aktive Fahrten (mit Gästen, nicht storniert) je Wochentag, nach Uhrzeit */
+export function groupByDay(jobs: TransportJob[], week: Pick<ShuttleWeek, 'monday' | 'mondayOffset'>): ShuttleDay[] {
+  const active = jobs
+    .filter((j) => j.status !== 'cancelled' && j.passengers.length > 0)
+    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(week.monday, i)
+    const dayJobs = active.filter((j) => berlinDate(j.scheduled_at) === day)
+    return { day, offset: week.mondayOffset + i, jobs: dayJobs, summary: summarize(dayJobs) }
+  })
 }
 
 export async function loadTransportBoard(from: string, to: string): Promise<TransportJob[]> {

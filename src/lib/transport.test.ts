@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   capacityState,
   driverOrder,
+  groupByDay,
+  weekRange,
   moveTargets,
   nextStatus,
   passengerTimeHint,
@@ -148,5 +150,47 @@ describe('Shuttle-Dispo', () => {
     expect(driverShuttleHint(zurueck)).toBe('Fahrer: kein Shuttle zurück – selbst organisieren')
     expect(driverShuttleHint(job())).toBeNull()
     expect(meetingTerminal(hin)).toBe('T2')
+  })
+})
+
+describe('Shuttle-Wochenübersicht', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('Woche Montag bis Sonntag in Berlin mit Versatz', () => {
+    vi.useFakeTimers()
+    const now = new Date('2026-12-17T10:00:00Z') // Donnerstag
+    vi.setSystemTime(now)
+    const w = weekRange(0, now)
+    expect(w.monday).toBe('2026-12-14')
+    expect(w.week).toBe(51)
+    expect(w.mondayOffset).toBe(-3)
+    expect(w.from).toBe('2026-12-13T23:00:00.000Z')
+    expect(w.to).toBe('2026-12-20T23:00:00.000Z')
+    const next = weekRange(1, now)
+    expect(next.monday).toBe('2026-12-21')
+    expect(next.mondayOffset).toBe(4)
+  })
+
+  it('Sonntagabend in Berlin gehört noch zur alten Woche', () => {
+    vi.useFakeTimers()
+    const now = new Date('2026-12-20T22:30:00Z') // So 23:30 Berlin
+    vi.setSystemTime(now)
+    expect(weekRange(0, now).monday).toBe('2026-12-14')
+  })
+
+  it('verteilt aktive Fahrten auf die Tage, nach Uhrzeit', () => {
+    const late = job({ scheduled_at: '2026-12-15T18:00:00Z' })
+    const early = job({ scheduled_at: '2026-12-15T06:00:00Z', direction: 'from_airport' })
+    const midnight = job({ scheduled_at: '2026-12-15T23:30:00Z' }) // Mi 00:30 Berlin
+    const cancelled = job({ scheduled_at: '2026-12-15T08:00:00Z', status: 'cancelled' })
+    const empty = job({ scheduled_at: '2026-12-15T09:00:00Z', passengers: [] })
+    const days = groupByDay([late, early, midnight, cancelled, empty], { monday: '2026-12-14', mondayOffset: -3 })
+    expect(days).toHaveLength(7)
+    expect(days[1].day).toBe('2026-12-15')
+    expect(days[1].offset).toBe(-2)
+    expect(days[1].jobs.map((j) => j.id)).toEqual([early.id, late.id])
+    expect(days[1].summary.trips).toBe(2)
+    expect(days[2].jobs.map((j) => j.id)).toEqual([midnight.id])
+    expect(days[6].day).toBe('2026-12-20')
   })
 })
