@@ -90,6 +90,15 @@ function CapacityBar({ job }: { job: TransportJob }) {
   )
 }
 
+/** Terminal gut lesbar (z. B. für den Fahrer im Auto): groß, kontrastreich */
+function TerminalBadge({ terminal }: { terminal: string }) {
+  return (
+    <span className="inline-flex items-center rounded-lg bg-ink px-2.5 py-1 text-base leading-none font-bold tracking-wide text-white">
+      {terminal}
+    </span>
+  )
+}
+
 function PassengerRow({ job, p, onMove, onReset, compact }: {
   job: TransportJob
   p: TransportPassenger
@@ -112,7 +121,7 @@ function PassengerRow({ job, p, onMove, onReset, compact }: {
         {p.persons} {p.persons === 1 ? 'Person' : 'Personen'}
       </span>
       {p.flight && <span className="font-mono text-xs">{p.flight}</span>}
-      {p.terminal && <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-bold text-white">{p.terminal}</span>}
+      {p.terminal && <TerminalBadge terminal={p.terminal} />}
       <span className="text-xs text-subtle">{passengerTimeHint(job, p)}</span>
       {wait != null && wait > 45 && <span className="text-xs text-warn-ink">wartet {wait} min</span>}
       {!compact && <span className="min-w-0 flex-1 truncate text-subtle">{p.customer_name}</span>}
@@ -158,8 +167,9 @@ function JobCard({ job, drivers, busy, onStatus, onDriver, onMove, onReset }: {
         </span>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[job.status]}`}>{TRANSPORT_STATUS_LABEL[job.status]}</span>
         {isValet(job) ? (
-          <span className="text-sm font-semibold">
-            {tripLabel(job)}{meetingTerminal(job) ? ` ${meetingTerminal(job)}` : ''}
+          <span className="inline-flex items-center gap-2 text-sm font-semibold">
+            {tripLabel(job)}
+            {meetingTerminal(job) && <TerminalBadge terminal={meetingTerminal(job)!} />}
           </span>
         ) : (
           <CapacityBar job={job} />
@@ -195,8 +205,9 @@ function DriverCard({ job, busy, onStatus }: { job: TransportJob; busy: boolean;
       <header className="flex items-center gap-3 px-4 py-3">
         <span className="font-mono text-3xl font-bold tabular-nums">{formatTime(job.scheduled_at)}</span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-semibold">
-            {routeLabel(job)}{isValet(job) && meetingTerminal(job) ? ` · ${meetingTerminal(job)}` : ''}
+          <span className="inline-flex flex-wrap items-center gap-2 font-semibold">
+            {routeLabel(job)}
+            {isValet(job) && meetingTerminal(job) && <TerminalBadge terminal={meetingTerminal(job)!} />}
           </span>
           <span className="text-sm text-subtle">
             {job.persons} {job.persons === 1 ? 'Person' : 'Personen'} · {TRANSPORT_TYPE_LABEL[job.type]}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingWarnings } from './warnings'
+import { bookingWarnings, handoverPaymentBlocked } from './warnings'
 
 // 01.12.2026, 10:00 Uhr in Berlin
 const now = new Date('2026-12-01T09:00:00Z')
@@ -33,9 +33,20 @@ describe('Warnungen bei Annahme und Übergabe', () => {
   it('Übergabe prüft das Abholdatum und die Zahlung', () => {
     const w = bookingWarnings({ ...base, payment_status: 'partial', source: 'manual' }, 'handover', now)
     expect(w.map((x) => x.tone)).toEqual(['danger', 'warn'])
-    expect(w[0].text).toContain('Vor der Übergabe kassieren')
+    expect(w[0].text).toContain('Übergabe erst nach der Zahlung möglich')
     expect(w[1].text).toContain('Abholung laut Buchung ist erst am 08.12.2026')
     expect(bookingWarnings({ ...base, end_at: '2026-12-01T15:00:00Z', payment_status: 'paid' }, 'handover', now)).toEqual([])
+  })
+
+  it('sperrt die Übergabe bei offener oder teilweiser Zahlung, außer Parkos oder Admin-Freigabe', () => {
+    expect(handoverPaymentBlocked({ payment_status: 'open', source: 'manual' })).toBe(true)
+    expect(handoverPaymentBlocked({ payment_status: 'partial', source: 'carhandling' })).toBe(true)
+    expect(handoverPaymentBlocked({ payment_status: 'refunded', source: 'manual' })).toBe(false)
+    expect(handoverPaymentBlocked({ payment_status: 'paid', source: 'manual' })).toBe(false)
+    expect(handoverPaymentBlocked({ payment_status: 'open', source: 'parkos' })).toBe(false)
+    expect(handoverPaymentBlocked({ payment_status: 'open', source: 'manual', payment_override_reason: 'Rechnung' })).toBe(false)
+    const w = bookingWarnings({ ...base, end_at: '2026-12-01T15:00:00Z', payment_status: 'open', source: 'manual', payment_override_reason: 'Rechnung' }, 'handover', now)
+    expect(w).toEqual([{ tone: 'warn', text: 'Übergabe ohne Zahlung freigegeben (Admin): Rechnung' }])
   })
 
   it('Tag zählt in Berlin: 00:30 Uhr am 01.12. ist heute', () => {

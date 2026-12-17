@@ -56,6 +56,9 @@ export interface TodayData {
   periodWord: string
   /** Woche: Ereignisse über mehrere Tage, daher mit Datum anzeigen */
   multiDay: boolean
+  /** gewählter Zeitraum [from, to) – Kachel „Abholungen“ verlinkt genau diesen (seit 0.64.1) */
+  from: string
+  to: string
 }
 
 /**
@@ -243,6 +246,8 @@ export function buildToday(
   return {
     periodWord: range.periodWord,
     multiDay: range.multiDay,
+    from: range.from,
+    to: range.to,
     kpis: {
       arrivals: arrivals.length,
       arrivalsHall: arrivals.filter((b) => b.parking_type === 'indoor').length,

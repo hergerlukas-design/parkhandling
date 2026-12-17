@@ -217,6 +217,14 @@ describe('pickSlotUrls / buildPdfData', () => {
     expect(pdfLabels('intake').section4).toBe('3. Bemerkungen')
   })
 
+  it('nennt die Admin-Freigabe ohne Zahlung in den Bemerkungen der Rückgabe', () => {
+    const base = { type: 'handover' as const, status: 'final' as const, slotUrls: {}, inspectionDate: '2026-10-06T08:00:00Z', form: form() }
+    const d = buildPdfData({ ...base, booking: { ...booking, payment_status: 'open', payment_override_reason: 'Rechnung' } })
+    expect(d.remarks).toContain('Übergabe ohne Zahlung freigegeben (Admin): Rechnung')
+    const paid = buildPdfData({ ...base, booking: { ...booking, payment_status: 'paid', payment_override_reason: 'Rechnung' } })
+    expect(paid.remarks).not.toContain('ohne Zahlung')
+  })
+
   it('lässt das Tank-Foto weg, wenn der Zustand nicht erfasst wird', () => {
     const base = { type: 'intake' as const, status: 'final' as const, booking, slotUrls: { vorne: 'v', anzeige: 'a' }, inspectionDate: '2026-10-06T08:00:00Z' }
     expect(Object.keys(buildPdfData({ ...base, form: form({ condition_recorded: false }) }).photos)).toEqual(['vorne'])

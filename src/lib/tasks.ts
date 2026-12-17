@@ -24,6 +24,34 @@ export type BoardTask = Task & {
   started_by_name: string | null
   done_by_name: string | null
   photo_count: number
+  /** Lade- bzw. Tankstand laut Annahmeprotokoll (nur Laden/Tanken, seit 0.64.0; null = nicht erfasst) */
+  intake_charge_level?: number | null
+  intake_fuel_level?: number | null
+}
+
+/** „Ladestand bei Annahme: 35 %“ bzw. „Tankstand bei Annahme: 2/8“ (null = unbekannt) */
+export function intakeLevelText(t: Pick<BoardTask, 'type' | 'intake_charge_level' | 'intake_fuel_level'>): string | null {
+  if (t.type === 'charge' && t.intake_charge_level != null) return `Ladestand bei Annahme: ${t.intake_charge_level} %`
+  if (t.type === 'fuel' && t.intake_fuel_level != null) return `Tankstand bei Annahme: ${t.intake_fuel_level}/8`
+  return null
+}
+
+/** Lade- und Tankstand aus dem Annahmeprotokoll an Laden-/Tanken-Aufgaben hängen (eine Abfrage für alle) */
+async function withIntakeLevels(tasks: BoardTask[]): Promise<BoardTask[]> {
+  const ids = [...new Set(tasks.filter((t) => t.type === 'charge' || t.type === 'fuel').map((t) => t.booking_id))]
+  if (!ids.length) return tasks
+  const { data, error } = await db()
+    .from('protocols')
+    .select('booking_id, condition_recorded, charge_level, fuel_level')
+    .eq('type', 'intake')
+    .in('booking_id', ids)
+  if (error) return tasks // Zusatzinfo: Aufgaben trotzdem zeigen
+  const byBooking = new Map((data ?? []).map((p) => [p.booking_id as string, p]))
+  return tasks.map((t) => {
+    const p = byBooking.get(t.booking_id)
+    if (!p || !p.condition_recorded) return t
+    return { ...t, intake_charge_level: p.charge_level as number | null, intake_fuel_level: p.fuel_level as number | null }
+  })
 }
 
 export type TaskKind = 'care' | 'charge_fuel' | 'relocate' | 'service'
@@ -88,13 +116,13 @@ export async function loadTaskBoard(): Promise<BoardTask[]> {
   ])
   const failed = [active, doneToday].find((r) => r.error)
   if (failed?.error) throw new Error(failed.error.message)
-  return [...(active.data ?? []), ...(doneToday.data ?? [])] as BoardTask[]
+  return withIntakeLevels([...(active.data ?? []), ...(doneToday.data ?? [])] as BoardTask[])
 }
 
 export async function getBoardTask(id: string): Promise<BoardTask> {
   const { data, error } = await db().from('task_board').select('*').eq('id', id).single()
   if (error) throw new Error(error.message)
-  return data as BoardTask
+  return (await withIntakeLevels([data as BoardTask]))[0]
 }
 
 export async function updateTask(

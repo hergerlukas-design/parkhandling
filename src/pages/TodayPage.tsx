@@ -161,7 +161,7 @@ export function TodayPage() {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi label={`Ankünfte ${data.periodWord}`} value={data.kpis.arrivals} sub={`davon ${data.kpis.arrivalsHall} Halle`} to="/einchecken" />
-            <Kpi label={`Abholungen ${data.periodWord}`} value={data.kpis.pickups} sub={`${data.kpis.pickupsHall} aus der Halle`} to="/fahrzeuge?filter=pickup_today" />
+            <Kpi label={`Abholungen ${data.periodWord}`} value={data.kpis.pickups} sub={`${data.kpis.pickupsHall} aus der Halle`} to={`/fahrzeuge?abholung_von=${encodeURIComponent(data.from)}&abholung_bis=${encodeURIComponent(data.to)}`} />
             <Kpi label="Offene Aufgaben" value={data.kpis.openTasks} sub={`${data.kpis.dueToday} fällig heute`} to="/aufgaben" />
             <Kpi label="Umparken nötig" value={data.kpis.relocate} sub={data.kpis.relocateText} to="/aufgaben?filter=relocate" alert={data.kpis.relocate > 0} />
           </div>

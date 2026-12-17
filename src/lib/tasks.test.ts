@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatEnergyParts, formatKwh, parseKwh, sumEnergy } from './tasks'
+import { formatEnergyParts, formatKwh, intakeLevelText, parseKwh, sumEnergy } from './tasks'
 
 describe('kWh bei Ladeaufgaben', () => {
   it('nimmt Dezimalkomma und Punkt, höchstens 3 Nachkommastellen', () => {
@@ -32,5 +32,14 @@ describe('mehrere Ladevorgänge', () => {
   })
   it('zeigt die Einzelwerte', () => {
     expect(formatEnergyParts([{ kwh: 3.1 }, { kwh: 22.5 }])).toBe('3,1 + 22,5')
+  })
+})
+
+describe('intakeLevelText', () => {
+  it('zeigt Lade- bzw. Tankstand aus der Annahme', () => {
+    expect(intakeLevelText({ type: 'charge', intake_charge_level: 35, intake_fuel_level: null })).toBe('Ladestand bei Annahme: 35 %')
+    expect(intakeLevelText({ type: 'fuel', intake_charge_level: null, intake_fuel_level: 2 })).toBe('Tankstand bei Annahme: 2/8')
+    expect(intakeLevelText({ type: 'charge', intake_charge_level: null, intake_fuel_level: 5 })).toBeNull()
+    expect(intakeLevelText({ type: 'service', intake_charge_level: 35, intake_fuel_level: 5 })).toBeNull()
   })
 })

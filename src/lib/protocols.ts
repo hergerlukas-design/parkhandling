@@ -160,6 +160,8 @@ export interface ProtocolBooking {
   source?: string | null
   payment_status?: PaymentStatus | null
   price_total?: number | null
+  /** Admin-Freigabe der Übergabe ohne Zahlung (seit 0.63.0) */
+  payment_override_reason?: string | null
 }
 
 export function newDamageId(): string {
@@ -378,6 +380,9 @@ export function buildPdfData(input: {
 
   const remarks = [
     type === 'intake' && form.customer_signer_name ? `Fahrzeug übergeben von: ${form.customer_signer_name}` : '',
+    type === 'handover' && booking.payment_override_reason && booking.payment_status !== 'paid'
+      ? `Übergabe ohne Zahlung freigegeben (Admin): ${booking.payment_override_reason}`
+      : '',
     ...(input.comparison?.lines ?? []),
     form.remarks.trim(),
   ]
@@ -416,7 +421,7 @@ const PROTOCOL_COLUMNS =
 export async function getProtocolBooking(bookingId: string): Promise<ProtocolBooking> {
   const { data, error } = await db()
     .from('bookings')
-    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total')
+    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, payment_override_reason')
     .eq('id', bookingId)
     .single()
   if (error) throw new Error(error.message)

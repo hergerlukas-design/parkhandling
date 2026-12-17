@@ -50,6 +50,7 @@ export type ListChip =
   | 'pickup_today'
   | 'open_services'
   | 'charge_fuel'
+  | 'shuttle'
   | 'expected'
   | 'cancelled'
 
@@ -61,6 +62,7 @@ export const LIST_CHIPS: [ListChip, string][] = [
   ['pickup_today', 'Heute raus'],
   ['open_services', 'Offene Leistungen'],
   ['charge_fuel', 'Laden/Tanken'],
+  ['shuttle', 'Shuttle'],
   ['expected', 'Gebucht'],
   ['cancelled', 'Storniert'],
 ]
@@ -78,6 +80,8 @@ export interface BookingFilter {
    * expected = nur „Gebucht“ (noch nicht angekommen), sortiert nach Ankunft.
    */
   arrival?: ArrivalGroup
+  /** Abholung im Zeitraum [from, to) – Kachel „Abholungen“ der Übersicht (seit 0.64.1); ersetzt den Chip */
+  pickup?: { from: string; to: string }
 }
 
 export type ArrivalGroup = 'overdue' | 'on_site' | 'expected'
@@ -143,6 +147,8 @@ function applyChip(q: Query, chip: ListChip): Query {
   q = q.not('status', 'in', '(completed,cancelled)')
   // Außer „Alle“ zeigen alle Filter nur Fahrzeuge vor Ort; noch nicht angekommene Buchungen
   // (und ihre Reservierung) erscheinen erst nach der Ankunft, vorher nur im Fahrzeug-Detail
+  // Shuttle: auch noch nicht angekommene Buchungen (Hinfahrt zum Terminal steht dann noch an)
+  if (chip === 'shuttle') return q.in('return_mode', ['shuttle', 'pickup_delivery'])
   if (chip !== 'all') q = q.neq('status', 'booked')
   switch (chip) {
     case 'hall':
@@ -185,7 +191,9 @@ export async function listBookings(
     .order(key, { ascending: true })
     .order('id', { ascending: true })
     .limit(PAGE_SIZE)
-  q = applyChip(q, filter.chip ?? 'all')
+  q = filter.pickup
+    ? q.neq('status', 'cancelled').gte('end_at', filter.pickup.from).lt('end_at', filter.pickup.to)
+    : applyChip(q, filter.chip ?? 'all')
   q = applySearch(q, filter.search)
   if (filter.status) q = q.eq('status', filter.status)
   if (filter.paymentStatus) q = q.eq('payment_status', filter.paymentStatus)
@@ -297,10 +305,14 @@ export async function setKeyWithCustomer(id: string, value: boolean): Promise<vo
 
 /** Zahlung von Hand erfassen (z. B. PayPal, bar): bezahlt mit Zahlungsart, Betrag und Zeitpunkt (seit 0.54.0) */
 export async function recordPayment(id: string, payment: { method: string; amount: number | null }): Promise<void> {
-  const { error } = await db()
-    .from('bookings')
-    .update({ payment_status: 'paid', payment_method: payment.method, paid_amount: payment.amount, paid_at: new Date().toISOString() })
-    .eq('id', id)
+  // seit 0.63.0 über die Datenbank-Funktion: dürfen auch Aushilfen (z. B. bar bei der Rückgabe)
+  const { error } = await db().rpc('record_booking_payment', { p_booking_id: id, p_method: payment.method, p_amount: payment.amount })
+  if (error) throw new Error(error.message)
+}
+
+/** Admin: Übergabe trotz offener Zahlung freigeben (Begründung Pflicht, steht im Rückgabeprotokoll) */
+export async function allowUnpaidHandover(id: string, reason: string): Promise<void> {
+  const { error } = await db().rpc('allow_unpaid_handover', { p_booking_id: id, p_reason: reason })
   if (error) throw new Error(error.message)
 }
 

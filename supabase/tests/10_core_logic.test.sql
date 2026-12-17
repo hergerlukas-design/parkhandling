@@ -134,6 +134,8 @@ select pg_temp.assert_eq(
 -- ---------------------------------------------------------------------------
 -- 6. Auslagern → Plätze wieder frei
 -- ---------------------------------------------------------------------------
+-- Übergabe nur bezahlt (0.63.0)
+update public.bookings set payment_status = 'paid' where id = :'b1';
 insert into public.vehicle_movements (booking_id, to_location_id, reason) values (:'b1', null, 'Übergabe');
 update public.bookings set status = 'completed' where id = :'b1';
 select pg_temp.assert_eq((select status from public.locations where id = :'r1e1'), 'free', 'R1-E1 frei');
