@@ -36,6 +36,14 @@ export function formatPeriod(startIso: string, endIso: string): string {
   return `${formatDate(startIso).slice(0, 6)}–${formatDate(endIso).slice(0, 6)}`
 }
 
+/** Erklärung der Farbstufen für Legende und Hover-Text. */
+export const DUE_LEGEND: Record<DueCategory, string> = {
+  today: 'heute oder vorbei',
+  tomorrow: 'morgen',
+  week: 'in 2–7 Tagen',
+  later: 'später',
+}
+
 /** Tailwind-Klassen je Farbstufe (Tokens aus index.css). */
 export const DUE_STYLE: Record<DueCategory, { dot: string; bar: string; tile: string; text: string }> = {
   today: { dot: 'bg-due-today', bar: 'bg-due-today', tile: 'border-due-today bg-due-today-bg', text: 'text-due-today-ink' },
