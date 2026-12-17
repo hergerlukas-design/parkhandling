@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { formatDateTime } from '../../lib/format'
 import { uploadQueue, usePendingMedia } from '../../lib/media/mediaService'
-import { getBoardTask, listTaskPhotos, taskKindLabel, toggleChecklistItem, updateTask, type BoardTask } from '../../lib/tasks'
+import { getBoardTask, intakeLevelText, listTaskPhotos, taskKindLabel, toggleChecklistItem, updateTask, type BoardTask } from '../../lib/tasks'
 import type { Media } from '../../types/domain'
 import { MediaThumb, PendingThumb } from '../media/MediaThumb'
 import { PhotoCapture } from '../media/PhotoCapture'
@@ -112,6 +112,12 @@ export function TaskSheet({ taskId, onClose, onChanged }: { taskId: string; onCl
         </div>
         <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
           <div><dt className="text-xs text-subtle">Art</dt><dd>{taskKindLabel(task)}</dd></div>
+          {intakeLevelText(task) && (
+            <div>
+              <dt className="text-xs text-subtle">{task.type === 'charge' ? 'Ladestand' : 'Tankstand'} (Annahme)</dt>
+              <dd className="font-semibold">{task.type === 'charge' ? `${task.intake_charge_level} %` : `${task.intake_fuel_level}/8`}</dd>
+            </div>
+          )}
           <div><dt className="text-xs text-subtle">Fällig</dt><dd>{task.due_at ? formatDateTime(task.due_at) : '–'}</dd></div>
           <div>
             <dt className="text-xs text-subtle">Status</dt>

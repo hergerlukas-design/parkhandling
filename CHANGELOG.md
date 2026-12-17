@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ### Neu
 - **Shuttle in den Buchungen:** Buchungen mit Shuttle tragen ein Badge „Shuttle · 2 P.“ (mit Personenzahl), Buchungen mit Hol-/Bring-Service ein Badge „Hol-/Bring“, in der Tabelle und auf den Karten
 - **Filter „Shuttle“:** Zeigt nur Buchungen mit Shuttle oder Hol-/Bring-Service, auch noch nicht angekommene, sortiert nach Abholung
+- **Ladestand in der Lade-Aufgabe:** Laden-Aufgaben zeigen den Ladestand aus dem Annahmeprotokoll (z. B. „Ladestand bei Annahme: 35 %“), Tanken-Aufgaben den Tankstand (z. B. „2/8“), auf der Karte und im Aufgaben-Fenster. Ohne erfassten Zustand steht dort nichts
 
 ## 0.63.0 – 17.12.2026
 

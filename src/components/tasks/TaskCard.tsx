@@ -1,6 +1,6 @@
 import { daysUntil } from '../../lib/due'
 import { formatDate, formatTime } from '../../lib/format'
-import { taskKind, taskKindLabel, type BoardTask } from '../../lib/tasks'
+import { intakeLevelText, taskKind, taskKindLabel, type BoardTask } from '../../lib/tasks'
 
 const CHIP: Record<ReturnType<typeof taskKind>, string> = {
   care: 'bg-accent-soft text-due-week-ink',
@@ -48,6 +48,7 @@ export function TaskCard({ task, onOpen }: { task: BoardTask; onOpen: (t: BoardT
         <span className={`text-sm font-semibold ${due.urgent ? 'text-danger' : ''}`}>{due.text}</span>
       </span>
       <span className="font-semibold">{task.title}</span>
+      {intakeLevelText(task) && <span className="text-sm text-subtle">{intakeLevelText(task)}</span>}
       <span className="flex items-center justify-between gap-2 text-sm text-subtle">
         <span className="truncate">
           <span className="font-mono text-ink">{task.plate}</span>
