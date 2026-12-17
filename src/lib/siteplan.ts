@@ -93,16 +93,20 @@ export function rankHallSuggestions(list: Suggestion[]): Suggestion[] {
   return [...fits, ...rest, ...buffer]
 }
 
-/** Außen: erste freie Plätze im passenden Bereich (mit Plane → A, ohne → B), dazu ein Pufferplatz */
-export function outdoorSuggestions(board: BoardSlot[], parkingType: ParkingType): Suggestion[] {
-  const area = parkingType === 'outdoor_cover' ? 'outdoor_a' : 'outdoor_b'
+/**
+ * Außen (seit 0.70.0): zuerst den Hof voll machen, erst danach Parkplatz Nord – für Outdoor und
+ * Outdoor mit Car-Cover gleich. Bis zu 4 freie Plätze, dazu ein Pufferplatz.
+ */
+export function outdoorSuggestions(board: BoardSlot[], _parkingType: ParkingType): Suggestion[] {
   const free = board.filter((s) => s.status === 'free' && !s.booking_id && !s.locked)
-  const inArea = free.filter((s) => s.area === area).slice(0, 4)
+  const hof = free.filter((s) => s.area === 'outdoor_a')
+  const nord = free.filter((s) => s.area === 'outdoor_b')
+  const places = [...hof, ...nord].slice(0, 4)
   const buffer = free.filter((s) => s.area === 'buffer').slice(0, 1)
   return [
-    ...inArea.map((s, i) => ({
+    ...places.map((s, i) => ({
       location_id: s.id, code: s.code, kind: 'fits' as const, moves: 0, score: i,
-      reason: area === 'outdoor_a' ? 'Freier Platz im Hof.' : 'Freier Außenplatz.',
+      reason: s.area === 'outdoor_a' ? 'Freier Platz im Hof (Hof zuerst füllen).' : 'Hof ist voll: freier Platz auf Parkplatz Nord.',
     })),
     ...buffer.map((s) => ({
       location_id: s.id, code: s.code, kind: 'buffer' as const, moves: 0, score: 9999,

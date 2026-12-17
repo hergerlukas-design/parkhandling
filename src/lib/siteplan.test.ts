@@ -59,16 +59,25 @@ describe('Platzvorschläge', () => {
   const sug = (code: string, kind: Suggestion['kind']): Suggestion =>
     ({ location_id: code, code, kind, reason: '', moves: 0, score: 0 })
 
-  it('schlägt außen freie Plätze im passenden Bereich vor, dazu einen Puffer', () => {
+  it('füllt außen zuerst den Hof, dann Parkplatz Nord, dazu einen Puffer', () => {
     const board = [
+      slot('B1-01', 'outdoor_b'),
       slot('A1-01', 'outdoor_a', { status: 'occupied' }),
       slot('A1-02', 'outdoor_a'),
-      slot('B1-01', 'outdoor_b'),
       slot('P-01', 'buffer'),
       slot('P-02', 'buffer'),
     ]
-    expect(outdoorSuggestions(board, 'outdoor_cover').map((s) => s.code)).toEqual(['A1-02', 'P-01'])
-    expect(outdoorSuggestions(board, 'outdoor').map((s) => s.code)).toEqual(['B1-01', 'P-01'])
+    expect(outdoorSuggestions(board, 'outdoor_cover').map((s) => s.code)).toEqual(['A1-02', 'B1-01', 'P-01'])
+    const economy = outdoorSuggestions(board, 'outdoor')
+    expect(economy.map((s) => s.code)).toEqual(['A1-02', 'B1-01', 'P-01'])
+    expect(recommendedSuggestion(economy)?.code).toBe('A1-02')
+  })
+
+  it('Hof voll: Parkplatz Nord wird empfohlen', () => {
+    const board = [slot('A1-01', 'outdoor_a', { status: 'occupied' }), slot('B1-01', 'outdoor_b'), slot('B1-02', 'outdoor_b')]
+    const list = outdoorSuggestions(board, 'outdoor')
+    expect(recommendedSuggestion(list)?.code).toBe('B1-01')
+    expect(list[0].reason).toContain('Hof ist voll')
   })
 
   it('schlägt gesperrte Außenplätze nicht vor', () => {

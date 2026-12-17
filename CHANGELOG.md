@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.70.0 – 17.12.2026
+
+### Geändert
+- **Hof zuerst:** Beim Parken (und in der Empfehlung im Annahmeprotokoll) wird für alle Außen-Buchungen – Outdoor und Outdoor mit Car-Cover – zuerst ein freier Platz im **Hof** vorgeschlagen, bis der Hof voll ist. Erst dann kommt **Parkplatz Nord**. Bisher bekam Outdoor (Economy) direkt Parkplatz Nord vorgeschlagen. Halle unverändert
+
 ## 0.69.2 – 17.12.2026
 
 ### Geändert
