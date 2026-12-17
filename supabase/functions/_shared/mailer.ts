@@ -10,6 +10,8 @@ export interface MailAttachment {
   /** Inhalt Base64-kodiert */
   contentBase64: string
   contentType?: string
+  /** Inline-Bild (z. B. Logo im Briefkopf), im HTML als cid:<cid> (seit 0.75.0) */
+  cid?: string
 }
 
 export interface MailMessage {
@@ -18,6 +20,8 @@ export interface MailMessage {
   cc?: string[]
   subject: string
   text: string
+  /** Gestaltete Fassung (seit 0.75.0); text bleibt die Klartext-Alternative */
+  html?: string
   replyTo?: string
   attachments?: MailAttachment[]
 }
@@ -44,9 +48,10 @@ export class ResendMailer implements Mailer {
         ...(message.cc?.length ? { cc: message.cc } : {}),
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         ...(message.attachments?.length
-          ? { attachments: message.attachments.map((a) => ({ filename: a.filename, content: a.contentBase64 })) }
+          ? { attachments: message.attachments.map((a) => ({ filename: a.filename, content: a.contentBase64, ...(a.cid ? { content_id: a.cid } : {}) })) }
           : {}),
       }),
     })
@@ -85,12 +90,14 @@ export class SmtpMailer implements Mailer {
         ...(message.cc?.length ? { cc: message.cc } : {}),
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
         attachments: (message.attachments ?? []).map((a) => ({
           filename: a.filename,
           content: a.contentBase64,
           encoding: 'base64',
           ...(a.contentType ? { contentType: a.contentType } : {}),
+          ...(a.cid ? { cid: a.cid } : {}),
         })),
       })
     } catch (e) {

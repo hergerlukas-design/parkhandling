@@ -2,6 +2,7 @@
 // Versendet das PDF eines abgeschlossenen Protokolls per E-Mail (Abschnitt 9/10).
 //
 //  * Prototyp: settings.mail_mode = "test" → Empfänger ist IMMER settings.mail_test_address
+//  * Briefkopf mit Logo und Signatur aus settings.mail_signature (seit 0.75.0)
 //  * settings.mail_cc: Adresse(n), die jede Mail sichtbar in CC bekommen (seit 0.74.1)
 //  * Versand über den Mailer aus _shared/mailer.ts: SMTP des eigenen Postfachs (MAIL_PROVIDER=smtp,
 //    seit 0.74.0) oder Resend. Ohne Zugangsdaten wird nichts gesendet, Status "not_configured".
@@ -10,6 +11,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { addressList, mailerFromEnv, missingMailConfig } from '../_shared/mailer.ts'
+import { LOGO_CID, layoutHtml, layoutText } from '../_shared/mail-layout.ts'
+import { MAIL_LOGO_PNG_BASE64 } from '../_shared/mail-logo.ts'
 
 const TEMPLATE_KEY = { intake: 'protocol_intake', handover: 'protocol_handover' } as const
 
@@ -57,7 +60,7 @@ Deno.serve(async (req) => {
     admin.from('protocols').update({ mail_status, mail_error, ...(sent ? { sent_at: new Date().toISOString() } : {}) }).eq('id', protocolId)
 
   const settings = Object.fromEntries(
-    ((await admin.from('settings').select('key, value').in('key', ['mail_mode', 'mail_test_address', 'mail_cc', 'email_templates', 'email_triggers'])).data ?? [])
+    ((await admin.from('settings').select('key, value').in('key', ['mail_mode', 'mail_test_address', 'mail_cc', 'mail_signature', 'email_templates', 'email_triggers'])).data ?? [])
       .map((r) => [r.key, r.value]),
   )
   const templateKey = TEMPLATE_KEY[p.type as 'intake' | 'handover']
@@ -90,14 +93,16 @@ Deno.serve(async (req) => {
 
   const tpl = settings.email_templates?.[templateKey] ?? { subject: 'Ihr Protokoll – {{plate}}', body: 'Anbei Ihr Protokoll.' }
   const values = { plate: booking.plate, customer_name: booking.customer_name }
+  const layout = { body: fill(tpl.body, values), signature: typeof settings.mail_signature === 'string' ? settings.mail_signature : null }
   try {
     await mailer.send({
       to: [recipient],
       // feste Kopie an den Betrieb (settings.mail_cc), ohne die Empfängeradresse doppelt
       cc: addressList(settings.mail_cc).filter((a) => a.toLowerCase() !== String(recipient).toLowerCase()),
       subject: (settings.mail_mode === 'live' ? '' : '[TEST] ') + fill(tpl.subject, values),
-      text: fill(tpl.body, values),
-      attachments: [{
+      text: layoutText(layout),
+      html: layoutHtml(layout),
+      attachments: [{ filename: 'parkhandling-logo.png', contentBase64: MAIL_LOGO_PNG_BASE64, contentType: 'image/png', cid: LOGO_CID }, {
         filename: `${booking.plate.replace(/\s/g, '-')}_${p.type === 'intake' ? 'Annahme' : 'Uebergabe'}.pdf`,
         contentBase64: toBase64(new Uint8Array(await file.data.arrayBuffer())),
         contentType: 'application/pdf',
