@@ -346,9 +346,9 @@ function SectionList({
     <>
       {items.length > 0 && (
         <>
-          {/* Tablet/Desktop: Tabelle */}
+          {/* Desktop mit Maus: Tabelle */}
           <div
-            className={`hidden overflow-hidden rounded-2xl border bg-surface md:block ${
+            className={`hidden overflow-hidden rounded-2xl border bg-surface pointer-fine:md:block ${
               dashed ? 'border-dashed border-line-strong' : 'border-line'
             }`}
           >
@@ -361,8 +361,8 @@ function SectionList({
               </tbody>
             </table>
           </div>
-          {/* Smartphone: Karten mit Farbbalken nach Abholdatum */}
-          <ul className="flex flex-col gap-2 md:hidden">
+          {/* Smartphone und iPad (Touch): Karten mit Farbbalken nach Abholdatum, auf dem iPad in Spalten */}
+          <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3 pointer-fine:md:hidden">
             {items.map((b) => (
               <VehicleCard key={b.id} b={b} hidePending={hidePending} onOpen={() => onOpen(b.id)} />
             ))}

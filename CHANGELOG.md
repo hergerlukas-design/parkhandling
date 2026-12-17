@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.62.2 – 17.12.2026
+
+### Geändert
+- **Buchungen auf dem iPad als Karten:** Auf Touch-Geräten (iPad) zeigt „Buchungen“ jetzt die Karten wie auf dem Smartphone, nebeneinander in zwei Spalten (auf großen iPads quer in drei). Am Rechner mit Maus bleibt die Tabelle
+
 ## 0.62.1 – 17.12.2026
 
 ### Geändert
