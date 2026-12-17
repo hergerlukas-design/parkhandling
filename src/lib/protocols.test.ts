@@ -66,7 +66,7 @@ describe('formFromRow', () => {
   it('setzt Vorgaben für die Annahme', () => {
     const f = formFromRow(null, { type: 'intake', booking, inspectorName: 'Mitarbeiter 1' })
     expect(f.inspector_name).toBe('Mitarbeiter 1')
-    expect(f.location_text).toBe('Park & Fly Flughafen München')
+    expect(f.location_text).toBe('Park&Fly Münchnerstrasse 60, 85467 Neuching')
     expect(f.customer_signer_name).toBe('Erika Test')
     expect(f.damages).toEqual([])
   })
@@ -83,7 +83,7 @@ describe('formFromRow', () => {
     const f = formFromRow(null, { type: 'handover', booking, inspectorName: 'M2', intake })
     expect(f.plate).toBe('M-PF 1002')
     expect(f.fuel_type).toBe('hybrid')
-    expect(f.location_text).toBe('Park & Fly Flughafen München → Erika Test')
+    expect(f.location_text).toBe('Park&Fly Münchnerstrasse 60, 85467 Neuching → Erika Test')
   })
 
   it('übernimmt bei der Übergabe den KM-Stand der Annahme', () => {
@@ -215,6 +215,12 @@ describe('pickSlotUrls / buildPdfData', () => {
     expect([d.condition_recorded, d.odometer, d.fuel_level, d.charge_level, d.conditions]).toEqual([false, null, null, null, []])
     expect(pdfLabels('intake', null, false).section4).toBe('2. Bemerkungen')
     expect(pdfLabels('intake').section4).toBe('3. Bemerkungen')
+  })
+
+  it('lässt das Tank-Foto weg, wenn der Zustand nicht erfasst wird', () => {
+    const base = { type: 'intake' as const, status: 'final' as const, booking, slotUrls: { vorne: 'v', anzeige: 'a' }, inspectionDate: '2026-10-06T08:00:00Z' }
+    expect(Object.keys(buildPdfData({ ...base, form: form({ condition_recorded: false }) }).photos)).toEqual(['vorne'])
+    expect(Object.keys(buildPdfData({ ...base, form: form() }).photos)).toEqual(['vorne', 'anzeige'])
   })
 
   it('beschriftet das Anzeige-Foto nach Antriebsart', () => {

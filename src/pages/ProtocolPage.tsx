@@ -37,7 +37,7 @@ import {
   normalizeDamage,
   PDF_SLOT,
   pendingSlotItems,
-  PHOTO_SLOTS,
+  photoSlots,
   preferLinkedSignatures,
   PROTOCOL_TITLE,
   saveDraft,
@@ -237,6 +237,8 @@ export function ProtocolPage() {
   const [form, setForm] = useState<ProtocolForm | null>(null)
   const [media, setMedia] = useState<SlotMedia[]>([])
   const [errors, setErrors] = useState<string[]>([])
+  // Fehler beim Abschließen: unten direkt über dem Knopf, wo man gerade tippt
+  const [finalizeErrors, setFinalizeErrors] = useState<string[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [signing, setSigning] = useState<typeof SIGNATURE_STAFF | typeof SIGNATURE_CUSTOMER | null>(null)
   const [pdf, setPdf] = useState<{ blob: Blob; filename: string } | null>(null)
@@ -436,7 +438,8 @@ export function ProtocolPage() {
       customer: hasSlot(SIGNATURE_CUSTOMER),
     })
     if (unsavedDamages > 0) problems.unshift('Schäden noch nicht gespeichert: jeweils „Speichern“ drücken')
-    setErrors(problems)
+    setErrors([])
+    setFinalizeErrors(problems)
     if (problems.length) return
     setBusy('Protokoll wird abgeschlossen …')
     try {
@@ -453,7 +456,7 @@ export function ProtocolPage() {
       // Übergabe: mit der Unterschrift ist das Fahrzeug übergeben, Buchung abschließen
       if (type === 'handover' && booking?.status !== 'completed') await handOver()
     } catch (e) {
-      setErrors([(e as Error).message])
+      setFinalizeErrors([(e as Error).message])
     } finally {
       setBusy(null)
     }
@@ -560,7 +563,8 @@ export function ProtocolPage() {
 
   return (
     <div className="mx-auto flex max-w-screen-2xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      {/* Kopfzeile bleibt beim Scrollen im Protokoll stehen */}
+      <header className="sticky top-0 z-20 -mx-4 -mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-ground/95 px-4 py-3 backdrop-blur md:-mx-6 md:-mt-6 md:px-6">
         <div className="flex items-center gap-3">
           <Link to={`/fahrzeuge/${booking.id}`} className="touch-target flex items-center justify-center rounded-lg hover:bg-chip" aria-label="Zurück">
             <Icon name="back" />
@@ -728,7 +732,7 @@ export function ProtocolPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <Section title="Fotos">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-              {PHOTO_SLOTS.map(({ slot, label }) => (
+              {photoSlots(form.condition_recorded).map(({ slot, label }) => (
                 <div key={slot} className={`flex flex-col gap-2 rounded-xl border p-2 ${hasSlot(slot) ? 'border-ok/50 bg-ok-soft' : 'border-dashed border-line-strong'}`}>
                   <span className="text-sm font-semibold">{slot === 'anzeige' ? gaugePhotoLabel(fuel) : label}{hasSlot(slot) ? ' ✓' : ''}</span>
                   <SlotPreview media={latest.get(slot)} pending={latestPending.get(slot)} />
@@ -831,6 +835,7 @@ export function ProtocolPage() {
                 ? 'Kunde bestätigt den dokumentierten Zustand und die gebuchten Leistungen.'
                 : 'Kunde bestätigt die Rückgabe des Fahrzeugs im dokumentierten Zustand.'}
             </p>
+            <ErrorList errors={finalizeErrors} />
             {!isFinal && (
               <>
                 <Button variant="primary" className="w-full" onClick={() => void finalize()} disabled={!!busy}>

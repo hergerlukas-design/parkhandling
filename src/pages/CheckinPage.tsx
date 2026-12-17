@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
 import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { zoneOfSlot, type MapZone } from '../lib/siteMap'
@@ -48,6 +48,7 @@ function Stepper({ step, intake }: { step: Step; intake: IntakeState }) {
 
 export function CheckinPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [params] = useSearchParams()
   const [booking, setBooking] = useState<CheckinCandidate | null>(null)
   const [candidates, setCandidates] = useState<CheckinCandidate[]>([])
@@ -202,6 +203,11 @@ export function CheckinPage() {
     await confirm(target.code, 'Erst Aufbereitung')
   }
 
+  const cancel = () => {
+    if (location.key !== 'default') navigate(-1)
+    else navigate('/lageplan')
+  }
+
   if (warnings && booking) {
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-4 p-6">
@@ -223,9 +229,10 @@ export function CheckinPage() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="flex flex-wrap items-center gap-4 border-b border-line bg-surface px-4 py-3 md:px-6">
-        <Link to="/lageplan" className="touch-target inline-flex items-center gap-1 text-sm text-subtle">
+        {/* Zurück dorthin, woher man kam (z. B. Dashboard „Ankünfte“); nur ohne Verlauf zum Lageplan */}
+        <button type="button" onClick={cancel} className="touch-target inline-flex items-center gap-1 text-sm text-subtle">
           <Icon name="close" className="size-5" /> Abbrechen
-        </Link>
+        </button>
         <h1 className="text-lg font-semibold">Fahrzeug parken</h1>
         <div className="ml-auto"><Stepper step={step} intake={intake} /></div>
       </header>
