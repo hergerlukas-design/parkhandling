@@ -225,7 +225,7 @@ export async function loadStatsBookings(from: string, to: string): Promise<Stats
   const end = new Date(addDays(to, 2) + 'T00:00:00Z').toISOString()
   const { data, error } = await supabase
     .from('bookings')
-    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, portal_ref, tariff_code, return_mode, tasks(type, status)')
+    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, portal_ref, tariff_code, return_mode, tasks!tasks_booking_id_fkey(type, status)')
     .neq('status', 'cancelled')
     .lt('start_at', end)
     .gte('end_at', start)
