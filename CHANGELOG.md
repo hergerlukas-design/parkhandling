@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.74.0 – 17.12.2026
+
+### Neu
+- **E-Mail-Versand per SMTP:** Protokoll-Mails (PDF im Anhang) können jetzt über das eigene Postfach verschickt werden (z. B. IONOS, Strato, All-Inkl.), nicht nur über Resend. Einrichtung über Secrets der Edge Functions: `MAIL_PROVIDER=smtp`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT` (465, SSL – Port 25/587 sind bei Supabase gesperrt), `SMTP_USER`, `SMTP_PASSWORD`. Fehler des Mailservers stehen wie bisher im Protokoll (E-Mail-Status)
+
 ## 0.73.0 – 17.12.2026
 
 ### Geändert

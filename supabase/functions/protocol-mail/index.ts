@@ -2,11 +2,13 @@
 // Versendet das PDF eines abgeschlossenen Protokolls per E-Mail (Abschnitt 9/10).
 //
 //  * Prototyp: settings.mail_mode = "test" → Empfänger ist IMMER settings.mail_test_address
-//  * Versand über Resend (https://resend.com). Ohne Secret RESEND_API_KEY wird nichts gesendet,
-//    der Status wird als "not_configured" gespeichert.
-//  * Secrets: RESEND_API_KEY, MAIL_FROM (z. B. "Park & Fly <protokoll@example.com>")
+//  * Versand über den Mailer aus _shared/mailer.ts: SMTP des eigenen Postfachs (MAIL_PROVIDER=smtp,
+//    seit 0.74.0) oder Resend. Ohne Zugangsdaten wird nichts gesendet, Status "not_configured".
+//  * Secrets: MAIL_PROVIDER, MAIL_FROM (z. B. "Park & Fly <protokoll@parkhandling.de>"),
+//    SMTP_HOST, SMTP_PORT (465), SMTP_USER, SMTP_PASSWORD bzw. RESEND_API_KEY
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/cors.ts'
+import { mailerFromEnv } from '../_shared/mailer.ts'
 
 const TEMPLATE_KEY = { intake: 'protocol_intake', handover: 'protocol_handover' } as const
 
@@ -63,9 +65,8 @@ Deno.serve(async (req) => {
     return json({ status: 'disabled' })
   }
 
-  const apiKey = Deno.env.get('RESEND_API_KEY')
-  const from = Deno.env.get('MAIL_FROM')
-  if (!apiKey || !from) {
+  const mailer = mailerFromEnv(Deno.env)
+  if (!mailer) {
     await setStatus('not_configured')
     return json({ status: 'not_configured' })
   }
@@ -86,22 +87,19 @@ Deno.serve(async (req) => {
 
   const tpl = settings.email_templates?.[templateKey] ?? { subject: 'Ihr Protokoll – {{plate}}', body: 'Anbei Ihr Protokoll.' }
   const values = { plate: booking.plate, customer_name: booking.customer_name }
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from,
+  try {
+    await mailer.send({
       to: [recipient],
       subject: (settings.mail_mode === 'live' ? '' : '[TEST] ') + fill(tpl.subject, values),
       text: fill(tpl.body, values),
-      attachments: [
-        { filename: `${booking.plate.replace(/\s/g, '-')}_${p.type === 'intake' ? 'Annahme' : 'Uebergabe'}.pdf`,
-          content: toBase64(new Uint8Array(await file.data.arrayBuffer())) },
-      ],
-    }),
-  })
-  if (!res.ok) {
-    const msg = (await res.text()).slice(0, 300)
+      attachments: [{
+        filename: `${booking.plate.replace(/\s/g, '-')}_${p.type === 'intake' ? 'Annahme' : 'Uebergabe'}.pdf`,
+        contentBase64: toBase64(new Uint8Array(await file.data.arrayBuffer())),
+        contentType: 'application/pdf',
+      }],
+    })
+  } catch (e) {
+    const msg = (e as Error).message.slice(0, 300)
     await setStatus('failed', msg)
     return json({ status: 'failed', error: msg }, 502)
   }
