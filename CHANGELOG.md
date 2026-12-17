@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.62.3 – 17.12.2026
+
+### Behoben
+- **Auswertung lädt wieder:** Statt der Zahlen kam die Meldung „Could not embed because more than one relationship was found for 'bookings' and 'tasks'“. Aufgaben hängen über zwei Verknüpfungen an Buchungen (die eigene Buchung und bei Umsetz-Aufgaben die blockierte Buchung). Die Auswertung nimmt jetzt ausdrücklich die eigene Buchung (für „E-Auto-Laden“)
+
 ## 0.62.2 – 17.12.2026
 
 ### Geändert
