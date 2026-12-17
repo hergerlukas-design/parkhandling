@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { isAdminProfile, useAuth } from '../lib/auth'
@@ -117,6 +117,77 @@ function dayOffset(iso: string): number {
   return Math.round((Date.parse(berlinDate(iso)) - Date.parse(berlinDate(new Date()))) / 86_400_000)
 }
 
+interface MenuItem {
+  to: string
+  label: string
+  hint?: string
+  primary?: boolean
+}
+
+/**
+ * Aktionen einer Zeile als Dropdown (seit 0.73.0). Fest positioniert, damit es nicht von der Karte
+ * abgeschnitten wird; schließt bei Klick daneben, Escape, Scrollen und Größenänderung.
+ */
+function ActionsMenu({ items }: { items: MenuItem[] }) {
+  const [pos, setPos] = useState<{ top: number; right: number; up: boolean } | null>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!pos) return
+    const close = () => setPos(null)
+    const onDown = (ev: PointerEvent) => {
+      const t = ev.target as Node
+      if (!menu.current?.contains(t) && !button.current?.contains(t)) close()
+    }
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        close()
+        button.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [pos])
+
+  function toggle() {
+    if (pos) return setPos(null)
+    const r = button.current!.getBoundingClientRect()
+    const up = r.bottom + 140 > window.innerHeight
+    setPos({ top: up ? r.top - 4 : r.bottom + 4, right: window.innerWidth - r.right, up })
+  }
+
+  return (
+    <>
+      <button ref={button} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={!!pos}
+        className="touch-target inline-flex shrink-0 items-center gap-1 rounded-lg border border-accent bg-accent px-3 text-xs font-semibold text-white">
+        Aktionen <span aria-hidden="true">▾</span>
+      </button>
+      {pos && (
+        <div ref={menu} role="menu"
+          style={{ position: 'fixed', right: pos.right, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
+          className="z-50 flex min-w-48 flex-col overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-lg">
+          {items.map((it) => (
+            <Link key={it.to} to={it.to} role="menuitem" onClick={() => setPos(null)}
+              className={`touch-target flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-ground ${it.primary ? 'font-semibold text-accent-dark' : ''}`}>
+              {it.label}
+              {it.hint && <span className="font-mono text-xs text-subtle tabular-nums">{it.hint}</span>}
+            </Link>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
 function EventRow({ e }: { e: DayEvent }) {
   const st = STATE_STYLE[e.state]
   // Knöpfe (seit 0.65.0): Annehmen/Abgeben öffnet das Protokoll, Shuttle springt zur Fahrt
@@ -124,7 +195,10 @@ function EventRow({ e }: { e: DayEvent }) {
   const shuttlePath = e.shuttle
     ? `/shuttle?${new URLSearchParams({ ...(dayOffset(e.shuttle.at) ? { tag: String(dayOffset(e.shuttle.at)) } : {}), fahrt: e.shuttle.jobId })}`
     : null
-  const action = 'touch-target inline-flex shrink-0 items-center justify-center rounded-lg border px-3 text-xs font-semibold'
+  const items: MenuItem[] = [
+    ...(e.state !== 'done' ? [{ to: protocolPath, label: e.kind === 'in' ? 'Annehmen' : 'Abgeben', primary: true }] : []),
+    ...(shuttlePath ? [{ to: shuttlePath, label: 'Shuttle' }] : []),
+  ]
   return (
     <li className={`flex items-center gap-2 border-b border-line pr-3 last:border-b-0 ${st.row}`}>
       <Link to={`/fahrzeuge/${e.bookingId}`}
@@ -145,16 +219,7 @@ function EventRow({ e }: { e: DayEvent }) {
         {e.unpaid && <span className="hidden rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger-ink sm:inline">Zahlung offen</span>}
         <span className={`hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold md:inline ${st.badge}`}>{e.stateLabel}</span>
       </Link>
-      {e.state !== 'done' && (
-        <Link to={protocolPath} className={`${action} border-accent bg-accent text-white`}>
-          {e.kind === 'in' ? 'Annehmen' : 'Abgeben'}
-        </Link>
-      )}
-      {shuttlePath && (
-        <Link to={shuttlePath} className={`${action} border-line-strong bg-surface text-ink`} title={`Fahrt ${formatTime(e.shuttle!.at)}`}>
-          Shuttle
-        </Link>
-      )}
+      {items.length > 0 && <ActionsMenu items={items} />}
     </li>
   )
 }

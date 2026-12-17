@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.73.0 – 17.12.2026
+
+### Geändert
+- **Übersicht, Aktionen als Menü:** Annehmen/Abgeben und Shuttle stehen nicht mehr als einzelne Knöpfe in jeder Zeile, sondern im Menü **Aktionen ▾**. Es schließt bei Tippen daneben, Escape oder Scrollen und öffnet sich nach oben, wenn unten kein Platz ist
+
 ## 0.72.1 – 17.12.2026
 
 ### Geändert
