@@ -53,7 +53,8 @@ import {
   type ProtocolRow,
   type SlotMedia,
 } from '../lib/protocols'
-import { getCheckinCandidate, keyHint, moveVehicle, recommendedSuggestion, suggestLocations, type Suggestion } from '../lib/siteplan'
+import { getCheckinCandidate, keyHint, loadBoard, moveVehicle, recommendedSuggestion, subscribeBoard, suggestLocations, type BoardSlot, type Suggestion } from '../lib/siteplan'
+import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
 import { bookingWarnings } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
@@ -292,6 +293,16 @@ export function ProtocolPage() {
     return () => {
       cancelled = true
     }
+  }, [recommendFor])
+
+  // Geländekarte unter dem Abschluss: Platz antippen → weiter zum Parken mit diesem Platz (live)
+  const [board, setBoard] = useState<BoardSlot[]>([])
+  const [pickError, setPickError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!recommendFor) return
+    const reload = () => loadBoard().then(setBoard).catch(() => undefined) // Karte ist optional; „Weiter zum Parken“ geht immer
+    reload()
+    return subscribeBoard(reload)
   }, [recommendFor])
 
   // Laden: Buchung, ggf. Annahme, Protokoll (Entwurf anlegen), lokalen Entwurf wiederherstellen
@@ -655,6 +666,25 @@ export function ProtocolPage() {
               <Button variant="primary" onClick={() => navigate(`/fahrzeuge/${booking.id}`)}>Zum Fahrzeug</Button>
             )}
           </div>
+          {type === 'intake' && canCheckIn && board.length > 0 && (
+            <div className="flex w-full flex-col gap-2 border-t border-line pt-3">
+              <p className="text-sm text-subtle">Oder Platz auf der Karte wählen:</p>
+              {pickError && <p role="alert" className="text-sm text-danger">{pickError}</p>}
+              <PlacePicker
+                slots={board}
+                chosenId={checkinSlot ? board.find((b) => b.code === checkinSlot)?.id ?? null : null}
+                onPick={(slot) => {
+                  const why = slot.occupancy >= slot.capacity ? `${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`
+                    : slot.locked ? `${slot.code} ist gesperrt.`
+                      : slot.status === 'blocked' ? `${slot.code} ist nur mit Umparken erreichbar.`
+                        : slot.area === 'transit' ? '„Unterwegs“ ist kein Parkplatz.'
+                          : null
+                  setPickError(why)
+                  if (!why) navigate(`/einchecken?booking=${booking.id}&platz=${encodeURIComponent(slot.code)}`)
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 

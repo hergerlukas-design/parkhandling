@@ -12,7 +12,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 - **Kein Tank-Foto ohne Zustand:** Ist „Zustand erfassen“ aus, entfällt das Foto Tank-/Ladestand im Formular und im PDF
 - **Uhrzeit bei der Unterschrift im PDF:** Unter den Unterschriften steht jetzt Datum und Uhrzeit des Abschlusses (z. B. „17.12.2026, 14:35 Uhr“), auch bei der Rückgabe
 - **Fehler beim Abschließen unten:** Fehlt beim Abschließen etwas (z. B. Unterschrift, Kilometerstand), erscheinen die Hinweise direkt über dem Knopf „Abschließen“ statt oben auf der Seite
-- **Nach dem Abschließen nach oben:** Ist das Protokoll abgeschlossen, scrollt die Seite zum Abschluss-Kasten oben, wo bei der Annahme „Parken auf …“ steht
+- **Nach dem Abschließen nach oben:** Ist das Protokoll abgeschlossen, scrollt die Seite zum Abschluss-Kasten oben, wo bei der Annahme „Parken auf …“ steht. Darunter zeigt die Annahme jetzt gleich die Geländekarte: Zone und Platz antippen führt direkt zum Parken auf diesem Platz
 
 ## 0.61.1 – 15.12.2026
 
