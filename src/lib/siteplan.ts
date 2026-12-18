@@ -35,6 +35,23 @@ export interface BoardSlot {
   locked: boolean
   /** optionaler Grund der Sperre (z. B. „Wasserschaden“) */
   locked_reason?: string | null
+  /** alle Fahrzeuge auf Orten mit mehreren Plätzen (z. B. Übergabezone); das Board liefert sonst nur eines */
+  vehicles?: BoardVehicle[]
+}
+
+/** Ein Fahrzeug auf einem Ort mit mehreren Plätzen */
+export type BoardVehicle = Pick<BoardSlot, 'booking_id' | 'plate' | 'vehicle_model' | 'end_at' | 'booking_status' | 'return_mode' | 'fuel_type'>
+
+/** Platz aus Sicht eines bestimmten Fahrzeugs (Übergabezone: angetipptes Fahrzeug statt des zuletzt geänderten) */
+export function slotForVehicle(slot: BoardSlot, bookingId: string | null | undefined): BoardSlot {
+  const v = bookingId ? slot.vehicles?.find((x) => x.booking_id === bookingId) : undefined
+  return v ? { ...slot, ...v } : slot
+}
+
+/** Fahrzeuge eines Ortes: alle (mehrere Plätze) oder das eine */
+export function vehiclesAt(slot: BoardSlot): BoardVehicle[] {
+  if (slot.vehicles?.length) return slot.vehicles
+  return slot.booking_id ? [slot] : []
 }
 
 /** „R1-E2 ist gesperrt (Wasserschaden).“ */
@@ -55,7 +72,25 @@ export async function setLocationLocked(locationId: string, locked: boolean, rea
 export async function loadBoard(): Promise<BoardSlot[]> {
   const { data, error } = await db().from('location_board').select('*').order('sort_order')
   if (error) throw new Error(error.message)
-  return (data ?? []) as BoardSlot[]
+  const slots = (data ?? []) as BoardSlot[]
+  // Orte mit mehreren Fahrzeugen (Übergabezone, Puffer): alle Fahrzeuge nachladen, nach Abholung sortiert
+  const multi = slots.filter((s) => s.occupancy > 1)
+  if (multi.length === 0) return slots
+  const { data: cars, error: carsError } = await db()
+    .from('bookings')
+    .select('id, plate, vehicle_model, end_at, status, return_mode, fuel_type, current_location_id')
+    .in('current_location_id', multi.map((s) => s.id))
+    .not('status', 'in', '(completed,cancelled)')
+    .order('end_at')
+  if (carsError) throw new Error(carsError.message)
+  type Car = { id: string; plate: string; vehicle_model: string | null; end_at: string; status: BoardSlot['booking_status']; return_mode: BoardSlot['return_mode']; fuel_type: BoardSlot['fuel_type']; current_location_id: string }
+  const byPlace = new Map<string, BoardVehicle[]>()
+  for (const c of (cars ?? []) as Car[]) {
+    const list = byPlace.get(c.current_location_id) ?? []
+    list.push({ booking_id: c.id, plate: c.plate, vehicle_model: c.vehicle_model, end_at: c.end_at, booking_status: c.status, return_mode: c.return_mode, fuel_type: c.fuel_type })
+    byPlace.set(c.current_location_id, list)
+  }
+  return slots.map((s) => (byPlace.has(s.id) ? { ...s, vehicles: byPlace.get(s.id) } : s))
 }
 
 /** Lageplan bei Änderungen an Stellplätzen live aktualisieren (Realtime nur auf locations). */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { formatTime } from '../../lib/format'
+import { formatMoney, formatTime } from '../../lib/format'
+import { CHARGING_KWH_PRICE } from '../../lib/tariffs'
 import {
   completeChargeTask,
   formatEnergyParts,
@@ -125,6 +126,12 @@ export function ChargeEnergy({
         <p className="rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok-ink">
           Geladen: <strong>{formatKwh(energy.total)}</strong>
           {parts.length > 1 && <> ({parts.length} Ladevorgänge: {formatEnergyParts(parts)})</>}
+          {Number(energy.total) > 0 && (
+            <span className="block">
+              Strom {formatMoney(Math.round(Number(energy.total) * CHARGING_KWH_PRICE * 100) / 100)} ({formatMoney(CHARGING_KWH_PRICE)}/kWh)
+              steht offen an der Buchung und wird bei der Rückgabe kassiert.
+            </span>
+          )}
         </p>
       )}
 

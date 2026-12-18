@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, keyHint, moveTargetProblem, swapCandidate, swapProblem, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
+import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, keyHint, moveTargetProblem, slotForVehicle, swapCandidate, swapProblem, vehiclesAt, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
 
 describe('parseScan', () => {
   it('erkennt Schlüssel- und Stellplatz-QR-Codes', () => {
@@ -243,5 +243,25 @@ describe('Umparken mit Tausch', () => {
     const lower = slot('R2-E1', { rack: 2, booking_id: 'C', occupancy: 1, plate: 'M-C 3' })
     const upper = slot('R2-E2', { rack: 2, level: 2, booking_id: 'B', occupancy: 1, plate: 'M-B 2' })
     expect(swapProblem('A', free, upper, null, [lower, upper, free])).toBe('Tausch über R2-E2 nicht möglich: darunter steht M-C 3.')
+  })
+})
+
+describe('Übergabezone mit mehreren Fahrzeugen', () => {
+  const zone = { id: 'z', code: 'W-UEB', area: 'work', capacity: 6, occupancy: 2, booking_id: 'b2', plate: 'M-B 2', locked: false,
+    vehicles: [
+      { booking_id: 'b1', plate: 'M-A 1', vehicle_model: 'Golf', end_at: '2026-12-18T10:00:00Z', booking_status: 'ready', return_mode: 'self', fuel_type: null },
+      { booking_id: 'b2', plate: 'M-B 2', vehicle_model: 'Polo', end_at: '2026-12-18T12:00:00Z', booking_status: 'ready', return_mode: 'self', fuel_type: null },
+    ] } as unknown as BoardSlot
+
+  it('zeigt alle Fahrzeuge, nicht nur eines', () => {
+    expect(vehiclesAt(zone).map((v) => v.plate)).toEqual(['M-A 1', 'M-B 2'])
+    expect(vehiclesAt({ ...zone, vehicles: undefined }).map((v) => v.plate)).toEqual(['M-B 2'])
+    expect(vehiclesAt({ ...zone, vehicles: undefined, booking_id: null })).toEqual([])
+  })
+
+  it('angetipptes Fahrzeug wird im Panel gezeigt', () => {
+    const s = slotForVehicle(zone, 'b1')
+    expect([s.booking_id, s.plate, s.vehicle_model, s.code]).toEqual(['b1', 'M-A 1', 'Golf', 'W-UEB'])
+    expect(slotForVehicle(zone, null).plate).toBe('M-B 2')
   })
 })

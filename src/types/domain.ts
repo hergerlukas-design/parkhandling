@@ -94,6 +94,11 @@ export interface Booking extends Row {
   external_notes?: string | null
   /** Summe der nachgebuchten, noch nicht bezahlten Zusatzleistungen (seit 0.76.0) */
   extras_open_amount?: number | string | null
+  /** Geladener Strom aus erledigten Lade-Aufgaben, wird bei Rückgabe kassiert (seit 0.78.0) */
+  charging_kwh?: number | string | null
+  charging_amount?: number | string | null
+  charging_paid_at?: string | null
+  charging_payment_method?: string | null
 }
 
 export interface Service extends Row {

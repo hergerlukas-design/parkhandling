@@ -11,7 +11,7 @@ import { Button, Dialog, Field, TextInput } from '../components/ui'
 import { isStaffProfile, useAuth } from '../lib/auth'
 import { formatDate } from '../lib/format'
 import { zoneOfSlot, type MapZone } from '../lib/siteMap'
-import { loadBoard, setLocationLocked, subscribeBoard, type BoardSlot } from '../lib/siteplan'
+import { loadBoard, setLocationLocked, slotForVehicle, subscribeBoard, type BoardSlot } from '../lib/siteplan'
 
 interface Conflict {
   rack: number
@@ -65,6 +65,8 @@ export function SitePlanPage() {
   // Geöffnete Zone der Karte; null = nur die Karte
   const [zone, setZone] = useState<MapZone | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Übergabezone: mehrere Fahrzeuge auf einem Ort → welches angetippt wurde
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null)
   const [move, setMove] = useState<'checkout' | 'relocate' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // Platz, der nach Longpress gesperrt bzw. entsperrt werden soll (Rückfrage)
@@ -112,7 +114,8 @@ export function SitePlanPage() {
   const hall = useMemo(() => slots.filter((s) => s.area === 'hall'), [slots])
   const outdoor = useMemo(() => slots.filter((s) => s.area === 'outdoor_a' || s.area === 'outdoor_b'), [slots])
   const conflicts = useMemo(() => findConflicts(hall), [hall])
-  const selected = slots.find((s) => s.id === selectedId) ?? null
+  const selectedSlot = slots.find((s) => s.id === selectedId) ?? null
+  const selected = selectedSlot && slotForVehicle(selectedSlot, selectedBookingId)
 
   const blockedBy = useMemo(() => {
     if (!selected || selected.area !== 'hall') return null
@@ -147,8 +150,9 @@ export function SitePlanPage() {
     }
   }
 
-  function select(slot: BoardSlot) {
+  function select(slot: BoardSlot, bookingId?: string | null) {
     setSelectedId(slot.id)
+    setSelectedBookingId(bookingId ?? null)
     setNotice(null)
     if (params.get('platz')) setParams({}, { replace: true })
   }
@@ -222,7 +226,7 @@ export function SitePlanPage() {
             <div className="sticky top-0 flex min-w-0 flex-col gap-3">
               <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} compact={!!zone} />
               {selected && <div className="rounded-2xl border border-line bg-surface p-5">{panel}</div>}
-              <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
+              <WorkAreas slots={slots} selectedId={selectedId} selectedBookingId={selectedBookingId} onSelect={select} />
             </div>
           </div>
         ) : shown ? (
@@ -231,7 +235,7 @@ export function SitePlanPage() {
           // Smartphone: Karte und Arbeitsorte unten über der Navigation (mit dem Daumen erreichbar)
           <div className="flex flex-col gap-3 max-md:mt-auto">
             <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} />
-            <WorkAreas slots={slots} selectedId={selectedId} onSelect={select} />
+            <WorkAreas slots={slots} selectedId={selectedId} selectedBookingId={selectedBookingId} onSelect={select} />
           </div>
         )}
         {/* Platz unter dem Bottom-Sheet, damit nichts dauerhaft verdeckt bleibt */}

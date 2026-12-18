@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addExtraService, cancelExtraService, listActiveServices, recordExtraPayment, type BookingDetail } from '../../lib/bookings'
 import { formatDate, formatMoney } from '../../lib/format'
-import { CHARGING_FEE, CHARGING_TARGETS, chargingDescription } from '../../lib/tariffs'
+import { formatKwh } from '../../lib/tasks'
+import { CHARGING_FEE, CHARGING_KWH_PRICE, CHARGING_TARGETS, chargingDescription } from '../../lib/tariffs'
 import { MANUAL_PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type Service } from '../../types/domain'
 import { Button, Dialog, ErrorList, Field, Select, TextInput } from '../ui'
 
@@ -38,14 +39,14 @@ export function RecordExtraPaymentDialog({ bookingId, amount, onClose, onSaved }
   }
 
   return (
-    <Dialog title="Zusatzleistungen bezahlt" onClose={onClose}
+    <Dialog title="Zusatzleistungen/Strom bezahlt" onClose={onClose}
       footer={<>
         <Button onClick={onClose}>Abbrechen</Button>
         <Button variant="primary" disabled={busy} onClick={() => void save()}>{formatMoney(amount)} als bezahlt speichern</Button>
       </>}>
       <div className="flex flex-col gap-3">
         <p className="text-sm text-subtle">
-          Nachgebuchte Leistungen werden extra bezahlt, unabhängig von der Zahlung der Buchung.
+          Nachgebuchte Leistungen und geladener Strom werden extra bezahlt, unabhängig von der Zahlung der Buchung.
           Offen: <strong className="text-ink">{formatMoney(amount)}</strong>.
         </p>
         <Field label="Zahlungsart">
@@ -149,9 +150,11 @@ function AddExtraDialog({ bookingId, booked, onClose, onSaved }: {
  * Karte „Zusatzleistungen“ im Fahrzeug-Detail (seit 0.76.0): Leistungen nachbuchen, extra bezahlen,
  * unbezahlte wieder stornieren.
  */
-export function ExtraServicesCard({ bookingId, services, closed, onChanged }: {
+export function ExtraServicesCard({ bookingId, services, charging, closed, onChanged }: {
   bookingId: string
   services: ServiceRow[]
+  /** geladener Strom (aus erledigten Lade-Aufgaben), wird bei Rückgabe kassiert */
+  charging?: { kwh: number | string | null; amount: number | string | null; paidAt: string | null; method: string | null }
   /** Buchung abgeschlossen oder storniert: nichts mehr nachbuchen */
   closed: boolean
   onChanged: () => void
@@ -163,7 +166,9 @@ export function ExtraServicesCard({ bookingId, services, closed, onChanged }: {
 
   const extras = services.filter((s) => s.is_extra && s.status === 'active')
   const open = extras.filter((s) => !s.extra_paid_at && Number(s.price_at_booking ?? 0) > 0)
-  const openAmount = open.reduce((n, s) => n + Number(s.price_at_booking ?? 0), 0)
+  const chargingAmount = Number(charging?.amount ?? 0)
+  const chargingOpen = chargingAmount > 0 && !charging?.paidAt
+  const openAmount = open.reduce((n, s) => n + Number(s.price_at_booking ?? 0), 0) + (chargingOpen ? chargingAmount : 0)
   const booked = useMemo(() => new Set(services.filter((s) => s.status === 'active').map((s) => s.service_id)), [services])
 
   async function cancel(s: ServiceRow) {
@@ -187,8 +192,27 @@ export function ExtraServicesCard({ bookingId, services, closed, onChanged }: {
         {openAmount > 0 && <span className="text-sm font-semibold text-danger-ink">{formatMoney(openAmount)} offen</span>}
       </header>
 
+      {charging?.amount != null && (
+        <div className={`mb-2 flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ${chargingOpen ? 'bg-warn-soft/50' : 'bg-ground'}`}>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">Strom (Laden)</span>
+            <span className="block text-xs text-subtle">
+              {formatKwh(Number(charging.kwh ?? 0))} × {formatMoney(CHARGING_KWH_PRICE)}/kWh
+              {charging.paidAt
+                ? ` · bezahlt${charging.method ? ` per ${PAYMENT_METHOD_LABEL[charging.method] ?? charging.method}` : ''} am ${formatDate(charging.paidAt)}`
+                : ' · bei Rückgabe kassieren'}
+            </span>
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-1">
+            <span className="text-sm font-semibold">{formatMoney(chargingAmount)}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${chargingOpen ? 'bg-warn-soft text-warn-ink' : 'bg-ok-soft text-ok-ink'}`}>
+              {chargingOpen ? 'Offen' : chargingAmount > 0 ? 'Bezahlt' : 'Ohne Aufpreis'}
+            </span>
+          </span>
+        </div>
+      )}
       {extras.length === 0 ? (
-        <p className="text-sm text-muted">Keine Leistungen nachgebucht.</p>
+        charging?.amount == null ? <p className="text-sm text-muted">Keine Leistungen nachgebucht.</p> : null
       ) : (
         <ul className="flex flex-col gap-2">
           {extras.map((s) => {
@@ -226,7 +250,7 @@ export function ExtraServicesCard({ bookingId, services, closed, onChanged }: {
       <ErrorList errors={error ? [error] : []} />
 
       <div className="mt-3 flex flex-col gap-2">
-        {open.length > 0 && (
+        {openAmount > 0 && (
           <Button variant="primary" onClick={() => setPaying(true)}>Zahlung erfassen ({formatMoney(openAmount)})</Button>
         )}
         {!closed && <Button onClick={() => setAdding(true)}>+ Zusatzleistung nachbuchen</Button>}

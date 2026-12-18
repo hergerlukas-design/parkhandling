@@ -49,6 +49,9 @@ function devHtml(): Plugin {
     transformIndexHtml(html) {
       return html
         .replace('<title>Park &amp; Fly Manager</title>', '<title>DEV · Park &amp; Fly Manager</title>')
+        // goldenes Dev-Icon (public/dev) statt des silbernen Live-Icons
+        .replace('href="/favicon.png"', 'href="/dev/favicon.png"')
+        .replace('href="/apple-touch-icon.png"', 'href="/dev/apple-touch-icon.png"')
         .replace(
           '<meta name="theme-color" content="#2b2b2d" />',
           '<meta name="theme-color" content="#b54708" />\n    <meta name="robots" content="noindex, nofollow" />',
@@ -62,6 +65,8 @@ export default defineConfig(({ mode }) => {
   // damit Dev und Live auf demselben Tablet nicht zu verwechseln sind.
   const isDev = mode === 'dev'
   const themeColor = isDev ? '#b54708' : '#2b2b2d'
+  // Dev: gleiches Logo in Gold (public/dev), auf dem Home-Bildschirm sofort von Live zu unterscheiden
+  const iconDir = isDev ? 'dev/' : ''
   return {
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
@@ -93,9 +98,9 @@ export default defineConfig(({ mode }) => {
           background_color: '#3e3e40',
           theme_color: themeColor,
           icons: [
-            { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
-            { src: 'pwa-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: `${iconDir}pwa-192.png`, sizes: '192x192', type: 'image/png' },
+            { src: `${iconDir}pwa-512.png`, sizes: '512x512', type: 'image/png' },
+            { src: `${iconDir}pwa-512-maskable.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {
