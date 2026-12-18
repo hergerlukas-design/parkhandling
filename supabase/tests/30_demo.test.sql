@@ -15,9 +15,17 @@ $$;
 -- zweimal ausführbar (idempotent)
 \ir ../demo.sql
 
-select pg_temp.assert_eq((select count(*)::int from public.bookings where source = 'demo'), 40, '40 Demo-Buchungen');
+select pg_temp.assert_eq((select count(*)::int from public.bookings where source = 'demo'), 52, '52 Demo-Buchungen');
 select pg_temp.assert_eq((select count(*)::int from public.bookings where source = 'demo' and current_location_id is not null),
-  35, '35 eingelagert');
+  43, '43 auf dem Gelände oder unterwegs');
+-- alle Buchungsstatus, Rückgabearten und Zahlungsstatus kommen vor
+select pg_temp.assert_eq((select count(distinct status)::int from public.bookings where source = 'demo'), 8, 'alle 8 Status');
+select pg_temp.assert_eq((select count(distinct return_mode)::int from public.bookings where source = 'demo'), 3, 'alle Rückgabearten');
+select pg_temp.assert_eq((select count(distinct payment_status)::int from public.bookings where source = 'demo'), 4, 'alle Zahlungsstatus');
+select pg_temp.assert_eq((select count(*)::int from public.bookings where source = 'demo' and status not in ('completed', 'cancelled')
+  and (end_at at time zone 'Europe/Berlin')::date = (now() at time zone 'Europe/Berlin')::date) >= 4, true, 'mehrere Abholungen heute');
+select pg_temp.assert_eq((select count(*)::int from public.protocols p join public.bookings b on b.id = p.booking_id
+  where b.source = 'demo' and p.type = 'handover' and p.status = 'final'), 2, 'Rückgabeprotokolle der abgeschlossenen');
 select pg_temp.assert_eq((select count(*)::int from public.bookings where source = 'demo'
   and end_at > now() + interval '15 days'), 0, 'Abholungen innerhalb von 14 Tagen');
 select pg_temp.assert_eq((select count(*)::int from public.bookings where source = 'demo' and fuel_type = 'electric') > 0,
@@ -45,7 +53,7 @@ select pg_temp.assert_eq((select count(*)::int from public.location_board where 
   and level = 1 and booking_id is not null), 4, 'Bodenplätze R5–R8 belegt');
 
 -- Listen-View: Filterzahlen und Chips
-select pg_temp.assert_eq((select count(*)::int from public.booking_list where source = 'demo'), 40, 'View liefert alle Buchungen');
+select pg_temp.assert_eq((select count(*)::int from public.booking_list where source = 'demo'), 52, 'View liefert alle Buchungen');
 select pg_temp.assert_eq((select count(*)::int from public.booking_list where source = 'demo' and open_charge_fuel_count > 0) > 0,
   true, 'Laden/Tanken offen vorhanden');
 select pg_temp.assert_eq((select jsonb_array_length(task_chips) from public.booking_list where external_ref = 'DEMO-0012') >= 1,
