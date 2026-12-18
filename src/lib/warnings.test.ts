@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingWarnings, handoverPaymentBlocked } from './warnings'
+import { bookingWarnings, displayPaymentStatus, handoverPaymentBlocked } from './warnings'
 
 // 01.12.2026, 10:00 Uhr in Berlin
 const now = new Date('2026-12-01T09:00:00Z')
@@ -51,5 +51,17 @@ describe('Warnungen bei Annahme und Übergabe', () => {
 
   it('Tag zählt in Berlin: 00:30 Uhr am 01.12. ist heute', () => {
     expect(bookingWarnings({ ...base, start_at: '2026-11-30T23:30:00Z', payment_status: 'paid' }, 'intake', now)).toEqual([])
+  })
+
+  it('offene Zusatzleistungen: nicht bezahlt, Übergabe gesperrt, auch bei Parkos', () => {
+    expect(displayPaymentStatus({ payment_status: 'paid', extras_open_amount: '49.00' })).toBe('partial')
+    expect(displayPaymentStatus({ payment_status: 'open', extras_open_amount: 49 })).toBe('open')
+    expect(displayPaymentStatus({ payment_status: 'paid', extras_open_amount: 0 })).toBe('paid')
+    expect(handoverPaymentBlocked({ payment_status: 'paid', source: 'parkos', extras_open_amount: 49 })).toBe(true)
+    expect(handoverPaymentBlocked({ payment_status: 'paid', source: 'manual', extras_open_amount: '0.00' })).toBe(false)
+    expect(handoverPaymentBlocked({ payment_status: 'paid', source: 'manual', extras_open_amount: 49, payment_override_reason: 'Rechnung' })).toBe(false)
+    const w = bookingWarnings({ ...base, end_at: '2026-12-01T15:00:00Z', payment_status: 'paid', source: 'parkos', extras_open_amount: 49 }, 'handover', now)
+    expect(w).toHaveLength(1)
+    expect(w[0].text).toMatch(/^Zusatzleistungen nicht bezahlt \(49,00/)
   })
 })

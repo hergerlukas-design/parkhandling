@@ -105,3 +105,23 @@ describe('Kennzahlen wie im Rechner, über alle Kanäle', () => {
     expect(s.charging).toBe(1)
   })
 })
+
+describe('Zusatzleistungen', () => {
+  it('bezahlte zählen zum Umsatz, offene zu den offenen Zahlungen', () => {
+    const s = computeStats(
+      [
+        b({ price_total: 49, extras_paid: 30 }),
+        b({ price_total: 60, extras_open: 20, source: 'manual' }),
+        b({ source: 'parkos', portal_payout: 40, price_total: 55, payment_status: 'open', extras_paid: 10 }),
+      ],
+      '2026-12-01',
+      '2026-12-31',
+    )
+    expect(s.revenue).toBe(49 + 30 + 60 + 10)
+    expect(s.extrasRevenue).toBe(40)
+    expect(s.openAmount).toBe(20 + 40)
+    expect(s.arrivalsUnpaid).toBe(2)
+    expect(s.avgPrice).toBe(79)
+    expect(s.bySource.find((r) => r.key === 'manual')?.revenue).toBe(60)
+  })
+})

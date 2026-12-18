@@ -11,7 +11,7 @@ import { CARHANDLING_SOURCE, countNewInquiries, LANDING_SOURCE } from '../lib/la
 import { Icon } from '../components/Icon'
 import { Button, PaymentBadge, StatusBadge } from '../components/ui'
 import { formatDate } from '../lib/format'
-import { handoverPaymentBlocked } from '../lib/warnings'
+import { displayPaymentStatus, handoverPaymentBlocked } from '../lib/warnings'
 import { reportPendingCheckinsOnce } from '../lib/ticket'
 import {
   countByChip,
@@ -208,7 +208,7 @@ function VehicleRow({ b, hidePending, onOpen }: { b: BookingListItem; hidePendin
       <td className="px-3 py-3 whitespace-nowrap">{formatPeriod(b.start_at, b.end_at)}</td>
       <td className="px-3 py-3"><PickupCell b={b} /></td>
       <td className="px-3 py-3"><ServiceChips chips={b.task_chips} /></td>
-      <td className="px-3 py-3"><PaymentBadge status={b.payment_status} /></td>
+      <td className="px-3 py-3"><PaymentBadge status={displayPaymentStatus(b)} /></td>
       <td className="px-3 py-3"><StatusBadge status={b.status} /></td>
     </tr>
   )

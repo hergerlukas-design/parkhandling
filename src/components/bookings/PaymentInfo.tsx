@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { recordPayment } from '../../lib/bookings'
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format'
+import { displayPaymentStatus, extrasOpenAmount } from '../../lib/warnings'
 import { MANUAL_PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type Booking } from '../../types/domain'
 import { Button, Dialog, ErrorList, Field, PaymentBadge, Select, TextInput } from '../ui'
 
 type PaymentBooking = Pick<
   Booking,
-  'id' | 'source' | 'status' | 'payment_status' | 'price_total' | 'payment_method' | 'paid_amount' | 'paid_at' | 'confirmation_sent_at' | 'confirmation_error'
+  'id' | 'source' | 'status' | 'payment_status' | 'price_total' | 'payment_method' | 'paid_amount' | 'paid_at' | 'confirmation_sent_at' | 'confirmation_error' | 'extras_open_amount'
 >
 
 /** „64,00 € per Karte am 20.11.2026“ */
@@ -79,12 +80,13 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
   const [open, setOpen] = useState(false)
   const details = paymentText(b)
   const canRecord = b.payment_status !== 'paid' && b.status !== 'cancelled'
+  const extras = extrasOpenAmount(b)
 
   return (
     <>
       <span className="flex flex-col items-end gap-1 text-right">
         <span className="flex flex-wrap items-center justify-end gap-2">
-          <PaymentBadge status={b.payment_status} />
+          <PaymentBadge status={displayPaymentStatus(b)} />
           {canRecord && (
             <button type="button" onClick={() => setOpen(true)}
               className="touch-target rounded-md border border-line-strong px-2.5 text-xs font-semibold text-accent">
@@ -93,6 +95,7 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
           )}
         </span>
         {details && <span className="text-xs text-subtle">{details}</span>}
+        {extras > 0 && <span className="text-xs font-semibold text-danger-ink">Zusatzleistungen offen: {formatMoney(extras)}</span>}
         {b.source === 'carhandling' && (
           <span className={`text-xs ${b.confirmation_error ? 'text-danger' : 'text-subtle'}`}>
             Bestätigungsmail: {b.confirmation_sent_at
