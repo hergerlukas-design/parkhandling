@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react'
 import { zoneOfSlot, type MapZone } from '../../lib/siteMap'
 import type { BoardSlot } from '../../lib/siteplan'
 import { HallGrid } from './HallGrid'
-import { OutdoorGrid, WorkAreas } from './OutdoorGrid'
+import { OutdoorGrid, WorkAreas, WorkGrid } from './OutdoorGrid'
 import { SiteMap } from './SiteMap'
 import { Legend } from './SlotTile'
 
 /**
  * Platz über die Geländekarte wählen (z. B. beim Umparken): Karte → Zone antippen → Platz antippen.
- * Laden, Aufbereitung und Übergabe stehen unter der Karte. Ob der Platz geht, entscheidet der Aufrufer
+ * Laden, Aufbereitung und Übergabe stehen als Karten darunter und öffnen ebenfalls eine Platzansicht. Ob der Platz geht, entscheidet der Aufrufer
  * (onPick); der gewählte Platz ist markiert. Die offene Zone kann der Aufrufer steuern (zone/onZoneChange),
  * z. B. um beim Einchecken gleich die Zone des Vorschlags zu zeigen.
  */
@@ -40,7 +40,7 @@ export function PlacePicker({
     return (
       <div className="flex flex-col gap-3">
         <SiteMap slots={slots} highlightZoneId={chosen ? zoneOfSlot(chosen, slots)?.id ?? null : null} onOpen={setZone} />
-        <WorkAreas slots={slots} selectedId={chosenId} onSelect={onPick} />
+        <WorkAreas slots={slots} activeZoneId={chosen ? zoneOfSlot(chosen, slots)?.id ?? null : null} onOpen={setZone} />
       </div>
     )
   }
@@ -56,6 +56,7 @@ export function PlacePicker({
       </div>
       {zone.view === 'hall' && <HallGrid slots={hall} conflictRacks={new Set()} selectedId={chosenId} onSelect={onPick} />}
       {zone.view === 'outdoor' && <OutdoorGrid slots={outdoor} selectedId={chosenId} onSelect={onPick} only={zone.areas} />}
+      {zone.view === 'work' && <WorkGrid zone={zone} slots={slots} selectedId={chosenId} onSelect={(slot) => onPick(slot)} />}
     </div>
   )
 }

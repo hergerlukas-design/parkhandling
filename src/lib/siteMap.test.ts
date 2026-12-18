@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIDDEN_ZONES, MAP_ZONES, mapCrop, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary, type MapZone } from './siteMap'
+import { HIDDEN_ZONES, MAP_ZONES, WORK_ZONES, mapCrop, SITE_MAP_IMAGE, zoneOfSlot, zoneSummary, type MapZone } from './siteMap'
 import type { BoardSlot } from './siteplan'
 
 function slot(p: Partial<BoardSlot>): BoardSlot {
@@ -79,5 +79,23 @@ describe('Kartenausschnitt', () => {
       expect(x).toBeLessThanOrEqual(Math.min(...xs))
       expect(x + width).toBeGreaterThanOrEqual(Math.max(...xs))
     }
+  })
+})
+
+describe('Arbeitsorte als eigene Zonen', () => {
+  const now = new Date('2026-12-18T10:00:00')
+  const ueb = { id: 'u', code: 'W-UEB', area: 'work', capacity: 6, occupancy: 3, status: 'occupied', booking_id: 'b1', end_at: '2026-12-18T13:00:00',
+    vehicles: [
+      { booking_id: 'b1', plate: 'A', end_at: '2026-12-18T13:00:00' },
+      { booking_id: 'b2', plate: 'B', end_at: '2026-12-18T15:00:00' },
+      { booking_id: 'b3', plate: 'C', end_at: '2026-12-26T15:00:00' },
+    ] } as unknown as BoardSlot
+  const lad = { id: 'l', code: 'W-LAD1', area: 'work', capacity: 1, occupancy: 0, status: 'free', booking_id: null, end_at: null } as unknown as BoardSlot
+  const work = (id: string) => WORK_ZONES.find((z) => z.id === id)!
+
+  it('trennt Laden, Aufbereitung und Übergabe nach Platzcode', () => {
+    expect(zoneSummary(work('uebergabe'), [ueb, lad], now)).toEqual({ total: 6, used: 3, dueToday: 2 })
+    expect(zoneSummary(work('laden'), [ueb, lad], now)).toEqual({ total: 1, used: 0, dueToday: 0 })
+    expect(zoneOfSlot(ueb, [ueb, lad])?.id).toBe('uebergabe')
   })
 })

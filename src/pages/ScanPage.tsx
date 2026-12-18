@@ -11,6 +11,7 @@ import {
   hasKeySlot,
   keyHint,
   moveVehicle,
+  needsConfirm,
   listHandoverCandidates,
   listScanCandidates,
   parseScan,
@@ -122,7 +123,14 @@ export function ScanPage() {
     setBusy(true)
     setError(null)
     try {
-      const res = await moveVehicle(vehicle.id, code, reason)
+      let res
+      try {
+        res = await moveVehicle(vehicle.id, code, reason)
+      } catch (e) {
+        // nur über ein Fahrzeug darunter erreichbar: nachfragen statt abbrechen (seit 0.78.0)
+        if (!needsConfirm(e) || !window.confirm(`${e.message} Trotzdem so umparken?`)) throw e
+        res = await moveVehicle(vehicle.id, code, reason, { force: true })
+      }
       setNotice([`${vehicle.plate} umgeparkt: ${res.from ?? '–'} → ${res.to ?? '–'}.`, keyHint(res.from, res.to, res.key_with_customer), ...res.warnings]
         .filter(Boolean).join(' '))
       closeVehicle()

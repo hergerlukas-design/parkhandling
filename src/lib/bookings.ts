@@ -166,14 +166,24 @@ function applyChip(q: Query, chip: ListChip): Query {
   }
 }
 
-function applySearch(q: Query, search?: string): Query {
-  const text = search?.trim()
-  if (!text) return q
+/**
+ * Suchfilter der Buchungsliste. Kennzeichen als Teilstück, egal wo: „5384“ findet „M-MP 5384“,
+ * „MP5“ ebenso (seit 0.78.0; vorher nur vom Anfang her). null = nur Name durchsuchen.
+ */
+export function bookingListSearch(search: string): { or: string } | { name: string } | null {
+  const text = search.trim()
+  if (!text) return null
   const plate = text.toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '')
   const safe = text.replace(/[%,()"]/g, ' ')
   return plate
-    ? q.or(`plate_normalized.like.${plate}%,customer_name.ilike.%${safe}%,company.ilike.%${safe}%,external_ref.ilike.${safe}%,portal_ref.ilike.${safe}%`)
-    : q.ilike('customer_name', `%${safe}%`)
+    ? { or: `plate_normalized.like.%${plate}%,customer_name.ilike.%${safe}%,company.ilike.%${safe}%,external_ref.ilike.%${safe}%,portal_ref.ilike.%${safe}%` }
+    : { name: `%${safe}%` }
+}
+
+function applySearch(q: Query, search?: string): Query {
+  const f = bookingListSearch(search ?? '')
+  if (!f) return q
+  return 'or' in f ? q.or(f.or) : q.ilike('customer_name', f.name)
 }
 
 /**

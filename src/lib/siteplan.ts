@@ -170,19 +170,37 @@ export interface MoveResult {
   key_with_customer?: boolean
 }
 
+/**
+ * Die Datenbank lehnt ab, lässt sich aber mit Bestätigung überstimmen (Hallenplatz nur mit Umparken
+ * erreichbar): Nachfragen und mit force erneut aufrufen. Seit 0.78.0.
+ */
+export class ConfirmRequiredError extends Error {
+  readonly needsConfirm = true
+}
+
+function rpcError(error: { message: string; hint?: string | null }): Error {
+  return error.hint === 'confirm' ? new ConfirmRequiredError(error.message) : new Error(error.message)
+}
+
+export function needsConfirm(e: unknown): e is ConfirmRequiredError {
+  return e instanceof ConfirmRequiredError
+}
+
 /** Ein-/Auschecken, Umsetzen, Übergabe (toCode = null). Regeln prüft die Datenbank. */
 export async function moveVehicle(
   bookingId: string,
   toCode: string | null,
   reason?: string,
+  { force = false }: { force?: boolean } = {},
 ): Promise<MoveResult> {
   // Schlüsselfach = Stellplatz, die App erfasst keine Schlüssel (p_key_code entfällt)
   const { data, error } = await db().rpc('move_vehicle', {
     p_booking_id: bookingId,
     p_to_code: toCode,
     p_reason: reason ?? null,
+    ...(force ? { p_force: true } : {}),
   })
-  if (error) throw new Error(error.message)
+  if (error) throw rpcError(error)
   const result = data as MoveResult
   // Schlüssel beim Kunden: Hinweise zum Schlüsselfach entfallen (Lesefehler → Hinweis wie bisher)
   const { data: key } = await db().from('bookings').select('key_with_customer').eq('id', bookingId).maybeSingle()
@@ -387,6 +405,14 @@ export function moveTargetProblem(slot: BoardSlot, bookingId: string, slots: Boa
   return null
 }
 
+/**
+ * Hallenplatz nur über ein darunter stehendes Fahrzeug erreichbar: kein hartes Nein, sondern
+ * Rückfrage („Trotzdem parken?“) – die Datenbank bucht dann mit p_force (seit 0.78.0).
+ */
+export function confirmableProblem(problem: string | null): boolean {
+  return !!problem && (problem.includes('nur mit Umparken erreichbar') || problem.startsWith('Tausch über'))
+}
+
 /** Belegt ein anderes Fahrzeug den Platz? Dann bietet das Umparken den Tausch an. */
 export function swapCandidate(slot: BoardSlot, bookingId: string): boolean {
   return !!slot.booking_id && slot.booking_id !== bookingId && slot.occupancy >= slot.capacity
@@ -441,14 +467,16 @@ export async function swapVehicles(
   otherBookingId: string,
   otherToCode?: string | null,
   reason?: string,
+  { force = false }: { force?: boolean } = {},
 ): Promise<SwapResult> {
   const { data, error } = await db().rpc('swap_vehicles', {
     p_booking_id: bookingId,
     p_other_booking_id: otherBookingId,
     p_other_to_code: otherToCode ?? null,
     p_reason: reason ?? null,
+    ...(force ? { p_force: true } : {}),
   })
-  if (error) throw new Error(error.message)
+  if (error) throw rpcError(error)
   const result = data as SwapResult
   const { data: keys } = await db().from('bookings').select('id, key_with_customer').in('id', [bookingId, otherBookingId])
   const withCustomer = new Set(((keys ?? []) as { id: string; key_with_customer?: boolean }[]).filter((k) => k.key_with_customer).map((k) => k.id))
