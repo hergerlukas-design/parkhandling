@@ -1,4 +1,5 @@
-import type { BoardSlot } from '../../lib/siteplan'
+import { formatDate, formatTime } from '../../lib/format'
+import { vehiclesAt, type BoardSlot } from '../../lib/siteplan'
 import { SlotTile } from './SlotTile'
 
 /** Außenbereiche als Reihen mit Platznummern (Code H1-07 Hof, N1-07 Parkplatz Nord). */
@@ -55,6 +56,12 @@ export function OutdoorGrid({
   )
 }
 
+/** „14:00“ heute, sonst „19.12. 14:00“ */
+function shortPickup(iso: string): string {
+  const today = formatDate(new Date())
+  return formatDate(iso) === today ? formatTime(iso) : `${formatDate(iso).slice(0, 6)} ${formatTime(iso)}`
+}
+
 /** Die drei Arbeitsorte unter der Karte, jeweils als kleine Karte. */
 const WORK_GROUPS = [
   { label: 'Laden', prefix: 'W-LAD' },
@@ -62,15 +69,21 @@ const WORK_GROUPS = [
   { label: 'Übergabe', prefix: 'W-UEB' },
 ] as const
 
-/** Laden, Aufbereitung und Übergabe als drei kleine Karten in einer Zeile. */
+/**
+ * Laden, Aufbereitung und Übergabe als drei kleine Karten in einer Zeile. Jedes Fahrzeug dort steht
+ * einzeln drin (Kennzeichen, Abholung) und lässt sich antippen; die Übergabezone fasst mehrere.
+ */
 export function WorkAreas({
   slots,
   selectedId,
+  selectedBookingId,
   onSelect,
 }: {
   slots: BoardSlot[]
   selectedId: string | null
-  onSelect: (slot: BoardSlot) => void
+  /** angetipptes Fahrzeug (Übergabezone: mehrere auf einem Ort) */
+  selectedBookingId?: string | null
+  onSelect: (slot: BoardSlot, bookingId?: string | null) => void
 }) {
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -78,20 +91,20 @@ export function WorkAreas({
         const places = slots.filter((s) => s.area === 'work' && s.code.startsWith(g.prefix))
         const used = places.reduce((n, s) => n + s.occupancy, 0)
         const total = places.reduce((n, s) => n + s.capacity, 0)
-        const occupied = places.filter((s) => s.occupancy > 0)
-        const first = occupied[0] ?? places[0]
+        const cars = places.flatMap((s) => vehiclesAt(s).map((v) => ({ slot: s, v })))
+        const firstFree = places.find((s) => s.occupancy < s.capacity && !s.locked) ?? places[0]
         const selected = places.some((s) => s.id === selectedId)
         return (
           <section
             key={g.prefix}
             className={`flex min-w-0 flex-col rounded-xl border p-2 ${
               used > 0 ? 'border-accent bg-accent-soft/40' : 'border-line bg-surface'
-            } ${selected ? 'ring-3 ring-ink ring-offset-1' : ''}`}
+            } ${selected && !selectedBookingId ? 'ring-3 ring-ink ring-offset-1' : ''}`}
           >
             <button
               type="button"
-              disabled={!first}
-              onClick={() => first && onSelect(first)}
+              disabled={!firstFree}
+              onClick={() => firstFree && onSelect(firstFree)}
               className="flex flex-col text-left sm:flex-row sm:items-baseline sm:justify-between sm:gap-1"
             >
               <span className="truncate text-[13px] font-semibold sm:text-sm">{g.label}</span>
@@ -99,24 +112,24 @@ export function WorkAreas({
                 {used}/{total}
               </span>
             </button>
-            {occupied.length > 0 ? (
-              <ul className="mt-1 flex flex-wrap gap-1">
-                {occupied.map((s) => (
-                  <li key={s.id} className="min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => onSelect(s)}
-                      className={`max-w-full truncate rounded-md bg-surface px-1.5 py-0.5 font-mono text-xs font-semibold ${
-                        s.id === selectedId ? 'ring-2 ring-ink' : ''
-                      }`}
-                    >
-                      {s.plate ?? s.code}
-                    </button>
-                  </li>
-                ))}
-                {used > occupied.length && (
-                  <li className="px-1 py-0.5 text-xs text-subtle">+{used - occupied.length}</li>
-                )}
+            {cars.length > 0 ? (
+              <ul className="mt-1 flex flex-col gap-1">
+                {cars.map(({ slot, v }) => {
+                  const active = slot.id === selectedId && (selectedBookingId ? selectedBookingId === v.booking_id : slot.booking_id === v.booking_id)
+                  return (
+                    <li key={v.booking_id ?? slot.id} className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onSelect(slot, v.booking_id)}
+                        title={[v.vehicle_model, slot.code].filter(Boolean).join(' · ')}
+                        className={`flex w-full min-w-0 flex-col rounded-md bg-surface px-1.5 py-1 text-left ${active ? 'ring-2 ring-ink' : ''}`}
+                      >
+                        <span className="truncate font-mono text-xs font-semibold">{v.plate ?? slot.code}</span>
+                        {v.end_at && <span className="truncate text-[11px] text-subtle">Abholung {shortPickup(v.end_at)}</span>}
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             ) : (
               <span className="mt-1 text-xs text-subtle">frei</span>

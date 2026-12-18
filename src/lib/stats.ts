@@ -240,6 +240,8 @@ export function computeStats(all: StatsBooking[], from: string, to: string): Sta
 interface StatsRow extends Omit<StatsBooking, 'charging' | 'extras_paid' | 'extras_open'> {
   tasks: { type: string; status: string }[] | null
   booking_services: { price_at_booking: number | string | null; is_extra: boolean; status: string; extra_paid_at: string | null }[] | null
+  charging_amount: number | string | null
+  charging_paid_at: string | null
 }
 
 /** Buchungen laden, die den Zeitraum berühren (Anreise bis Ende des Zeitraums, Abholung ab Beginn) */
@@ -250,19 +252,20 @@ export async function loadStatsBookings(from: string, to: string): Promise<Stats
   const end = new Date(addDays(to, 2) + 'T00:00:00Z').toISOString()
   const { data, error } = await supabase
     .from('bookings')
-    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, portal_ref, tariff_code, return_mode, tasks!tasks_booking_id_fkey(type, status), booking_services(price_at_booking, is_extra, status, extra_paid_at)')
+    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, portal_ref, tariff_code, return_mode, tasks!tasks_booking_id_fkey(type, status), booking_services(price_at_booking, is_extra, status, extra_paid_at), charging_amount, charging_paid_at')
     .neq('status', 'cancelled')
     .lt('start_at', end)
     .gte('end_at', start)
     .limit(5000)
   if (error) throw new Error(error.message)
-  return ((data ?? []) as unknown as StatsRow[]).map(({ tasks, booking_services, ...b }) => {
+  return ((data ?? []) as unknown as StatsRow[]).map(({ tasks, booking_services, charging_amount, charging_paid_at, ...b }) => {
     const extras = (booking_services ?? []).filter((s) => s.is_extra && s.status === 'active')
     const sum = (list: typeof extras) => list.reduce((n, s) => n + Number(s.price_at_booking ?? 0), 0)
     return {
     ...b,
-    extras_paid: sum(extras.filter((s) => s.extra_paid_at)),
-    extras_open: sum(extras.filter((s) => !s.extra_paid_at)),
+    // geladener Strom (seit 0.78.0) zählt wie eine Zusatzleistung
+    extras_paid: sum(extras.filter((s) => s.extra_paid_at)) + (charging_paid_at ? Number(charging_amount ?? 0) : 0),
+    extras_open: sum(extras.filter((s) => !s.extra_paid_at)) + (charging_paid_at ? 0 : Number(charging_amount ?? 0)),
     price_total: b.price_total == null ? null : Number(b.price_total),
     portal_payout: b.portal_payout == null ? null : Number(b.portal_payout),
     charging: (tasks ?? []).some((t) => t.type === 'charge' && t.status !== 'cancelled'),

@@ -27,7 +27,7 @@ export interface BookingWarning {
 /** Quellen, bei denen der Kunde nicht bei uns bezahlt */
 const PAID_ELSEWHERE = ['parkos']
 
-/** Offener Betrag der nachgebuchten Zusatzleistungen (seit 0.76.0) */
+/** Offener Betrag der nachgebuchten Zusatzleistungen und des geladenen Stroms (seit 0.76.0 bzw. 0.78.0) */
 export function extrasOpenAmount(b: { extras_open_amount?: number | string | null }): number {
   const n = Number(b.extras_open_amount ?? 0)
   return Number.isFinite(n) ? n : 0
@@ -82,7 +82,7 @@ export function bookingWarnings(b: WarningBooking, mode: 'intake' | 'handover', 
   if (extras > 0 && !(mode === 'handover' && b.payment_override_reason)) {
     out.push({
       tone: 'danger',
-      text: `Zusatzleistungen nicht bezahlt (${formatMoney(extras)}). ${mode === 'intake' ? 'Vor der Annahme klären.' : 'Übergabe erst nach der Zahlung möglich.'}`,
+      text: `Zusatzleistungen/Strom nicht bezahlt (${formatMoney(extras)}). ${mode === 'intake' ? 'Vor der Annahme klären.' : 'Übergabe erst nach der Zahlung möglich.'}`,
     })
   }
 

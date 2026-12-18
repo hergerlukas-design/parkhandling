@@ -946,10 +946,10 @@ export function ProtocolPage() {
                     <>
                       <strong>Zahlung offen{booking.price_total != null ? ` (${formatMoney(Number(booking.price_total))})` : ''}.</strong>{' '}
                       {booking.payment_status === 'partial' ? 'Die Buchung ist nur teilweise bezahlt. ' : ''}
-                      {extrasOpen > 0 ? `Dazu Zusatzleistungen (${formatMoney(extrasOpen)}). ` : ''}
+                      {extrasOpen > 0 ? `Dazu Zusatzleistungen/Strom (${formatMoney(extrasOpen)}). ` : ''}
                     </>
                   ) : (
-                    <><strong>Zusatzleistungen nicht bezahlt ({formatMoney(extrasOpen)}).</strong>{' '}</>
+                    <><strong>Zusatzleistungen/Strom nicht bezahlt ({formatMoney(extrasOpen)}).</strong>{' '}</>
                   )}
                   Das Fahrzeug kann erst nach der Zahlung übergeben werden.
                 </p>
@@ -1001,7 +1001,7 @@ export function ProtocolPage() {
             setBooking({ ...booking, payment_status: 'paid' })
             setFinalizeErrors([])
             setNotice(extrasOpen > 0
-              ? 'Zahlung erfasst. Jetzt noch die Zusatzleistungen kassieren.'
+              ? 'Zahlung erfasst. Jetzt noch Zusatzleistungen/Strom kassieren.'
               : 'Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
           }} />
       )}
@@ -1011,7 +1011,7 @@ export function ProtocolPage() {
             setPaymentOpen(false)
             setBooking({ ...booking, extras_open_amount: 0 })
             setFinalizeErrors([])
-            setNotice('Zusatzleistungen bezahlt. Das Protokoll kann jetzt abgeschlossen werden.')
+            setNotice('Zusatzleistungen/Strom bezahlt. Das Protokoll kann jetzt abgeschlossen werden.')
           }} />
       )}
       {overrideOpen && (

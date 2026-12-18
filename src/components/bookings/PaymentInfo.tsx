@@ -95,7 +95,7 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
           )}
         </span>
         {details && <span className="text-xs text-subtle">{details}</span>}
-        {extras > 0 && <span className="text-xs font-semibold text-danger-ink">Zusatzleistungen offen: {formatMoney(extras)}</span>}
+        {extras > 0 && <span className="text-xs font-semibold text-danger-ink">Zusatzleistungen/Strom offen: {formatMoney(extras)}</span>}
         {b.source === 'carhandling' && (
           <span className={`text-xs ${b.confirmation_error ? 'text-danger' : 'text-subtle'}`}>
             Bestätigungsmail: {b.confirmation_sent_at
