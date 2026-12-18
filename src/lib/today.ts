@@ -44,10 +44,16 @@ export interface Capacity {
 export interface TodayData {
   kpis: {
     arrivals: number
+    /** davon schon angekommen (Zähler „x/y“, seit 0.78.0) */
+    arrivalsDone: number
     arrivalsHall: number
     pickups: number
+    /** davon schon übergeben */
+    pickupsDone: number
     pickupsHall: number
     openTasks: number
+    /** heute erledigte Aufgaben (ohne Umparken) */
+    doneTasksToday: number
     dueToday: number
     relocate: number
     relocateText: string
@@ -263,10 +269,13 @@ export function buildToday(
     to: range.to,
     kpis: {
       arrivals: arrivals.length,
+      arrivalsDone: arrivals.filter((b) => ON_SITE.includes(b.status) || b.status === 'completed').length,
       arrivalsHall: arrivals.filter((b) => b.parking_type === 'indoor').length,
       pickups: pickups.length,
+      pickupsDone: pickups.filter((b) => b.status === 'completed').length,
       pickupsHall: pickups.filter((b) => b.location_area === 'hall').length,
       openTasks: openTasks.length,
+      doneTasksToday: tasks.filter((t) => t.status === 'done' && t.type !== 'relocate' && !!t.done_at && t.done_at >= range.today).length,
       dueToday: openTasks.filter((t) => t.due_at && t.due_at < range.tomorrow).length,
       relocate: relocate.length,
       relocateText: firstRelocate

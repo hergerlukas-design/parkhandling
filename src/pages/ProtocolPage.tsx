@@ -10,8 +10,7 @@ import { Button, Dialog, ErrorList, Field, Switch, TextInput, WarningList } from
 import { isAdminProfile, useAuth } from '../lib/auth'
 import { formatDateTime, formatMoney } from '../lib/format'
 import { allowUnpaidHandover, setKeyWithCustomer } from '../lib/bookings'
-import { RecordPaymentDialog } from '../components/bookings/PaymentInfo'
-import { RecordExtraPaymentDialog } from '../components/bookings/ExtraServices'
+import { PaymentDialog } from '../components/bookings/PaymentInfo'
 import { addPdf, addSignature, fullRef, uploadQueue, useMediaUrl, useObjectUrl, useUploadQueue, type MediaOwner } from '../lib/media/mediaService'
 import { getMediaStore } from '../lib/media'
 import type { QueueItem } from '../lib/media/uploadQueue'
@@ -61,6 +60,7 @@ import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
 import { bookingWarnings, extrasOpenAmount, handoverPaymentBlocked, paymentOutstanding } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
+import { HandoverCelebration } from '../components/protocols/HandoverCelebration'
 import type { FuelType, ProtocolType } from '../types/domain'
 
 const MAIL_STATUS: Record<string, string> = {
@@ -243,6 +243,7 @@ export function ProtocolPage() {
   const [errors, setErrors] = useState<string[]>([])
   // Fehler beim Abschließen: unten direkt über dem Knopf, wo man gerade tippt
   const [finalizeErrors, setFinalizeErrors] = useState<string[]>([])
+  const [celebrate, setCelebrate] = useState(false)
   // Rückgabe nur bezahlt (0.63.0): Zahlung erfassen bzw. Admin-Freigabe mit Begründung
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [overrideOpen, setOverrideOpen] = useState(false)
@@ -551,6 +552,7 @@ export function ProtocolPage() {
     try {
       const res = await moveVehicle(row.booking_id, null, 'Übergabe an Kunde')
       setBooking({ ...booking, status: 'completed' })
+      setCelebrate(true)
       setNotice(['Protokoll abgeschlossen, Fahrzeug übergeben.', keyHint(res.from, res.to, res.key_with_customer), ...res.warnings].filter(Boolean).join(' '))
     } catch (e) {
       setErrors([(e as Error).message])
@@ -928,8 +930,13 @@ export function ProtocolPage() {
                   ) : (
                     <span className="text-sm text-muted">fehlt</span>
                   )}
-                  {!isFinal && (
-                    <Button onClick={() => setSigning(slot)}>{hasSlot(slot) ? 'Neu unterschreiben' : 'Unterschreiben'}</Button>
+                  {!isFinal && !hasSlot(slot) && <Button onClick={() => setSigning(slot)}>Unterschreiben</Button>}
+                  {/* schon unterschrieben: nur ein kleiner Link, damit man nicht versehentlich neu unterschreibt */}
+                  {!isFinal && hasSlot(slot) && (
+                    <button type="button" onClick={() => setSigning(slot)}
+                      className="ml-auto shrink-0 self-end px-1 py-0.5 text-xs text-subtle underline underline-offset-2 hover:text-ink">
+                      Neu unterschreiben
+                    </button>
                   )}
                 </div>
               </div>
@@ -946,10 +953,10 @@ export function ProtocolPage() {
                     <>
                       <strong>Zahlung offen{booking.price_total != null ? ` (${formatMoney(Number(booking.price_total))})` : ''}.</strong>{' '}
                       {booking.payment_status === 'partial' ? 'Die Buchung ist nur teilweise bezahlt. ' : ''}
-                      {extrasOpen > 0 ? `Dazu Zusatzleistungen/Strom (${formatMoney(extrasOpen)}). ` : ''}
+                      {extrasOpen > 0 ? `Dazu Zusatzkosten: Zusatzleistungen, Strom, Tanken (${formatMoney(extrasOpen)}). ` : ''}
                     </>
                   ) : (
-                    <><strong>Zusatzleistungen/Strom nicht bezahlt ({formatMoney(extrasOpen)}).</strong>{' '}</>
+                    <><strong>Zusatzkosten nicht bezahlt ({formatMoney(extrasOpen)}).</strong>{' '}</>
                   )}
                   Das Fahrzeug kann erst nach der Zahlung übergeben werden.
                 </p>
@@ -983,6 +990,8 @@ export function ProtocolPage() {
         </div>
       </fieldset>
 
+      {celebrate && <HandoverCelebration plate={booking.plate} onDone={() => setCelebrate(false)} />}
+
       {busy && <p className="fixed inset-x-0 bottom-24 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lg md:bottom-6" role="status">{busy}</p>}
 
       {signing && (
@@ -994,24 +1003,16 @@ export function ProtocolPage() {
           />
         </Dialog>
       )}
-      {paymentOpen && mainOpen && (
-        <RecordPaymentDialog booking={booking} onClose={() => setPaymentOpen(false)}
+      {paymentOpen && (
+        <PaymentDialog booking={booking} onClose={() => setPaymentOpen(false)}
           onSaved={() => {
             setPaymentOpen(false)
-            setBooking({ ...booking, payment_status: 'paid' })
+            // Buchung, Zusatzleistungen und Strom sind in einem Schritt kassiert
+            setBooking({ ...booking, payment_status: booking.payment_status === 'refunded' ? 'refunded' : 'paid', extras_open_amount: 0,
+              charging_paid_at: booking.charging_amount != null ? new Date().toISOString() : booking.charging_paid_at,
+              fuel_paid_at: booking.fuel_amount != null ? new Date().toISOString() : booking.fuel_paid_at })
             setFinalizeErrors([])
-            setNotice(extrasOpen > 0
-              ? 'Zahlung erfasst. Jetzt noch Zusatzleistungen/Strom kassieren.'
-              : 'Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
-          }} />
-      )}
-      {paymentOpen && !mainOpen && extrasOpen > 0 && (
-        <RecordExtraPaymentDialog bookingId={booking.id} amount={extrasOpen} onClose={() => setPaymentOpen(false)}
-          onSaved={() => {
-            setPaymentOpen(false)
-            setBooking({ ...booking, extras_open_amount: 0 })
-            setFinalizeErrors([])
-            setNotice('Zusatzleistungen/Strom bezahlt. Das Protokoll kann jetzt abgeschlossen werden.')
+            setNotice('Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
           }} />
       )}
       {overrideOpen && (

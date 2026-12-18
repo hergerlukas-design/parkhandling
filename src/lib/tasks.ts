@@ -170,6 +170,28 @@ export async function saveEnergyParts(id: string, parts: EnergyPart[]): Promise<
   if (error) throw new Error(error.message)
 }
 
+/** Betrag laut Tankbeleg (direkt aus tasks: die View task_board kennt neue Spalten nicht) */
+export async function getTaskFuelCost(id: string): Promise<number | null> {
+  const { data, error } = await db().from('tasks').select('fuel_cost').eq('id', id).maybeSingle()
+  if (error) throw new Error(error.message)
+  const v = (data as { fuel_cost?: number | string | null } | null)?.fuel_cost
+  return v == null ? null : Number(v)
+}
+
+/** Tank-Aufgabe abschließen: Betrag laut Tankbeleg, wird bei der Rückgabe kassiert (seit 0.78.0) */
+export async function completeFuelTask(id: string, cost: number): Promise<void> {
+  const { error } = await db().from('tasks').update({ status: 'done', fuel_cost: cost }).eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+/** Euro-Eingabe mit Komma, 0–2000; sonst null */
+export function parseEuroAmount(input: string): number | null {
+  const s = input.trim().replace(/\s|€/g, '')
+  if (!/^\d{1,4}([.,]\d{1,2})?$/.test(s)) return null
+  const n = Number(s.replace(',', '.'))
+  return n >= 0 && n <= 2000 ? n : null
+}
+
 /** Ladeaufgabe abschließen: alle Ladevorgänge, Summe in energy_kwh */
 export async function completeChargeTask(id: string, parts: EnergyPart[]): Promise<void> {
   const { error } = await db()

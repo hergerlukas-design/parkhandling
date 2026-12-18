@@ -80,8 +80,29 @@ export interface BookingFilter {
    * expected = nur „Gebucht“ (noch nicht angekommen), sortiert nach Ankunft.
    */
   arrival?: ArrivalGroup
-  /** Abholung im Zeitraum [from, to) – Kachel „Abholungen“ der Übersicht (seit 0.64.1); ersetzt den Chip */
-  pickup?: { from: string; to: string }
+  /**
+   * Zeitraum aus den Kacheln der Übersicht (ersetzt den Chip): Ankünfte (start_at) oder Abholungen
+   * (end_at) in [from, to). done=false: noch zu erledigen (nicht angekommen bzw. nicht übergeben),
+   * done=true: schon erledigt – damit Erledigtes unten in einem eigenen Abschnitt steht (seit 0.78.0).
+   */
+  period?: BookingPeriod
+}
+
+export interface BookingPeriod {
+  kind: 'arrival' | 'pickup'
+  from: string
+  to: string
+  done: boolean
+}
+
+/** Zeitraum-Filter der Übersichtskacheln (Ankünfte/Abholungen), getrennt nach offen und erledigt. */
+export function applyPeriod(q: Query, p: BookingPeriod): Query {
+  if (p.kind === 'arrival') {
+    q = q.gte('start_at', p.from).lt('start_at', p.to)
+    return p.done ? q.not('status', 'in', '(booked,cancelled)') : q.eq('status', 'booked')
+  }
+  q = q.gte('end_at', p.from).lt('end_at', p.to)
+  return p.done ? q.eq('status', 'completed') : q.not('status', 'in', '(completed,cancelled)')
 }
 
 export type ArrivalGroup = 'overdue' | 'on_site' | 'expected'
@@ -194,16 +215,14 @@ export async function listBookings(
   filter: BookingFilter,
   cursor?: BookingCursor | null,
 ): Promise<{ items: BookingListItem[]; next: BookingCursor | null }> {
-  const key = filter.arrival === 'expected' ? 'start_at' : 'end_at'
+  const key = filter.arrival === 'expected' || filter.period?.kind === 'arrival' ? 'start_at' : 'end_at'
   let q: Query = db()
     .from('booking_list')
     .select('*')
     .order(key, { ascending: true })
     .order('id', { ascending: true })
     .limit(PAGE_SIZE)
-  q = filter.pickup
-    ? q.neq('status', 'cancelled').gte('end_at', filter.pickup.from).lt('end_at', filter.pickup.to)
-    : applyChip(q, filter.chip ?? 'all')
+  q = filter.period ? applyPeriod(q, filter.period) : applyChip(q, filter.chip ?? 'all')
   q = applySearch(q, filter.search)
   if (filter.status) q = q.eq('status', filter.status)
   // Offene Zusatzleistungen: „Bezahlt“ heißt auch ohne offene Zusatzleistung, „Teilweise“ schließt sie ein (seit 0.76.0)

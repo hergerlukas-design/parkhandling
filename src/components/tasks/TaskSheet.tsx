@@ -9,6 +9,7 @@ import { MediaThumb, PendingThumb } from '../media/MediaThumb'
 import { PhotoCapture } from '../media/PhotoCapture'
 import { Button, Dialog, ErrorList } from '../ui'
 import { ChargeEnergy } from './ChargeEnergy'
+import { FuelCost } from './FuelCost'
 
 /** Aufgabe bearbeiten: Teilschritte, Fotos, Notiz, Status. */
 export function TaskSheet({ taskId, onClose, onChanged }: { taskId: string; onClose: () => void; onChanged: () => void }) {
@@ -74,6 +75,9 @@ export function TaskSheet({ taskId, onClose, onChanged }: { taskId: string; onCl
   const allStepsDone = steps.every((s) => s.done)
   const isRelocate = task.type === 'relocate'
   const isCharge = task.type === 'charge'
+  const isFuel = task.type === 'fuel'
+  // Laden und Tanken fragen beim Erledigt nach kWh bzw. Tankbeleg
+  const asksOnDone = isCharge || isFuel
 
   return (
     <Dialog
@@ -89,9 +93,9 @@ export function TaskSheet({ taskId, onClose, onChanged }: { taskId: string; onCl
           {task.status === 'in_progress' && (
             <>
               <Button disabled={busy} onClick={() => void run(() => updateTask(task.id, { status: 'open' }))}>Zurück auf offen</Button>
-              {!(isCharge && finishing) && (
+              {!(asksOnDone && finishing) && (
                 <Button variant="primary" disabled={busy} onClick={() => {
-                  if (isCharge) return setFinishing(true)
+                  if (asksOnDone) return setFinishing(true)
                   void run(() => updateTask(task.id, { status: 'done' }), { close: true })
                 }}>
                   Erledigt
@@ -162,6 +166,12 @@ export function TaskSheet({ taskId, onClose, onChanged }: { taskId: string; onCl
             <p className="font-semibold">Getauscht</p>
             <ul>{swapped.map((l) => <li key={l}>{l}</li>)}</ul>
           </div>
+        )}
+
+        {isFuel && (
+          <FuelCost task={task} finishing={finishing} onCancelFinish={() => setFinishing(false)}
+            onChanged={onChanged}
+            onDone={() => { setFinishing(false); onClose() }} />
         )}
 
         {isCharge && (

@@ -99,6 +99,10 @@ export interface Booking extends Row {
   charging_amount?: number | string | null
   charging_paid_at?: string | null
   charging_payment_method?: string | null
+  /** Tanken: Summe der Tankbelege erledigter Tank-Aufgaben, wird bei Rückgabe kassiert (seit 0.78.0) */
+  fuel_amount?: number | string | null
+  fuel_paid_at?: string | null
+  fuel_payment_method?: string | null
 }
 
 export interface Service extends Row {
@@ -140,6 +144,8 @@ export interface Task extends Row {
   note: string | null
   /** Geladene Energie in kWh (nur Ladeaufgaben, seit 0.30.0; ältere Datenbank: fehlt) */
   energy_kwh?: number | null
+  /** Tank-Aufgabe: Betrag laut Tankbeleg (seit 0.78.0) */
+  fuel_cost?: number | string | null
   /** Einzelne Ladevorgänge [{kwh, at}] (seit 0.30.0) */
   energy_parts?: { kwh: number; at: string }[] | null
 }

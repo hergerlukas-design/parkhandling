@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paymentBreakdown } from './PaymentInfo'
+import { paymentBreakdown, paymentDue } from './PaymentInfo'
 
 const base = { source: 'manual', payment_status: 'paid', price_total: 122, paid_amount: null, extras_open_amount: 0, charging_kwh: null, charging_amount: null, charging_paid_at: null } as unknown as Parameters<typeof paymentBreakdown>[0]
 
@@ -19,5 +19,25 @@ describe('Zahlung aufgeschlüsselt', () => {
   })
   it('Parkos: Buchung läuft über das Portal', () => {
     expect(paymentBreakdown({ ...base, source: 'parkos', payment_status: 'open' }).bookingOpen).toBe(0)
+  })
+})
+
+describe('eine Zahlung für alles', () => {
+  it('Buchung offen + Zusatzleistungen: beides in einem Dialog', () => {
+    expect(paymentDue({ ...base, id: 'x', payment_status: 'open', price_total: 240, extras_open_amount: 75.2 })).toEqual({ booking: true, extras: 75.2 })
+  })
+  it('Buchung bezahlt, nur Strom offen', () => {
+    expect(paymentDue({ ...base, id: 'x', extras_open_amount: 16.15, charging_amount: 16.15 })).toEqual({ booking: false, extras: 16.15 })
+  })
+  it('Parkos: Buchung nie kassieren', () => {
+    expect(paymentDue({ ...base, id: 'x', source: 'parkos', payment_status: 'open' })).toEqual({ booking: false, extras: 0 })
+  })
+})
+
+describe('Tanken', () => {
+  it('Tankbeleg und Strom offen: beides in der Zahlung, getrennt aufgeführt', () => {
+    const b = { ...base, id: 'x', extras_open_amount: 65.3, charging_kwh: 10, charging_amount: 6.9, fuel_amount: 58.4 }
+    expect(paymentBreakdown(b)).toMatchObject({ extrasOpen: 0, openTotal: 65.3, fuel: { amount: 58.4, paid: false } })
+    expect(paymentDue(b)).toEqual({ booking: false, extras: 65.3 })
   })
 })

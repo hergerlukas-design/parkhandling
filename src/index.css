@@ -318,3 +318,15 @@
 [data-look='website'] .shadow-sm {
   box-shadow: none;
 }
+
+/* Abschluss-Animation der Übergabe: Text blendet nach dem Losfahren ein */
+@keyframes handover-done-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.handover-done-text {
+  animation: handover-done-in 0.5s ease-out 0.9s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .handover-done-text { animation: none; }
+}

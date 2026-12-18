@@ -1,19 +1,18 @@
 import { useState } from 'react'
-import { recordPayment } from '../../lib/bookings'
+import { recordExtraPayment, recordPayment } from '../../lib/bookings'
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format'
 import { formatKwh } from '../../lib/tasks'
 import { displayPaymentStatus } from '../../lib/warnings'
-import { RecordExtraPaymentDialog } from './ExtraServices'
 import { MANUAL_PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type Booking } from '../../types/domain'
 import { Button, Dialog, ErrorList, Field, PaymentBadge, Select, TextInput } from '../ui'
 
 type PaymentBooking = Pick<
   Booking,
   'id' | 'source' | 'status' | 'payment_status' | 'price_total' | 'payment_method' | 'paid_amount' | 'paid_at' | 'confirmation_sent_at' | 'confirmation_error' | 'extras_open_amount'
-  | 'charging_kwh' | 'charging_amount' | 'charging_paid_at'
+  | 'charging_kwh' | 'charging_amount' | 'charging_paid_at' | 'fuel_amount' | 'fuel_paid_at'
 >
 
-const num = (v: number | string | null | undefined) => (v == null || v === '' ? null : Number(v))
+const num = (v: Amount) => (v == null || v === '' ? null : Number(v))
 
 export interface PaymentBreakdown {
   /** Buchungspreis */
@@ -26,17 +25,38 @@ export interface PaymentBreakdown {
   extrasOpen: number
   /** Strom aus erledigten Lade-Aufgaben */
   charging: { kwh: number | null; amount: number; paid: boolean } | null
+  /** Tanken laut Tankbeleg */
+  fuel: { amount: number; paid: boolean } | null
   /** alles, was noch offen ist (ohne unbekannten Rest) */
   openTotal: number
 }
 
+type Amount = number | string | null | undefined
+
+/** Was Aufstellung und Zahlungsdialog über die Buchung wissen müssen (Fahrzeug-Detail und Rückgabeprotokoll) */
+export interface PayableBooking {
+  id: string
+  source?: string | null
+  payment_status?: string | null
+  price_total?: Amount
+  paid_amount?: Amount
+  extras_open_amount?: Amount
+  charging_kwh?: Amount
+  charging_amount?: Amount
+  charging_paid_at?: string | null
+  fuel_amount?: Amount
+  fuel_paid_at?: string | null
+}
+
 /** Aufstellung der Zahlung: Buchung, Zusatzleistungen, Strom (seit 0.78.0) */
-export function paymentBreakdown(b: Omit<PaymentBooking, 'id' | 'status' | 'confirmation_sent_at' | 'confirmation_error' | 'payment_method' | 'paid_at'>): PaymentBreakdown {
+export function paymentBreakdown(b: Omit<PayableBooking, 'id'>): PaymentBreakdown {
   const total = num(b.price_total)
   const chargingAmount = num(b.charging_amount) ?? 0
   const charging = b.charging_amount != null ? { kwh: num(b.charging_kwh), amount: chargingAmount, paid: !!b.charging_paid_at } : null
   const chargingOpen = charging && !charging.paid ? chargingAmount : 0
-  const extrasOpen = Math.max(0, Math.round(((num(b.extras_open_amount) ?? 0) - chargingOpen) * 100) / 100)
+  const fuel = b.fuel_amount != null ? { amount: num(b.fuel_amount) ?? 0, paid: !!b.fuel_paid_at } : null
+  const fuelOpen = fuel && !fuel.paid ? fuel.amount : 0
+  const extrasOpen = Math.max(0, Math.round(((num(b.extras_open_amount) ?? 0) - chargingOpen - fuelOpen) * 100) / 100)
   let paid: number | null
   let bookingOpen: number | null
   if (b.payment_status === 'paid' || b.payment_status === 'refunded' || b.source === 'parkos') {
@@ -49,8 +69,8 @@ export function paymentBreakdown(b: Omit<PaymentBooking, 'id' | 'status' | 'conf
     paid = 0
     bookingOpen = total
   }
-  const openTotal = Math.round(((bookingOpen ?? 0) + extrasOpen + chargingOpen) * 100) / 100
-  return { total, paid, bookingOpen, extrasOpen, charging, openTotal }
+  const openTotal = Math.round(((bookingOpen ?? 0) + extrasOpen + chargingOpen + fuelOpen) * 100) / 100
+  return { total, paid, bookingOpen, extrasOpen, charging, fuel, openTotal }
 }
 
 /** „64,00 € per Karte am 20.11.2026“ */
@@ -62,37 +82,53 @@ export function paymentText(b: Pick<PaymentBooking, 'payment_method' | 'paid_amo
   ].filter(Boolean).join(' ')
 }
 
+/** Was der Zahlungsdialog über die Buchung wissen muss */
+
+
+/** Ist an der Buchung etwas zu kassieren? (Buchung selbst, Zusatzleistungen, Strom) */
+export function paymentDue(b: PayableBooking): { booking: boolean; extras: number } {
+  const p = paymentBreakdown(b)
+  const bookingDue = b.payment_status !== 'paid' && b.payment_status !== 'refunded' && b.source !== 'parkos'
+  const extras = p.extrasOpen + (p.charging && !p.charging.paid ? p.charging.amount : 0) + (p.fuel && !p.fuel.paid ? p.fuel.amount : 0)
+  return { booking: bookingDue && p.bookingOpen !== 0, extras: Math.round(extras * 100) / 100 }
+}
+
 /**
- * Zahlung an der Buchung (seit 0.54.0): Status, Zahlungsart, Betrag, Datum, bei Rechner-Buchungen der Stand der
- * Bestätigungsmail. Offene Zahlungen lassen sich von Hand erfassen (PayPal-Ausweichweg, bar, Karte vor Ort).
+ * Dialog „Zahlung erfassen“ (Fahrzeug-Detail und Rückgabeprotokoll; auch für Aushilfen): alles, was offen ist,
+ * in einem Schritt mit einer Zahlungsart – Buchung, Zusatzleistungen und Strom (zusammengefasst seit 0.78.0).
  */
-/** Dialog „Zahlung erfassen“ (Fahrzeug-Detail und Rückgabeprotokoll; auch für Aushilfen, seit 0.63.0) */
-export function RecordPaymentDialog({ booking: b, onClose, onSaved }: {
-  booking: { id: string; source?: string | null; price_total?: number | string | null; payment_status?: string | null; paid_amount?: number | string | null }
+export function PaymentDialog({ booking: b, onClose, onSaved }: {
+  booking: PayableBooking
   onClose: () => void
-  onSaved: (payment: { method: string; amount: number | null }) => void
+  onSaved: () => void
 }) {
+  const p = paymentBreakdown(b)
+  const due = paymentDue(b)
   // Teilweise bezahlt mit bekanntem Betrag: nur den Rest kassieren, gespeichert wird die Summe
-  const before = b.payment_status === 'partial' ? num(b.paid_amount) : null
-  const total = num(b.price_total)
-  const rest = before != null && total != null ? Math.max(0, total - before) : total
+  const before = b.payment_status === 'partial' ? p.paid : null
+  const unknownRest = due.booking && p.bookingOpen == null
   const [method, setMethod] = useState<string>(b.source === 'carhandling' ? 'paypal' : 'cash')
-  const [amount, setAmount] = useState(rest != null ? rest.toFixed(2).replace('.', ',') : '')
+  const [amount, setAmount] = useState(due.booking && p.bookingOpen != null ? p.bookingOpen.toFixed(2).replace('.', ',') : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const value = amount.trim() === '' ? null : Number(amount.replace(/\./g, '').replace(',', '.'))
+  const valid = value === null || (Number.isFinite(value) && value >= 0)
+  const total = Math.round(((due.booking && valid ? value ?? 0 : 0) + due.extras) * 100) / 100
+  const chargingOpen = p.charging && !p.charging.paid ? p.charging : null
+  const fuelOpen = p.fuel && !p.fuel.paid ? p.fuel : null
 
   async function save() {
-    const value = amount.trim() === '' ? null : Number(amount.replace(/\./g, '').replace(',', '.'))
-    if (value !== null && (!Number.isFinite(value) || value < 0)) {
-      setError('Betrag bitte als Zahl eingeben, z. B. 64,00.')
-      return
-    }
+    if (!valid) return setError('Betrag bitte als Zahl eingeben, z. B. 64,00.')
     setBusy(true)
     setError(null)
     try {
-      const sum = value != null && before != null ? Math.round((before + value) * 100) / 100 : value
-      await recordPayment(b.id, { method, amount: sum })
-      onSaved({ method, amount: sum })
+      if (due.booking) {
+        // gespeichert wird, was insgesamt für die Buchung bezahlt ist (bei unbekanntem Vorbetrag: nichts erfunden)
+        const paidTotal = value == null ? null : before != null ? Math.round((before + value) * 100) / 100 : unknownRest ? null : value
+        await recordPayment(b.id, { method, amount: paidTotal })
+      }
+      if (due.extras > 0) await recordExtraPayment(b.id, method)
+      onSaved()
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -103,27 +139,55 @@ export function RecordPaymentDialog({ booking: b, onClose, onSaved }: {
     <Dialog title="Zahlung erfassen" onClose={onClose}
       footer={<>
         <Button onClick={onClose}>Abbrechen</Button>
-        <Button variant="primary" disabled={busy} onClick={() => void save()}>Als bezahlt speichern</Button>
+        <Button variant="primary" disabled={busy || !valid} onClick={() => void save()}>
+          {busy ? 'Speichert …' : `${formatMoney(total)} als bezahlt speichern`}
+        </Button>
       </>}>
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-subtle">
-          Für Zahlungen, die nicht über Stripe laufen, z. B. PayPal-Link aus dem Rechner, bar oder Karte vor Ort.
-          Die Buchung steht danach auf „Bezahlt“. Zusatzleistungen und Strom werden extra kassiert.
-        </p>
-        {total != null && (
-          <p className="text-sm">
-            Buchung {formatMoney(total)}
-            {before != null && <> · bereits bezahlt {formatMoney(before)} · <strong>offen {formatMoney(rest ?? 0)}</strong></>}
-          </p>
-        )}
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-xl bg-ground px-3 py-2 text-sm">
+          {due.booking && (
+            <>
+              <dt>
+                Buchung{p.total != null ? ` ${formatMoney(p.total)}` : ''}
+                {before != null && <span className="block text-xs text-subtle">bereits bezahlt {formatMoney(before)}</span>}
+                {unknownRest && <span className="block text-xs text-subtle">teilweise bezahlt – Rest eintragen</span>}
+              </dt>
+              <dd className="text-right">
+                <TextInput inputMode="decimal" aria-label="Betrag Buchung in €" value={amount} onChange={(e) => setAmount(e.target.value)}
+                  placeholder="0,00" className="w-28 text-right" />
+              </dd>
+            </>
+          )}
+          {p.extrasOpen > 0 && (
+            <>
+              <dt>Zusatzleistungen</dt>
+              <dd className="text-right">{formatMoney(p.extrasOpen)}</dd>
+            </>
+          )}
+          {chargingOpen && (
+            <>
+              <dt>Strom{chargingOpen.kwh != null ? ` (${formatKwh(chargingOpen.kwh)})` : ''}</dt>
+              <dd className="text-right">{formatMoney(chargingOpen.amount)}</dd>
+            </>
+          )}
+          {fuelOpen && (
+            <>
+              <dt>Tanken (Tankbeleg)</dt>
+              <dd className="text-right">{formatMoney(fuelOpen.amount)}</dd>
+            </>
+          )}
+          <dt className="border-t border-line pt-1 font-semibold">Gesamt</dt>
+          <dd className="border-t border-line pt-1 text-right font-bold">{formatMoney(total)}</dd>
+        </dl>
         <Field label="Zahlungsart">
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
             {MANUAL_PAYMENT_METHODS.map((m) => <option key={m} value={m}>{PAYMENT_METHOD_LABEL[m]}</option>)}
           </Select>
         </Field>
-        <Field label={before != null ? 'Jetzt bezahlt in €' : 'Betrag in €'}>
-          <TextInput inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="z. B. 64,00" />
-        </Field>
+        <p className="text-xs text-subtle">
+          Für Zahlungen, die nicht über Stripe laufen: bar, Karte vor Ort, PayPal-Link aus dem Rechner oder Überweisung.
+          Danach ist alles Aufgeführte bezahlt.
+        </p>
         <ErrorList errors={error ? [error] : []} />
       </div>
     </Dialog>
@@ -131,11 +195,12 @@ export function RecordPaymentDialog({ booking: b, onClose, onSaved }: {
 }
 
 export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking; onChanged: () => void }) {
-  const [open, setOpen] = useState<'booking' | 'extras' | null>(null)
+  const [open, setOpen] = useState(false)
   const details = paymentText(b)
-  const canRecord = b.payment_status !== 'paid' && b.status !== 'cancelled'
   const p = paymentBreakdown(b)
-  const extrasDue = p.extrasOpen + (p.charging && !p.charging.paid ? p.charging.amount : 0)
+  const due = paymentDue(b)
+  // Zahlung erfassen, solange die Buchung nicht bezahlt ist (wie bisher) oder Zusatzkosten (Zusatzleistungen, Strom, Tanken) offen sind
+  const canRecord = b.status !== 'cancelled' && ((b.payment_status !== 'paid' && b.payment_status !== 'refunded') || due.extras > 0)
   const bookingState = b.source === 'parkos' && b.payment_status !== 'paid'
     ? 'über Parkos'
     : p.bookingOpen === 0
@@ -143,7 +208,7 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
       : b.payment_status === 'partial'
         ? p.paid != null ? `${formatMoney(p.paid)} bezahlt · ${formatMoney(p.bookingOpen ?? 0)} offen` : 'teilweise bezahlt, Betrag nicht erfasst'
         : 'offen'
-  const showLines = p.extrasOpen > 0 || p.charging || b.payment_status !== 'paid'
+  const showLines = p.extrasOpen > 0 || p.charging || p.fuel || b.payment_status !== 'paid'
 
   return (
     <>
@@ -168,6 +233,14 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
                 </dd>
               </>
             )}
+            {p.fuel && (
+              <>
+                <dt className="text-subtle">Tanken</dt>
+                <dd className={p.fuel.paid ? 'text-ok-ink' : 'font-semibold text-danger-ink'}>
+                  {formatMoney(p.fuel.amount)} {p.fuel.paid ? 'bezahlt' : 'offen'}
+                </dd>
+              </>
+            )}
             {p.openTotal > 0 && (
               <>
                 <dt className="border-t border-line pt-0.5 font-semibold">Offen gesamt</dt>
@@ -178,20 +251,12 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
             )}
           </dl>
         )}
-        <span className="mt-1 flex flex-wrap justify-end gap-2">
-          {canRecord && (
-            <button type="button" onClick={() => setOpen('booking')}
-              className="touch-target rounded-md border border-line-strong px-2.5 text-xs font-semibold text-accent">
-              Buchung kassieren
-            </button>
-          )}
-          {extrasDue > 0 && b.status !== 'cancelled' && (
-            <button type="button" onClick={() => setOpen('extras')}
-              className="touch-target rounded-md border border-line-strong px-2.5 text-xs font-semibold text-accent">
-              {p.charging && !p.charging.paid ? (p.extrasOpen > 0 ? 'Zusatz + Strom' : 'Strom') : 'Zusatzleistungen'} kassieren ({formatMoney(extrasDue)})
-            </button>
-          )}
-        </span>
+        {canRecord && (
+          <button type="button" onClick={() => setOpen(true)}
+            className="touch-target mt-1 rounded-md border border-line-strong px-2.5 text-xs font-semibold text-accent">
+            Zahlung erfassen{p.openTotal > 0 ? ` (${formatMoney(p.openTotal)})` : ''}
+          </button>
+        )}
         {b.source === 'carhandling' && (
           <span className={`text-xs ${b.confirmation_error ? 'text-danger' : 'text-subtle'}`}>
             Bestätigungsmail: {b.confirmation_sent_at
@@ -201,13 +266,7 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
         )}
       </span>
 
-      {open === 'booking' && (
-        <RecordPaymentDialog booking={b} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); onChanged() }} />
-      )}
-      {open === 'extras' && (
-        <RecordExtraPaymentDialog bookingId={b.id} amount={extrasDue} onClose={() => setOpen(null)}
-          onSaved={() => { setOpen(null); onChanged() }} />
-      )}
+      {open && <PaymentDialog booking={b} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); onChanged() }} />}
     </>
   )
 }

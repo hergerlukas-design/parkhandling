@@ -8,10 +8,10 @@ import { subscribeBoard } from '../lib/siteplan'
 import { subscribeTasks } from '../lib/tasks'
 import { loadToday, type DashboardPeriod, type DayEvent, type EventState, type TodayData } from '../lib/today'
 
-/** Hauptansicht: die nächsten 7 Tage ab heute (seit 0.56.0) */
-const DEFAULT_PERIOD: DashboardPeriod = { view: 'tage7', offset: 0 }
+/** Hauptansicht: heute (wieder seit 0.78.0; 0.56.0–0.77.x die nächsten 7 Tage) */
+const DEFAULT_PERIOD: DashboardPeriod = { view: 'tag', offset: 0 }
 
-/** Umschalter 7 Tage / Heute / Morgen / Woche mit Vor- und Zurück-Navigation */
+/** Umschalter Heute / 7 Tage / Morgen / Woche mit Vor- und Zurück-Navigation */
 function PeriodBar({ period, onChange, label }: { period: DashboardPeriod; onChange: (p: DashboardPeriod) => void; label: string }) {
   const step = period.view === 'woche' ? 'Woche' : period.view === 'tage7' ? 'Zeitraum' : 'Tag'
   const chip = (active: boolean) =>
@@ -23,8 +23,8 @@ function PeriodBar({ period, onChange, label }: { period: DashboardPeriod; onCha
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex gap-1.5" role="group" aria-label="Zeitraum">
-        <button type="button" className={chip(isNext7)} aria-pressed={isNext7} onClick={() => onChange({ view: 'tage7', offset: 0 })}>7 Tage</button>
         <button type="button" className={chip(isToday)} aria-pressed={isToday} onClick={() => onChange({ view: 'tag', offset: 0 })}>Heute</button>
+        <button type="button" className={chip(isNext7)} aria-pressed={isNext7} onClick={() => onChange({ view: 'tage7', offset: 0 })}>7 Tage</button>
         <button type="button" className={chip(isTomorrow)} aria-pressed={isTomorrow} onClick={() => onChange({ view: 'tag', offset: 1 })}>Morgen</button>
         <button type="button" className={chip(isWeek)} aria-pressed={isWeek} onClick={() => onChange({ view: 'woche', offset: 0 })}>Woche</button>
       </div>
@@ -47,12 +47,24 @@ const STATE_STYLE: Record<EventState, { badge: string; dot: string; row: string 
   overdue: { badge: 'bg-danger-soft text-danger-ink', dot: 'bg-danger', row: '' },
 }
 
-function Kpi({ label, value, sub, to, alert }: { label: string; value: number; sub: string; to: string; alert?: boolean }) {
+/** Kachel; mit `total` als Zähler „erledigt/gesamt“ samt Fortschrittsbalken (seit 0.78.0) */
+function Kpi({ label, value, total, sub, to, alert }: { label: string; value: number; total?: number; sub: string; to: string; alert?: boolean }) {
+  const counter = total !== undefined
+  const complete = counter && total > 0 && value >= total
   return (
     <Link to={to}
       className={`flex flex-col gap-0.5 rounded-2xl border bg-surface p-4 shadow-sm hover:bg-ground ${alert ? 'border-danger/40' : 'border-line'}`}>
       <span className="text-sm text-subtle">{label}</span>
-      <span className={`text-3xl font-bold tabular-nums ${alert ? 'text-danger' : ''}`}>{value}</span>
+      <span className={`text-3xl font-bold tabular-nums ${alert ? 'text-danger' : complete ? 'text-ok' : ''}`}
+        aria-label={counter ? `${value} von ${total}` : undefined}>
+        {value}
+        {counter && <span className="text-xl font-semibold text-muted">/{total}</span>}
+      </span>
+      {counter && (
+        <span className="mt-1 h-1.5 overflow-hidden rounded-full bg-chip" aria-hidden="true">
+          <span className={`block h-full rounded-full ${complete ? 'bg-ok' : 'bg-accent'}`} style={{ width: `${total ? Math.min(100, (value / total) * 100) : 0}%` }} />
+        </span>
+      )}
       <span className="hidden text-xs text-muted sm:block">{sub}</span>
     </Link>
   )
@@ -274,9 +286,9 @@ export function TodayPage() {
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label={`Ankünfte ${data.periodWord}`} value={data.kpis.arrivals} sub={`davon ${data.kpis.arrivalsHall} Halle`} to="/einchecken" />
-            <Kpi label={`Abholungen ${data.periodWord}`} value={data.kpis.pickups} sub={`${data.kpis.pickupsHall} aus der Halle`} to={`/fahrzeuge?abholung_von=${encodeURIComponent(data.from)}&abholung_bis=${encodeURIComponent(data.to)}`} />
-            <Kpi label="Offene Aufgaben" value={data.kpis.openTasks} sub={`${data.kpis.dueToday} fällig heute`} to="/aufgaben" />
+            <Kpi label={`Ankünfte ${data.periodWord}`} value={data.kpis.arrivalsDone} total={data.kpis.arrivals} sub={`angekommen · ${data.kpis.arrivalsHall} Halle`} to={`/fahrzeuge?ankunft_von=${encodeURIComponent(data.from)}&ankunft_bis=${encodeURIComponent(data.to)}`} />
+            <Kpi label={`Abholungen ${data.periodWord}`} value={data.kpis.pickupsDone} total={data.kpis.pickups} sub={`übergeben · ${data.kpis.pickupsHall} aus der Halle`} to={`/fahrzeuge?abholung_von=${encodeURIComponent(data.from)}&abholung_bis=${encodeURIComponent(data.to)}`} />
+            <Kpi label="Aufgaben heute" value={data.kpis.doneTasksToday} total={data.kpis.doneTasksToday + data.kpis.openTasks} sub={`erledigt · ${data.kpis.openTasks} offen, ${data.kpis.dueToday} fällig heute`} to="/aufgaben" />
             <Kpi label="Umparken nötig" value={data.kpis.relocate} sub={data.kpis.relocateText} to="/aufgaben?filter=relocate" alert={data.kpis.relocate > 0} />
           </div>
 

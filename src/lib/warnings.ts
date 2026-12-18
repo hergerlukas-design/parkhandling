@@ -82,7 +82,7 @@ export function bookingWarnings(b: WarningBooking, mode: 'intake' | 'handover', 
   if (extras > 0 && !(mode === 'handover' && b.payment_override_reason)) {
     out.push({
       tone: 'danger',
-      text: `Zusatzleistungen/Strom nicht bezahlt (${formatMoney(extras)}). ${mode === 'intake' ? 'Vor der Annahme klären.' : 'Übergabe erst nach der Zahlung möglich.'}`,
+      text: `Zusatzkosten nicht bezahlt (${formatMoney(extras)}). ${mode === 'intake' ? 'Vor der Annahme klären.' : 'Übergabe erst nach der Zahlung möglich.'}`,
     })
   }
 
