@@ -3,14 +3,36 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
-## 0.74.0 – 17.12.2026
+## 0.76.0 – 18.12.2026
 
 ### Neu
 - **Karte „Zusatzleistungen“ in der Buchung:** Im Fahrzeug-Detail lassen sich Leistungen nachbuchen (Leistung wählen, Preis, optional Hinweis). Die Leistung wird wie gewohnt als Aufgabe angelegt. Nachgebuchte Leistungen werden **extra bezahlt**: Bis zur Zahlung steht die Buchung in Übersicht und Fahrzeugliste nicht auf „Bezahlt“ (bezahlte Buchungen zeigen „Teilweise“, die Übersicht „Zahlung offen“), auch bei Parkos-Buchungen. **Zahlung erfassen** in der Karte kassiert alle offenen Zusatzleistungen auf einmal (bar, Karte vor Ort, PayPal, Überweisung). Unbezahlte Zusatzleistungen lassen sich stornieren, bezahlte nicht mehr
 - **Übergabe erst nach Zahlung der Zusatzleistungen:** Offene Zusatzleistungen sperren Rückgabeprotokoll und Übergabe wie eine offene Zahlung (auch bei Parkos); im Protokoll gibt es dafür „Zahlung erfassen“, ein Admin kann wie bisher mit Begründung freigeben. Scanner und Protokoll warnen mit dem offenen Betrag
 
 ### Geändert
-- Abgleich aus Parkos bzw. Rechner storniert nachgebuchte Zusatzleistungen nicht mehr (Migration `extra_services`)
+- **Auswertung mit Zusatzleistungen:** Bezahlte Zusatzleistungen zählen zum Umsatz (beim Anreisetag der Buchung, Kachel „Umsatz“ zeigt den Anteil), offene zu den offenen Zahlungen. Eine Buchung mit offener Zusatzleistung zählt als Anreise ohne Zahlung
+- Abgleich aus Parkos bzw. Rechner storniert nachgebuchte Zusatzleistungen nicht mehr (Migration `extra_services`, in der Live-Datenbank eingespielt)
+
+## 0.75.1 – 17.12.2026
+
+### Geändert
+- **Protokoll-Mails:** Unter dem Text steht nur noch die Signatur. Das kleine Logo mit „ParkHandling Park & Fly MUC“ darüber ist weg; der Briefkopf oben bleibt
+
+## 0.75.0 – 17.12.2026
+
+### Neu
+- **Briefkopf und Signatur in Protokoll-Mails:** Die Mails kommen jetzt gestaltet an: oben das ParkHandling-Logo mit rotem Strich, darunter der Vorlagentext und am Ende die Firmen-Signatur (Adresse, Anfahrt, Telefon, Mail, Web, Handelsregister, Geschäftsführer) mit anklickbaren Links. Das Logo hängt direkt an der Mail und wird ohne Nachladen angezeigt; eine Textfassung ohne Gestaltung ist für einfache Mailprogramme mit dabei
+- Die Signatur steht in der Einstellung `mail_signature` und lässt sich ohne neue Version ändern (Migration `mail_signature`)
+
+## 0.74.1 – 17.12.2026
+
+### Neu
+- **Protokoll-Mails mit fester Kopie:** Jede Protokoll-Mail geht sichtbar in CC an fly@parkhandling.com. Die Adresse steht in der Einstellung `mail_cc` (mehrere durch Komma, leer = keine Kopie) und lässt sich ohne neue Version ändern (Migration `mail_cc`)
+
+## 0.74.0 – 17.12.2026
+
+### Neu
+- **E-Mail-Versand per SMTP:** Protokoll-Mails (PDF im Anhang) können jetzt über das eigene Postfach verschickt werden (z. B. IONOS, Strato, All-Inkl.), nicht nur über Resend. Einrichtung über Secrets der Edge Functions: `MAIL_PROVIDER=smtp`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT` (465, SSL – Port 25/587 sind bei Supabase gesperrt), `SMTP_USER`, `SMTP_PASSWORD`. Fehler des Mailservers stehen wie bisher im Protokoll (E-Mail-Status); fehlen Secrets, nennt der Status ihre Namen
 
 ## 0.73.0 – 17.12.2026
 

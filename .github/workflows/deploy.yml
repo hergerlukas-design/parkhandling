@@ -53,7 +53,7 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno test --no-lock inquiry-submit/ booking-checkout/ booking-sync/
-      - run: deno check --no-lock inquiry-submit/index.ts booking-checkout/index.ts booking-sync/index.ts
+      - run: deno check --no-lock inquiry-submit/index.ts booking-checkout/index.ts booking-sync/index.ts protocol-mail/index.ts
 
   # Frontend nur ausliefern, wenn die Datenbank alle Migrationen aus dem Repo hat (Issue #9)
   migrations:
