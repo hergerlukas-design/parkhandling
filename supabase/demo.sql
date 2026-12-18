@@ -253,6 +253,18 @@ begin
 end;
 $$;
 
+-- Annahmeprotokoll für jedes Demo-Fahrzeug, das schon angenommen ist (wie in echt: ohne Annahme kein
+-- Einparken, seit 0.45.0). Gebuchte und stornierte Buchungen bekommen keins.
+insert into public.protocols (booking_id, type, status, mileage, fuel_level, charge_level, inspector_name,
+                              location_text, finalized_at, remarks)
+select b.id, 'intake', 'final', 15000 + (hashtext(b.external_ref) & 65535),
+       case when b.fuel_type = 'electric' then null else 4 + (hashtext(b.plate) & 3) end,
+       case when b.fuel_type in ('electric', 'hybrid') then 30 + (hashtext(b.plate) & 31) end,
+       'Demo-Mitarbeiter', 'Annahme Gelände', least(now(), b.start_at + interval '30 minutes'), 'Keine Auffälligkeiten'
+from public.bookings b
+where b.source = 'demo' and b.status not in ('booked', 'cancelled')
+  and not exists (select 1 from public.protocols p where p.booking_id = b.id and p.type = 'intake');
+
 -- Ortsstatus nach dem Entfernen alter Demo-Buchungen neu berechnen
 do $$
 declare l uuid;

@@ -280,6 +280,14 @@ begin
     and not exists (select 1 from lt_place p where p.booking_id = n.booking_id);
 
   update public.bookings b set status = 'stored' from lt_place p where b.id = p.booking_id;
+  -- Annahmeprotokoll wie in echt (ohne Annahme kein Einparken)
+  insert into public.protocols (booking_id, type, status, mileage, fuel_level, charge_level, inspector_name,
+                                location_text, finalized_at, remarks)
+  select b.id, 'intake', 'final', 10000 + (abs(hashtext(b.external_ref)) % 150000),
+         case when b.fuel_type = 'electric' then null else 2 + abs(hashtext(b.plate)) % 7 end,
+         case when b.fuel_type in ('electric', 'hybrid') then 15 + abs(hashtext(b.plate)) % 70 end,
+         'Testdaten', 'Annahme Gelände', b.start_at + interval '30 minutes', null
+  from lt_place p join public.bookings b on b.id = p.booking_id;
   insert into public.vehicle_movements (booking_id, to_location_id, moved_at, reason)
   select p.booking_id, p.location_id, b.start_at + interval '40 minutes', 'Testdaten'
   from lt_place p join public.bookings b on b.id = p.booking_id;
