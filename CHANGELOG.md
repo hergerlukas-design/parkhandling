@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
-## 0.76.0 – 18.12.2026
+## 0.77.0 – 18.12.2026
 
 ### Neu
 - **Dev-Umgebung für neue Funktionen:** Eigene App unter https://parkhandling-dev.fly.dev mit eigener Datenbank (Supabase-Projekt `parkhandling-staging`, nur Testdaten). Neue Funktionen kommen zuerst über den Branch `develop` dorthin und erst danach live. Ein Push auf `develop` spielt fehlende Migrationen ein, liefert Edge Functions und App aus (Workflow `deploy-dev.yml`); von Hand lässt sich jeder Branch nach Dev bringen. Live ist davon nicht betroffen
@@ -11,6 +11,21 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 
 ### Geändert
 - Migration `parkos_product_ueberdacht` (Parkos-Parkform „Shuttle-Transfer (Überdacht)“ = Halle mit Shuttle) liegt jetzt im Repo. Sie war am 09.12. direkt in der Datenbank eingespielt worden; in Live ändert sich nichts
+
+## 0.76.1 – 18.12.2026
+
+### Behoben
+- **Laden nachbuchen mit Preis:** Bei der Zusatzleistung „Laden“ ist die Ladepauschale von 10,00 € vorausgefüllt, wie im Rechner. Der Hinweis nennt Ladeziel und Strompreis (0,69 €/kWh, Abrechnung bei Rückgabe); beides lässt sich ändern
+
+## 0.76.0 – 18.12.2026
+
+### Neu
+- **Karte „Zusatzleistungen“ in der Buchung:** Im Fahrzeug-Detail lassen sich Leistungen nachbuchen (Leistung wählen, Preis, optional Hinweis). Die Leistung wird wie gewohnt als Aufgabe angelegt. Nachgebuchte Leistungen werden **extra bezahlt**: Bis zur Zahlung steht die Buchung in Übersicht und Fahrzeugliste nicht auf „Bezahlt“ (bezahlte Buchungen zeigen „Teilweise“, die Übersicht „Zahlung offen“), auch bei Parkos-Buchungen. **Zahlung erfassen** in der Karte kassiert alle offenen Zusatzleistungen auf einmal (bar, Karte vor Ort, PayPal, Überweisung). Unbezahlte Zusatzleistungen lassen sich stornieren, bezahlte nicht mehr
+- **Übergabe erst nach Zahlung der Zusatzleistungen:** Offene Zusatzleistungen sperren Rückgabeprotokoll und Übergabe wie eine offene Zahlung (auch bei Parkos); im Protokoll gibt es dafür „Zahlung erfassen“, ein Admin kann wie bisher mit Begründung freigeben. Scanner und Protokoll warnen mit dem offenen Betrag
+
+### Geändert
+- **Auswertung mit Zusatzleistungen:** Bezahlte Zusatzleistungen zählen zum Umsatz (beim Anreisetag der Buchung, Kachel „Umsatz“ zeigt den Anteil), offene zu den offenen Zahlungen. Eine Buchung mit offener Zusatzleistung zählt als Anreise ohne Zahlung
+- Abgleich aus Parkos bzw. Rechner storniert nachgebuchte Zusatzleistungen nicht mehr (Migration `extra_services`, in der Live-Datenbank eingespielt)
 
 ## 0.75.1 – 17.12.2026
 

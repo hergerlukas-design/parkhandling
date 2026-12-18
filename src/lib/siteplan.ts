@@ -209,9 +209,11 @@ export interface ParkedVehicle {
   source?: string | null
   payment_status?: PaymentStatus | null
   price_total?: number | null
+  /** Offene Zusatzleistungen (seit 0.76.0) */
+  extras_open_amount?: number | string | null
 }
 
-const PARKED_COLUMNS = 'id, plate, customer_name, external_ref, start_at, end_at, status, location_code, source, payment_status, price_total'
+const PARKED_COLUMNS = 'id, plate, customer_name, external_ref, start_at, end_at, status, location_code, source, payment_status, price_total, extras_open_amount'
 /** Status, in denen ein Fahrzeug bei uns ist und übergeben werden kann */
 const ON_SITE: BookingStatus[] = ['arrived', 'stored', 'in_service', 'ready', 'in_transit']
 
