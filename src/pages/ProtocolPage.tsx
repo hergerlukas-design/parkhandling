@@ -585,7 +585,7 @@ export function ProtocolPage() {
 
   const fieldsDisabled = isFinal || !!busy
   const paymentBlocked = type === 'handover' && handoverPaymentBlocked(booking)
-  // Zuerst die Buchung selbst, danach offene Zusatzleistungen (seit 0.74.0)
+  // Zuerst die Buchung selbst, danach offene Zusatzleistungen (seit 0.76.0)
   const extrasOpen = extrasOpenAmount(booking)
   const mainOpen = paymentOutstanding({ ...booking, extras_open_amount: 0 })
 

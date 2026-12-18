@@ -141,7 +141,7 @@ function AddExtraDialog({ bookingId, booked, onClose, onSaved }: {
 }
 
 /**
- * Karte „Zusatzleistungen“ im Fahrzeug-Detail (seit 0.74.0): Leistungen nachbuchen, extra bezahlen,
+ * Karte „Zusatzleistungen“ im Fahrzeug-Detail (seit 0.76.0): Leistungen nachbuchen, extra bezahlen,
  * unbezahlte wieder stornieren.
  */
 export function ExtraServicesCard({ bookingId, services, closed, onChanged }: {

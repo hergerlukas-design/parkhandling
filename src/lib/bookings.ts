@@ -196,7 +196,7 @@ export async function listBookings(
     : applyChip(q, filter.chip ?? 'all')
   q = applySearch(q, filter.search)
   if (filter.status) q = q.eq('status', filter.status)
-  // Offene Zusatzleistungen: „Bezahlt“ heißt auch ohne offene Zusatzleistung, „Teilweise“ schließt sie ein (seit 0.74.0)
+  // Offene Zusatzleistungen: „Bezahlt“ heißt auch ohne offene Zusatzleistung, „Teilweise“ schließt sie ein (seit 0.76.0)
   if (filter.paymentStatus === 'paid') q = q.eq('payment_status', 'paid').lte('extras_open_amount', 0)
   else if (filter.paymentStatus === 'partial') {
     q = q.or('payment_status.eq.partial,and(payment_status.in.(paid,refunded),extras_open_amount.gt.0)')
@@ -315,7 +315,7 @@ export async function recordPayment(id: string, payment: { method: string; amoun
   if (error) throw new Error(error.message)
 }
 
-/** Zusatzleistung nachbuchen (Karte „Zusatzleistungen“, seit 0.74.0): wird extra bezahlt */
+/** Zusatzleistung nachbuchen (Karte „Zusatzleistungen“, seit 0.76.0): wird extra bezahlt */
 export async function addExtraService(bookingId: string, input: { serviceId: string; price: number; description: string }): Promise<void> {
   const { error } = await db().rpc('add_extra_service', {
     p_booking_id: bookingId,

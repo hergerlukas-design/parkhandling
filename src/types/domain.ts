@@ -92,7 +92,7 @@ export interface Booking extends Row {
   carhandling_note?: string | null
   /** Zuletzt aus dem Rechner übernommener Notiztext (notes ≠ external_notes: vom Team geändert) */
   external_notes?: string | null
-  /** Summe der nachgebuchten, noch nicht bezahlten Zusatzleistungen (seit 0.74.0) */
+  /** Summe der nachgebuchten, noch nicht bezahlten Zusatzleistungen (seit 0.76.0) */
   extras_open_amount?: number | string | null
 }
 
@@ -115,7 +115,7 @@ export interface BookingService extends Row {
   description: string | null
   status: 'active' | 'cancelled'
   cancelled_at: string | null
-  /** In der App nachgebuchte Zusatzleistung, wird extra bezahlt (seit 0.74.0) */
+  /** In der App nachgebuchte Zusatzleistung, wird extra bezahlt (seit 0.76.0) */
   is_extra?: boolean
   extra_paid_at?: string | null
   extra_payment_method?: string | null

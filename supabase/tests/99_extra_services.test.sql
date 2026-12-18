@@ -1,4 +1,4 @@
--- Zusatzleistungen nachbuchen und extra bezahlen (0.74.0)
+-- Zusatzleistungen nachbuchen und extra bezahlen (0.76.0)
 \set ON_ERROR_STOP 1
 \o /dev/null
 

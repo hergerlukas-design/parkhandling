@@ -179,7 +179,7 @@ export function buildToday(
       ].filter(Boolean).join(' · '),
       state: done ? 'done' : open ? 'open' : 'ready',
       stateLabel: done ? 'erledigt' : open ? `${open} offen` : 'bereit',
-      // seit 0.74.0 auch offene Zusatzleistungen (bezahlte Buchung gilt dann nicht als bezahlt)
+      // seit 0.76.0 auch offene Zusatzleistungen (bezahlte Buchung gilt dann nicht als bezahlt)
       unpaid: !done && (b.payment_status === 'open' || b.payment_status === 'partial' || extrasOpenAmount(b) > 0),
       shuttle: tripOf(b.id, 'out'),
     })

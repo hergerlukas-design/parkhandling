@@ -13,7 +13,7 @@ export interface WarningBooking {
   price_total?: number | string | null
   /** Admin hat die Übergabe trotz offener Zahlung freigegeben (seit 0.63.0) */
   payment_override_reason?: string | null
-  /** Offene Zusatzleistungen (seit 0.74.0) */
+  /** Offene Zusatzleistungen (seit 0.76.0) */
   extras_open_amount?: number | string | null
   start_at: string
   end_at: string
@@ -27,14 +27,14 @@ export interface BookingWarning {
 /** Quellen, bei denen der Kunde nicht bei uns bezahlt */
 const PAID_ELSEWHERE = ['parkos']
 
-/** Offener Betrag der nachgebuchten Zusatzleistungen (seit 0.74.0) */
+/** Offener Betrag der nachgebuchten Zusatzleistungen (seit 0.76.0) */
 export function extrasOpenAmount(b: { extras_open_amount?: number | string | null }): number {
   const n = Number(b.extras_open_amount ?? 0)
   return Number.isFinite(n) ? n : 0
 }
 
 /**
- * Zahlstatus für Anzeige und Übersicht (seit 0.74.0): Sind Zusatzleistungen offen, gilt eine bezahlte
+ * Zahlstatus für Anzeige und Übersicht (seit 0.76.0): Sind Zusatzleistungen offen, gilt eine bezahlte
  * (oder über Parkos bezahlte) Buchung nur als „Teilweise“ bezahlt, eine offene bleibt „Offen“.
  */
 export function displayPaymentStatus(b: { payment_status: PaymentStatus; extras_open_amount?: number | string | null }): PaymentStatus {
@@ -51,7 +51,7 @@ export function paymentOutstanding(b: { source?: string | null; payment_status?:
 /**
  * Übergabe gesperrt (seit 0.63.0, gleiche Regel wie in der Datenbank): Zahlung offen oder teilweise,
  * nicht Parkos, keine Freigabe durch einen Admin. „Erstattet“ ist nur eine Warnung.
- * Seit 0.74.0 sperren auch offene Zusatzleistungen, auch bei Parkos.
+ * Seit 0.76.0 sperren auch offene Zusatzleistungen, auch bei Parkos.
  */
 export function handoverPaymentBlocked(
   b: Pick<WarningBooking, 'source' | 'payment_status' | 'payment_override_reason' | 'extras_open_amount'>,

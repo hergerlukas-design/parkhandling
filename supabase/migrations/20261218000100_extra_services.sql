@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zusatzleistungen nachbuchen (0.74.0)
+-- Zusatzleistungen nachbuchen (0.76.0)
 --  * booking_services.is_extra: Leistung wurde nachträglich in der App nachgebucht (Karte
 --    „Zusatzleistungen“ in der Buchung) und wird extra bezahlt, auch bei bezahlten oder
 --    Parkos-Buchungen. Zahlung je Zusatzleistung: extra_paid_at, extra_payment_method.

@@ -11,6 +11,8 @@ import type { BookingStatus, PaymentStatus, ReturnMode } from '../types/domain'
  *  - Umsatz = bezahlte Buchungen mit Anreise im Zeitraum (Parkos: Auszahlung laut Portal, sonst Gesamtpreis)
  *  - Belegung eines Tages = Buchungen mit Anreise ≤ Tag ≤ Abholung (An- und Abreisetag zählen voll)
  *  - Stornierte Buchungen zählen nicht
+ *  - Zusatzleistungen (seit 0.76.0): bezahlte zählen zum Umsatz, offene zu den offenen Zahlungen,
+ *    jeweils beim Anreisetag der Buchung; eine Buchung mit offener Zusatzleistung gilt als nicht bezahlt
  */
 
 export interface StatsBooking {
@@ -28,6 +30,9 @@ export interface StatsBooking {
   return_mode: ReturnMode
   /** Buchung hat eine (nicht stornierte) Ladeaufgabe */
   charging: boolean
+  /** Nachgebuchte Zusatzleistungen: bezahlt bzw. noch offen (seit 0.76.0) */
+  extras_paid?: number
+  extras_open?: number
 }
 
 export interface StatsGroupRow {
@@ -51,6 +56,8 @@ export interface Stats {
   arrivalsUnpaid: number
   pickups: number
   revenue: number
+  /** Davon bezahlte Zusatzleistungen (seit 0.76.0) */
+  extrasRevenue: number
   /** Ø Preis je bezahlter Anreise, null ohne bezahlte Anreise */
   avgPrice: number | null
   openAmount: number
@@ -135,6 +142,21 @@ export function statsRange(view: StatsView, offset: number, today: string): { fr
   return { from, to: iso(d) }
 }
 
+/** Buchung gilt als bezahlt: Zahlstatus bezahlt und keine offene Zusatzleistung */
+function isPaid(b: Pick<StatsBooking, 'payment_status' | 'extras_open'>): boolean {
+  return b.payment_status === 'paid' && !(b.extras_open ?? 0)
+}
+
+/** Umsatz einer Buchung: Parken (nur wenn bezahlt) plus bezahlte Zusatzleistungen */
+function paidRevenue(b: StatsBooking): number {
+  return (b.payment_status === 'paid' ? bookingRevenue(b) : 0) + (b.extras_paid ?? 0)
+}
+
+/** Offener Betrag einer Buchung: Parken (wenn nicht bezahlt) plus offene Zusatzleistungen */
+function openRevenue(b: StatsBooking): number {
+  return (b.payment_status === 'paid' ? 0 : bookingRevenue(b)) + (b.extras_open ?? 0)
+}
+
 /** Betrag, der bei uns ankommt: Parkos = Auszahlung laut Portal, sonst Gesamtpreis */
 export function bookingRevenue(b: Pick<StatsBooking, 'source' | 'price_total' | 'portal_payout'>): number {
   // Auszahlung gibt es nur bei Parkos-Buchungen (aus der Mail, auch wenn die Buchung über den Rechner kam)
@@ -155,7 +177,7 @@ function groupRows<K extends string>(
     // Gleiche Bezeichnung (z. B. excel/csv → Import) in eine Zeile
     const row = map.get(label) ?? { key, label, arrivals: 0, revenue: 0 }
     row.arrivals++
-    if (b.payment_status === 'paid') row.revenue += bookingRevenue(b)
+    row.revenue += paidRevenue(b)
     map.set(label, row)
   }
   const rank = (r: StatsGroupRow) => (order.includes(r.key) ? order.indexOf(r.key) : order.length)
@@ -169,9 +191,10 @@ export function computeStats(all: StatsBooking[], from: string, to: string): Sta
     .map((b) => ({ b, a: berlinDate(b.start_at), e: berlinDate(b.end_at) }))
   const arrivals = list.filter((x) => x.a >= from && x.a <= to)
   const pickups = list.filter((x) => x.e >= from && x.e <= to)
-  const paid = arrivals.filter((x) => x.b.payment_status === 'paid')
-  const unpaid = arrivals.filter((x) => x.b.payment_status !== 'paid')
-  const revenue = paid.reduce((n, x) => n + bookingRevenue(x.b), 0)
+  const paid = arrivals.filter((x) => isPaid(x.b))
+  const unpaid = arrivals.filter((x) => !isPaid(x.b))
+  const revenue = arrivals.reduce((n, x) => n + paidRevenue(x.b), 0)
+  const extrasRevenue = arrivals.reduce((n, x) => n + (x.b.extras_paid ?? 0), 0)
 
   const days: StatsDayRow[] = []
   let peak = 0
@@ -199,8 +222,9 @@ export function computeStats(all: StatsBooking[], from: string, to: string): Sta
     arrivalsUnpaid: unpaid.length,
     pickups: pickups.length,
     revenue,
-    avgPrice: paid.length ? revenue / paid.length : null,
-    openAmount: unpaid.reduce((n, x) => n + bookingRevenue(x.b), 0),
+    extrasRevenue,
+    avgPrice: paid.length ? paid.reduce((n, x) => n + paidRevenue(x.b), 0) / paid.length : null,
+    openAmount: arrivals.reduce((n, x) => n + openRevenue(x.b), 0),
     parkingDays,
     avgOnSite: days.length ? parkingDays / days.length : 0,
     peak,
@@ -213,8 +237,9 @@ export function computeStats(all: StatsBooking[], from: string, to: string): Sta
   }
 }
 
-interface StatsRow extends Omit<StatsBooking, 'charging'> {
+interface StatsRow extends Omit<StatsBooking, 'charging' | 'extras_paid' | 'extras_open'> {
   tasks: { type: string; status: string }[] | null
+  booking_services: { price_at_booking: number | string | null; is_extra: boolean; status: string; extra_paid_at: string | null }[] | null
 }
 
 /** Buchungen laden, die den Zeitraum berühren (Anreise bis Ende des Zeitraums, Abholung ab Beginn) */
@@ -225,16 +250,22 @@ export async function loadStatsBookings(from: string, to: string): Promise<Stats
   const end = new Date(addDays(to, 2) + 'T00:00:00Z').toISOString()
   const { data, error } = await supabase
     .from('bookings')
-    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, portal_ref, tariff_code, return_mode, tasks!tasks_booking_id_fkey(type, status)')
+    .select('id, source, start_at, end_at, status, payment_status, price_total, portal_payout, portal_ref, tariff_code, return_mode, tasks!tasks_booking_id_fkey(type, status), booking_services(price_at_booking, is_extra, status, extra_paid_at)')
     .neq('status', 'cancelled')
     .lt('start_at', end)
     .gte('end_at', start)
     .limit(5000)
   if (error) throw new Error(error.message)
-  return ((data ?? []) as unknown as StatsRow[]).map(({ tasks, ...b }) => ({
+  return ((data ?? []) as unknown as StatsRow[]).map(({ tasks, booking_services, ...b }) => {
+    const extras = (booking_services ?? []).filter((s) => s.is_extra && s.status === 'active')
+    const sum = (list: typeof extras) => list.reduce((n, s) => n + Number(s.price_at_booking ?? 0), 0)
+    return {
     ...b,
+    extras_paid: sum(extras.filter((s) => s.extra_paid_at)),
+    extras_open: sum(extras.filter((s) => !s.extra_paid_at)),
     price_total: b.price_total == null ? null : Number(b.price_total),
     portal_payout: b.portal_payout == null ? null : Number(b.portal_payout),
     charging: (tasks ?? []).some((t) => t.type === 'charge' && t.status !== 'cancelled'),
-  }))
+    }
+  })
 }

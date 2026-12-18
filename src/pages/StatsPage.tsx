@@ -174,7 +174,7 @@ export function StatsPage() {
         </div>
         <p className="text-xs text-muted">
           Alle Kanäle (Rechner, Parkos, Telefon, Import), ohne Stornos. Umsatz = bezahlte Buchungen mit Anreise im Zeitraum,
-          bei Parkos die Auszahlung laut Portal.
+          bei Parkos die Auszahlung laut Portal, plus bezahlte Zusatzleistungen (offene zählen zu den offenen Zahlungen).
         </p>
       </header>
 
@@ -187,7 +187,8 @@ export function StatsPage() {
             <Kpi label="Anreisen" value={String(stats.arrivals)}
               sub={stats.arrivalsUnpaid ? `${stats.arrivalsUnpaid} ohne Zahlung` : stats.arrivals ? 'alle bezahlt' : undefined} />
             <Kpi label="Abholungen" value={String(stats.pickups)} />
-            <Kpi label="Umsatz" value={formatMoney(stats.revenue)} sub="bezahlte Anreisen" />
+            <Kpi label="Umsatz" value={formatMoney(stats.revenue)}
+              sub={stats.extrasRevenue ? `davon ${formatMoney(stats.extrasRevenue)} Zusatzleistungen` : 'bezahlte Anreisen'} />
             <Kpi label="Ø Preis" value={stats.avgPrice == null ? '–' : formatMoney(stats.avgPrice)} sub="je bezahlter Buchung" />
             <Kpi label="Offene Zahlungen" value={formatMoney(stats.openAmount)}
               sub={`${stats.arrivalsUnpaid} Anreise${stats.arrivalsUnpaid === 1 ? '' : 'n'}`} tone={stats.arrivalsUnpaid ? 'warn' : undefined} />

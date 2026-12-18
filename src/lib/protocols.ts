@@ -162,7 +162,7 @@ export interface ProtocolBooking {
   price_total?: number | null
   /** Admin-Freigabe der Übergabe ohne Zahlung (seit 0.63.0) */
   payment_override_reason?: string | null
-  /** Offene Zusatzleistungen (seit 0.74.0) */
+  /** Offene Zusatzleistungen (seit 0.76.0) */
   extras_open_amount?: number | string | null
   /** Kunde hat den Schlüssel mitgenommen (Karte im Annahmeprotokoll, seit 0.69.0) */
   key_with_customer?: boolean

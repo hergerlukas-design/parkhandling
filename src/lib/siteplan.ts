@@ -209,7 +209,7 @@ export interface ParkedVehicle {
   source?: string | null
   payment_status?: PaymentStatus | null
   price_total?: number | null
-  /** Offene Zusatzleistungen (seit 0.74.0) */
+  /** Offene Zusatzleistungen (seit 0.76.0) */
   extras_open_amount?: number | string | null
 }
 
