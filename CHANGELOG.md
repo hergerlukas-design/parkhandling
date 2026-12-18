@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ## 0.78.0 – 18.12.2026
 
 ### Neu
+- **Zahlung erfassen – Restbetrag klar:** Der Dialog zeigt die Buchung in eigenen Zeilen: Gesamtpreis, bereits bezahlt, Restbetrag. Ist eine Buchung „teilweise bezahlt“, aber die Anzahlung nicht erfasst, trägt man sie ein und der Restbetrag wird ausgerechnet (bisher nur ein leeres Feld „Rest eintragen“). Gespeichert wird die bezahlte Gesamtsumme
 - **Tank- und Ladestand im Übergabeprotokoll vorbelegt:** Nach erledigtem Tanken steht der Tankstand auf voll (8/8), nach erledigtem Laden der Ladestand auf 100 %. Ohne Tank- bzw. Ladeaufgabe wird der Stand der Annahme übernommen. Der Wert bleibt im Protokoll änderbar; wurde getankt oder geladen, nachdem der Entwurf gespeichert war, wird der alte Wert ersetzt
 - **Zähler in der Übersicht:** Die Kacheln zeigen „erledigt/gesamt“ mit Fortschrittsbalken – Ankünfte: schon angekommen/alle, Abholungen: schon übergeben/alle, Aufgaben heute: heute erledigt/(erledigt + offen). Ist alles erledigt, wird die Zahl grün
 - **Übersicht startet wieder mit „Heute“:** Standardansicht ist wieder der heutige Tag, daneben folgt „7 Tage“, dann Morgen und Woche

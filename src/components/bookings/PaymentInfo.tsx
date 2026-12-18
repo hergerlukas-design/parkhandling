@@ -97,6 +97,18 @@ export function paymentDue(b: PayableBooking): { booking: boolean; extras: numbe
  * Dialog „Zahlung erfassen“ (Fahrzeug-Detail und Rückgabeprotokoll; auch für Aushilfen): alles, was offen ist,
  * in einem Schritt mit einer Zahlungsart – Buchung, Zusatzleistungen und Strom (zusammengefasst seit 0.78.0).
  */
+/** Betrag fürs Eingabefeld: „64,00“ */
+function euroInput(v: number): string {
+  return v.toFixed(2).replace('.', ',')
+}
+
+/** Eingabe „1.234,50“ → 1234.5; leer → null; ungültig → undefined */
+function parseEuro(text: string): number | null | undefined {
+  if (text.trim() === '') return null
+  const v = Number(text.trim().replace(/\./g, '').replace(',', '.'))
+  return Number.isFinite(v) ? v : undefined
+}
+
 export function PaymentDialog({ booking: b, onClose, onSaved }: {
   booking: PayableBooking
   onClose: () => void
@@ -108,11 +120,19 @@ export function PaymentDialog({ booking: b, onClose, onSaved }: {
   const before = b.payment_status === 'partial' ? p.paid : null
   const unknownRest = due.booking && p.bookingOpen == null
   const [method, setMethod] = useState<string>(b.source === 'carhandling' ? 'paypal' : 'cash')
-  const [amount, setAmount] = useState(due.booking && p.bookingOpen != null ? p.bookingOpen.toFixed(2).replace('.', ',') : '')
+  const [amount, setAmount] = useState(due.booking && p.bookingOpen != null ? euroInput(p.bookingOpen) : '')
+  // Teilweise bezahlt ohne erfassten Betrag: Anzahlung eintragen, der Rest wird daraus berechnet (seit 0.78.0)
+  const [prepaid, setPrepaid] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const value = amount.trim() === '' ? null : Number(amount.replace(/\./g, '').replace(',', '.'))
-  const valid = value === null || (Number.isFinite(value) && value >= 0)
+  const value = parseEuro(amount)
+  const prepaidValue = parseEuro(prepaid)
+  const valid = value !== undefined && prepaidValue !== undefined && (value == null || value >= 0) && (prepaidValue == null || prepaidValue >= 0)
+  function changePrepaid(text: string) {
+    setPrepaid(text)
+    const v = parseEuro(text)
+    if (v != null && p.total != null) setAmount(euroInput(Math.max(0, Math.round((p.total - v) * 100) / 100)))
+  }
   const total = Math.round(((due.booking && valid ? value ?? 0 : 0) + due.extras) * 100) / 100
   const chargingOpen = p.charging && !p.charging.paid ? p.charging : null
   const fuelOpen = p.fuel && !p.fuel.paid ? p.fuel : null
@@ -124,7 +144,8 @@ export function PaymentDialog({ booking: b, onClose, onSaved }: {
     try {
       if (due.booking) {
         // gespeichert wird, was insgesamt für die Buchung bezahlt ist (bei unbekanntem Vorbetrag: nichts erfunden)
-        const paidTotal = value == null ? null : before != null ? Math.round((before + value) * 100) / 100 : unknownRest ? null : value
+        const prior = before ?? (unknownRest ? prepaidValue ?? null : 0)
+        const paidTotal = value == null || (unknownRest && prior == null) ? null : Math.round(((prior ?? 0) + value) * 100) / 100
         await recordPayment(b.id, { method, amount: paidTotal })
       }
       if (due.extras > 0) await recordExtraPayment(b.id, method)
@@ -147,11 +168,27 @@ export function PaymentDialog({ booking: b, onClose, onSaved }: {
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-xl bg-ground px-3 py-2 text-sm">
           {due.booking && (
             <>
-              <dt>
-                Buchung{p.total != null ? ` ${formatMoney(p.total)}` : ''}
-                {before != null && <span className="block text-xs text-subtle">bereits bezahlt {formatMoney(before)}</span>}
-                {unknownRest && <span className="block text-xs text-subtle">teilweise bezahlt – Rest eintragen</span>}
-              </dt>
+              <dt>Buchung gesamt</dt>
+              <dd className="text-right">{p.total != null ? formatMoney(p.total) : '–'}</dd>
+              {before != null && (
+                <>
+                  <dt className="text-subtle">bereits bezahlt</dt>
+                  <dd className="text-right text-subtle">− {formatMoney(before)}</dd>
+                </>
+              )}
+              {unknownRest && (
+                <>
+                  <dt className="self-center text-subtle">
+                    bereits bezahlt
+                    <span className="block text-xs">Anzahlung nicht erfasst – bitte eintragen</span>
+                  </dt>
+                  <dd className="text-right">
+                    <TextInput inputMode="decimal" aria-label="Bereits bezahlt in €" value={prepaid} onChange={(e) => changePrepaid(e.target.value)}
+                      placeholder="0,00" className="w-28 text-right" />
+                  </dd>
+                </>
+              )}
+              <dt className="self-center font-medium">{before != null || unknownRest ? 'Restbetrag Buchung' : 'Betrag Buchung'}</dt>
               <dd className="text-right">
                 <TextInput inputMode="decimal" aria-label="Betrag Buchung in €" value={amount} onChange={(e) => setAmount(e.target.value)}
                   placeholder="0,00" className="w-28 text-right" />
