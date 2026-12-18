@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { keyHint, loadBoard, MOVE_TARGETS, moveTargetProblem, moveVehicle, type BoardSlot, type MoveResult } from '../../lib/siteplan'
+import { keyHint, loadBoard, MOVE_TARGETS, moveTargetProblem, moveVehicle, swapCandidate, swapProblem, swapVehicles, type BoardSlot, type MoveResult, type SwapResult } from '../../lib/siteplan'
 import { Button, Dialog, ErrorList, Field, TextInput } from '../ui'
 import { PlacePicker } from './PlacePicker'
 
@@ -9,7 +9,9 @@ const HANDOVER_ZONE = 'W-UEB'
 /**
  * Auschecken / Umparken / Übergeben. Umparken geht nur über die Geländekarte: alle Parkplätze
  * (Halle, Außen) und darunter Laden, Aufbereitung, Übergabe. Auschecken bietet Übergabezone,
- * Hol- & Bringservice und Übergeben. Die Regeln (Auslagern von unten, Belegung, Kapazität)
+ * Hol- & Bringservice und Übergeben. Steht auf dem gewählten Platz schon ein Fahrzeug, wird getauscht:
+ * das andere Fahrzeug kommt auf den frei werdenden Platz (oder einen anderen, frei gewählten) –
+ * beide Bewegungen in einem Schritt. Die Regeln (Auslagern von unten, Belegung, Kapazität)
  * prüft die Datenbank; Fehlermeldungen werden unverändert angezeigt.
  */
 export function MoveDialog({
@@ -31,7 +33,7 @@ export function MoveDialog({
   const [otherCode, setOtherCode] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<MoveResult | null>(null)
+  const [result, setResult] = useState<(MoveResult & { other?: SwapResult['other'] }) | null>(null)
   const [busy, setBusy] = useState(false)
   // Platzwahl auf der Karte
   const [board, setBoard] = useState<BoardSlot[] | null>(null)
@@ -41,15 +43,57 @@ export function MoveDialog({
     if (!wantsMap || board) return
     loadBoard().then(setBoard).catch((e: Error) => setError(e.message))
   }, [wantsMap, board])
-  const chosenId = board?.find((s) => s.code === otherCode.trim().toUpperCase())?.id ?? null
+  // Tausch: Platz ist belegt → das dortige Fahrzeug wird mit umgeparkt (auf from oder swapDest)
+  const [swapWith, setSwapWith] = useState<BoardSlot | null>(null)
+  const [swapDest, setSwapDest] = useState<BoardSlot | null>(null)
+  const [pickingForOther, setPickingForOther] = useState(false)
+  const fromSlot = board?.find((s) => s.booking_id === bookingId && s.code === fromCode)
+    ?? board?.find((s) => s.code === fromCode) ?? null
+  const chosenId = pickingForOther
+    ? swapDest?.id ?? null
+    : board?.find((s) => s.code === otherCode.trim().toUpperCase())?.id ?? null
 
   function pickOnMap(slot: BoardSlot) {
-    const problem = moveTargetProblem(slot, bookingId, board ?? [])
+    const slots = board ?? []
+    setError(null)
+    if (pickingForOther && swapWith) {
+      const problem = slot.id === fromSlot?.id ? swapProblem(bookingId, fromSlot, swapWith, null, slots)
+        : swapProblem(bookingId, fromSlot, swapWith, slot, slots)
+      setPickError(problem)
+      if (!problem) {
+        setSwapDest(slot.id === fromSlot?.id ? null : slot)
+        setPickingForOther(false)
+      }
+      return
+    }
+    if (swapCandidate(slot, bookingId)) {
+      // ohne eigenen Parkplatz (z. B. unterwegs) zuerst einen Platz für das andere Fahrzeug wählen
+      const needsOtherPlace = !fromSlot || fromSlot.area === 'transit'
+      const problem = needsOtherPlace ? null : swapProblem(bookingId, fromSlot, slot, null, slots)
+      setPickError(problem)
+      if (problem) return
+      setOtherCode(slot.code)
+      setSwapWith(slot)
+      setSwapDest(null)
+      setPickingForOther(needsOtherPlace)
+      return
+    }
+    const problem = moveTargetProblem(slot, bookingId, slots)
     setPickError(problem)
     if (!problem) {
       setOtherCode(slot.code)
-      setError(null)
+      setSwapWith(null)
+      setSwapDest(null)
+      setPickingForOther(false)
     }
+  }
+
+  function cancelSwap() {
+    setSwapWith(null)
+    setSwapDest(null)
+    setPickingForOther(false)
+    setOtherCode('')
+    setPickError(null)
   }
   const navigate = useNavigate()
   const protocolPath = `/protokoll/uebergabe/${bookingId}`
@@ -67,6 +111,12 @@ export function MoveDialog({
     setBusy(true)
     setError(null)
     try {
+      if (swapWith?.booking_id) {
+        const res = await swapVehicles(bookingId, swapWith.booking_id, swapDest?.code ?? null, reason.trim() || 'Umparken (Tausch)')
+        // Beim Tausch immer bestätigen: zwei Fahrzeuge, zwei Schlüssel
+        setResult(res)
+        return
+      }
       const res = await moveVehicle(bookingId, toCode, reason.trim() || preset?.reason || (mode === 'relocate' ? 'Umparken' : undefined))
       if (res.warnings.length || keyHint(res.from, res.to, res.key_with_customer) || res.to === HANDOVER_ZONE) setResult(res)
       else onDone(res)
@@ -79,9 +129,11 @@ export function MoveDialog({
 
   if (result) {
     const hint = keyHint(result.from, result.to, result.key_with_customer)
+    const other = result.other
+    const otherHint = other ? keyHint(other.from, other.to, other.key_with_customer) : null
     const askProtocol = result.to === HANDOVER_ZONE
     return (
-      <Dialog title="Bewegung gespeichert" onClose={() => onDone(result)}
+      <Dialog title={other ? 'Tausch gespeichert' : 'Bewegung gespeichert'} onClose={() => onDone(result)}
         footer={askProtocol ? (
           <>
             <Button onClick={() => onDone(result)}>Später</Button>
@@ -89,7 +141,9 @@ export function MoveDialog({
           </>
         ) : <Button variant="primary" onClick={() => onDone(result)}>OK</Button>}>
         <p className="mb-2 text-sm">{plate}: {result.from ?? '–'} → {result.to ?? 'übergeben'}</p>
-        {hint && <p className="mb-2 rounded-lg bg-accent-soft px-4 py-2 font-semibold text-accent-dark">{hint}</p>}
+        {other && <p className="mb-2 text-sm">{other.plate}: {other.from ?? '–'} → {other.to ?? '–'}</p>}
+        {hint && <p className="mb-2 rounded-lg bg-accent-soft px-4 py-2 font-semibold text-accent-dark">{other ? `${plate}: ${hint}` : hint}</p>}
+        {other && otherHint && <p className="mb-2 rounded-lg bg-accent-soft px-4 py-2 font-semibold text-accent-dark">{other.plate}: {otherHint}</p>}
         {result.warnings.length > 0 && (
           <ul className="rounded-lg bg-warn-soft px-4 py-2 text-sm text-warn-ink">
             {result.warnings.map((w) => <li key={w}>{w}</li>)}
@@ -107,8 +161,10 @@ export function MoveDialog({
       footer={
         <>
           <Button onClick={onClose}>Abbrechen</Button>
-          <Button variant="primary" disabled={busy || toCode === undefined} onClick={() => void submit()}>
-            {busy ? 'Speichert …' : toCode === null ? 'Zum Übergabeprotokoll' : toCode ? `Nach ${toCode}` : 'Ziel wählen'}
+          <Button variant="primary" disabled={busy || toCode === undefined || (!!swapWith && pickingForOther)} onClick={() => void submit()}>
+            {busy ? 'Speichert …' : toCode === null ? 'Zum Übergabeprotokoll'
+              : swapWith ? (pickingForOther ? 'Platz wählen' : 'Tauschen')
+              : toCode ? `Nach ${toCode}` : 'Ziel wählen'}
           </Button>
         </>
       }
@@ -130,9 +186,35 @@ export function MoveDialog({
       )}
       {target === '' && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm">
-            {otherCode ? <>Neuer Platz: <strong className="font-mono">{otherCode}</strong></> : 'Neuen Platz auf der Karte antippen.'}
-          </p>
+          {swapWith ? (
+            <div className="rounded-lg border-2 border-accent bg-accent-soft px-3 py-2 text-sm">
+              <p className="font-semibold">Tauschen mit {swapWith.plate ?? 'Fahrzeug'} auf <span className="font-mono">{swapWith.code}</span></p>
+              <p>{plate}: <span className="font-mono">{fromCode ?? '–'}</span> → <span className="font-mono">{swapWith.code}</span></p>
+              <p>
+                {swapWith.plate ?? 'Fahrzeug'}: <span className="font-mono">{swapWith.code}</span> →{' '}
+                {pickingForOther ? <strong>Platz auf der Karte antippen</strong>
+                  : <span className="font-mono">{swapDest?.code ?? fromCode}</span>}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {!pickingForOther && (
+                  <Button onClick={() => { setPickingForOther(true); setPickError(null) }}>
+                    Anderer Platz für {swapWith.plate ?? 'das Fahrzeug'}
+                  </Button>
+                )}
+                {pickingForOther && fromSlot && (
+                  <Button onClick={() => { setPickingForOther(false); setSwapDest(null); setPickError(null) }}>
+                    Doch auf {fromCode}
+                  </Button>
+                )}
+                <Button onClick={cancelSwap}>Kein Tausch</Button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm">
+              {otherCode ? <>Neuer Platz: <strong className="font-mono">{otherCode}</strong></>
+                : 'Neuen Platz auf der Karte antippen – auf einem belegten Platz wird getauscht.'}
+            </p>
+          )}
           {pickError && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger-ink">{pickError}</p>}
           {board ? (
             <PlacePicker slots={board} chosenId={chosenId} onPick={pickOnMap} />

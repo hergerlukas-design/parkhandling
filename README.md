@@ -221,7 +221,26 @@ und lässt sich neben der Live-App installieren.
 3. Branch `develop` von `main` anlegen und pushen
 4. Erste Auslieferung: Workflow läuft beim Push auf `develop`; danach in der Dev-App registrieren und
    das eigene Konto im SQL-Editor von `parkhandling-staging` freischalten (wie unter *Konten*)
-5. Optional Testdaten: `psql "$SUPABASE_DEV_DB_URL" -f supabase/demo.sql`
+5. Testdaten: siehe unten (*Actions → Dev-Testdaten*)
+
+### Testdaten in Dev
+
+*Actions → Dev-Testdaten → Run workflow* (geht auch in der GitHub-App), Stufe wählen:
+
+| Stufe | Inhalt | ca. Buchungen |
+|---|---|---|
+| `normal` | 1 Jahr Verlauf, Gelände zu 75 % belegt, 2 Wochen im Voraus | 4.400 |
+| `ferien` | 1 Jahr Verlauf, Gelände voll, mehr Ankünfte | 5.800 |
+| `stress` | 3 Jahre Verlauf, Gelände voll, 50 Ankünfte am Tag für 30 Tage | 18.700 |
+| `demo` | nur die 52 Demo-Buchungen neu (alle Status, Abholungen, Protokolle) | 52 |
+| `loeschen` | alle generierten Testbuchungen entfernen (Demo bleibt) | – |
+
+Jede Stufe ersetzt die vorherigen Testbuchungen (`source = 'loadtest'`, Nummern `LT-…`, nur erfundene
+Namen mit `@example.com`). Erzeugt werden Verlauf mit erledigten Aufgaben und Stornos, Fahrzeuge auf
+dem Gelände (Halle in richtiger Reihenfolge, Leistungen teils offen/in Arbeit) und künftige Buchungen.
+Das Ergebnis steht in der Zusammenfassung des Laufs. Grundlage: `supabase/dev/loadtest.sql`
+(Funktionen `devtools.generate_load(stufe)` und `devtools.clear_load()`, nur für die Datenbank selbst,
+nicht über die App erreichbar); sie brechen ohne Dev-Kennzeichen ab.
 
 **Nicht** in Dev setzen: `CARHANDLING_REF_SECRET` (sonst holt Dev Buchungsnummern bzw. meldet Check-ins
 an das echte CarHandling-Backend) und `BOOKING_SYNC_SECRET` nur, wenn CarHandling bewusst dorthin testet.

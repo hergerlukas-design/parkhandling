@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { formatDateTime } from '../../lib/format'
+import { keyHint, swapVehicles } from '../../lib/siteplan'
 import { uploadQueue, usePendingMedia } from '../../lib/media/mediaService'
 import { getBoardTask, intakeLevelText, listTaskPhotos, taskKindLabel, toggleChecklistItem, updateTask, type BoardTask } from '../../lib/tasks'
 import type { Media } from '../../types/domain'
@@ -18,6 +19,8 @@ export function TaskSheet({ taskId, onClose, onChanged }: { taskId: string; onCl
   const [busy, setBusy] = useState(false)
   // Ladeaufgabe: Erledigt fragt erst die geladene Energie ab
   const [finishing, setFinishing] = useState(false)
+  // Umsetz-Aufgabe: Ergebnis des Tauschs (wer steht jetzt wo, Schlüssel)
+  const [swapped, setSwapped] = useState<string[] | null>(null)
   const pending = usePendingMedia('task', taskId)
 
   const load = useCallback(async () => {
@@ -137,6 +140,27 @@ export function TaskSheet({ taskId, onClose, onChanged }: { taskId: string; onCl
             {task.location_code && (
               <Link to={`/lageplan?platz=${encodeURIComponent(task.location_code)}`} className="ml-2 underline">Bei den Parkplätzen</Link>
             )}
+          </div>
+        )}
+        {/* Konflikt direkt lösen: beide Fahrzeuge tauschen die Plätze (ein Schritt statt drei über einen Zwischenplatz) */}
+        {isRelocate && task.status !== 'done' && task.related_booking_id && !swapped && (
+          <Button variant="primary" disabled={busy} onClick={() => void run(async () => {
+            const r = await swapVehicles(task.related_booking_id!, task.booking_id, null, 'Umsetzen (Tausch)')
+            const lines = [`${r.other.plate}: ${r.other.from ?? '–'} → ${r.other.to ?? '–'}`, `${task.related_plate ?? 'Fahrzeug'}: ${r.from ?? '–'} → ${r.to ?? '–'}`]
+            const h1 = keyHint(r.other.from, r.other.to, r.other.key_with_customer)
+            const h2 = keyHint(r.from, r.to, r.key_with_customer)
+            if (h1) lines.push(`${r.other.plate}: ${h1}`)
+            if (h2) lines.push(`${task.related_plate ?? 'Fahrzeug'}: ${h2}`)
+            lines.push(...r.warnings)
+            setSwapped(lines)
+          })}>
+            Tauschen: {task.plate} ↔ {task.related_plate ?? 'Fahrzeug'}
+          </Button>
+        )}
+        {swapped && (
+          <div role="status" className="rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok-ink">
+            <p className="font-semibold">Getauscht</p>
+            <ul>{swapped.map((l) => <li key={l}>{l}</li>)}</ul>
           </div>
         )}
 
