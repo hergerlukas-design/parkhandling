@@ -60,6 +60,7 @@ import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
 import { bookingWarnings, extrasOpenAmount, handoverPaymentBlocked, paymentOutstanding } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
+import { HandoverCelebration } from '../components/protocols/HandoverCelebration'
 import type { FuelType, ProtocolType } from '../types/domain'
 
 const MAIL_STATUS: Record<string, string> = {
@@ -242,6 +243,7 @@ export function ProtocolPage() {
   const [errors, setErrors] = useState<string[]>([])
   // Fehler beim Abschließen: unten direkt über dem Knopf, wo man gerade tippt
   const [finalizeErrors, setFinalizeErrors] = useState<string[]>([])
+  const [celebrate, setCelebrate] = useState(false)
   // Rückgabe nur bezahlt (0.63.0): Zahlung erfassen bzw. Admin-Freigabe mit Begründung
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [overrideOpen, setOverrideOpen] = useState(false)
@@ -550,6 +552,7 @@ export function ProtocolPage() {
     try {
       const res = await moveVehicle(row.booking_id, null, 'Übergabe an Kunde')
       setBooking({ ...booking, status: 'completed' })
+      setCelebrate(true)
       setNotice(['Protokoll abgeschlossen, Fahrzeug übergeben.', keyHint(res.from, res.to, res.key_with_customer), ...res.warnings].filter(Boolean).join(' '))
     } catch (e) {
       setErrors([(e as Error).message])
@@ -986,6 +989,8 @@ export function ProtocolPage() {
           </Section>
         </div>
       </fieldset>
+
+      {celebrate && <HandoverCelebration plate={booking.plate} onDone={() => setCelebrate(false)} />}
 
       {busy && <p className="fixed inset-x-0 bottom-24 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lg md:bottom-6" role="status">{busy}</p>}
 
