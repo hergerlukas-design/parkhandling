@@ -27,6 +27,7 @@ import {
   finalizeProtocol,
   formatMileage,
   formFromRow,
+  getRefillInfo,
   getMedia,
   getOrCreateDraft,
   getProtocol,
@@ -330,8 +331,10 @@ export function ProtocolPage() {
     try {
       const b = await getProtocolBooking(bookingId)
       const base = type === 'handover' ? await getProtocol(bookingId, 'intake') : null
+      // Übergabe: nach Tanken/Laden „voll“ vorschlagen, sonst Stand der Annahme (seit 0.78.0)
+      const refill = type === 'handover' ? await getRefillInfo(bookingId).catch(() => null) : null
       const existing = await getProtocol(bookingId, type)
-      const ctx = { type, booking: b, inspectorName: profile.display_name, intake: base }
+      const ctx = { type, booking: b, inspectorName: profile.display_name, intake: base, refill }
       let current = existing
       if (!current) current = await getOrCreateDraft(bookingId, type, formFromRow(null, ctx))
       let initial = formFromRow(current, ctx)
@@ -343,6 +346,10 @@ export function ProtocolPage() {
           initial = { ...initial, ...local.form, damages: (local.form.damages ?? []).map(normalizeDamage) }
           if (initial.plate == null) initial.plate = formFromRow(current, ctx).plate
           if (initial.fuel_type === undefined) initial.fuel_type = formFromRow(current, ctx).fuel_type
+          // Leerer oder vor dem Tanken/Laden gespeicherter Stand: Vorschlag aus Aufgabe bzw. Annahme
+          const suggested = formFromRow(current, ctx)
+          if (initial.fuel_level == null || (refill?.fuelDoneAt && local.savedAt < refill.fuelDoneAt)) initial.fuel_level = suggested.fuel_level
+          if (initial.charge_level == null || (refill?.chargeDoneAt && local.savedAt < refill.chargeDoneAt)) initial.charge_level = suggested.charge_level
         }
       }
       setBooking(b)

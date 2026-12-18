@@ -7,6 +7,7 @@ import {
   preferLinkedSignatures,
   compareWithIntake,
   formFromRow,
+  handoverLevels,
   formatMileage,
   normalizeDamage,
   parseMileage,
@@ -288,5 +289,26 @@ describe('preferLinkedSignatures', () => {
   })
   it('lässt alles stehen, wenn keine oder eine unbekannte Verknüpfung besteht', () => {
     expect(preferLinkedSignatures(media, { signature_media_id: null, customer_signature_media_id: 'x' })).toHaveLength(4)
+  })
+})
+
+describe('Tank-/Ladestand im Übergabeprotokoll', () => {
+  const intake = { fuel_level: 3, charge_level: 40 }
+  const draft = (fuel_level: number | null, charge_level: number | null, updated_at = '2026-12-18T10:00:00Z') =>
+    ({ status: 'draft' as const, updated_at, fuel_level, charge_level })
+  it('ohne Tanken/Laden: Stand der Annahme', () => {
+    expect(handoverLevels(null, intake, { fuelDoneAt: null, chargeDoneAt: null })).toEqual({ fuel_level: 3, charge_level: 40 })
+    expect(handoverLevels(draft(null, null), intake, null)).toEqual({ fuel_level: 3, charge_level: 40 })
+  })
+  it('nach Tanken voll, nach Laden 100 %', () => {
+    expect(handoverLevels(null, intake, { fuelDoneAt: '2026-12-18T09:00:00Z', chargeDoneAt: '2026-12-18T09:00:00Z' })).toEqual({ fuel_level: 8, charge_level: 100 })
+  })
+  it('eingetragener Wert bleibt – außer die Aufgabe wurde erst danach erledigt', () => {
+    expect(handoverLevels(draft(6, 70), intake, { fuelDoneAt: '2026-12-18T09:00:00Z', chargeDoneAt: null })).toEqual({ fuel_level: 6, charge_level: 70 })
+    expect(handoverLevels(draft(3, 40), intake, { fuelDoneAt: '2026-12-18T11:00:00Z', chargeDoneAt: '2026-12-18T11:00:00Z' })).toEqual({ fuel_level: 8, charge_level: 100 })
+  })
+  it('abgeschlossenes Protokoll bleibt unverändert', () => {
+    const final = { status: 'final' as const, updated_at: '2026-12-18T08:00:00Z', fuel_level: null, charge_level: 20 }
+    expect(handoverLevels(final, intake, { fuelDoneAt: '2026-12-18T11:00:00Z', chargeDoneAt: null })).toEqual({ fuel_level: null, charge_level: 20 })
   })
 })
