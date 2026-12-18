@@ -27,6 +27,7 @@ import {
   finalizeProtocol,
   formatMileage,
   formFromRow,
+  getRefillInfo,
   getMedia,
   getOrCreateDraft,
   getProtocol,
@@ -60,7 +61,7 @@ import { PlacePicker } from '../components/siteplan/PlacePicker'
 import { reportCheckin } from '../lib/ticket'
 import { bookingWarnings, extrasOpenAmount, handoverPaymentBlocked, paymentOutstanding } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
-import { HandoverCelebration } from '../components/protocols/HandoverCelebration'
+import { HandoverCelebration, preloadHandoverCelebration } from '../components/protocols/HandoverCelebration'
 import type { FuelType, ProtocolType } from '../types/domain'
 
 const MAIL_STATUS: Record<string, string> = {
@@ -283,9 +284,18 @@ export function ProtocolPage() {
 
   useEffect(() => {
     if (!scrollToDone || !isFinal || !doneRef.current) return
-    doneRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // Ganz nach oben (Hinweis und Abschluss-Kasten liegen direkt unter der Kopfzeile)
+    const main = doneRef.current.closest('main')
+    if (main) main.scrollTo({ top: 0, behavior: 'smooth' })
+    else window.scrollTo({ top: 0, behavior: 'smooth' })
     setScrollToDone(false)
   }, [scrollToDone, isFinal])
+
+  // Übergabe-Animation vorab laden, damit sie nach dem Abschließen sofort startet
+  const preloadCelebration = type === 'handover' && !!booking && booking.status !== 'completed'
+  useEffect(() => {
+    if (preloadCelebration) preloadHandoverCelebration()
+  }, [preloadCelebration])
 
   // Nach der Annahme direkt den passenden Stellplatz vorschlagen
   const [recommendation, setRecommendation] = useState<Suggestion | null>(null)
@@ -321,8 +331,10 @@ export function ProtocolPage() {
     try {
       const b = await getProtocolBooking(bookingId)
       const base = type === 'handover' ? await getProtocol(bookingId, 'intake') : null
+      // Übergabe: nach Tanken/Laden „voll“ vorschlagen, sonst Stand der Annahme (seit 0.78.0)
+      const refill = type === 'handover' ? await getRefillInfo(bookingId).catch(() => null) : null
       const existing = await getProtocol(bookingId, type)
-      const ctx = { type, booking: b, inspectorName: profile.display_name, intake: base }
+      const ctx = { type, booking: b, inspectorName: profile.display_name, intake: base, refill }
       let current = existing
       if (!current) current = await getOrCreateDraft(bookingId, type, formFromRow(null, ctx))
       let initial = formFromRow(current, ctx)
@@ -334,6 +346,10 @@ export function ProtocolPage() {
           initial = { ...initial, ...local.form, damages: (local.form.damages ?? []).map(normalizeDamage) }
           if (initial.plate == null) initial.plate = formFromRow(current, ctx).plate
           if (initial.fuel_type === undefined) initial.fuel_type = formFromRow(current, ctx).fuel_type
+          // Leerer oder vor dem Tanken/Laden gespeicherter Stand: Vorschlag aus Aufgabe bzw. Annahme
+          const suggested = formFromRow(current, ctx)
+          if (initial.fuel_level == null || (refill?.fuelDoneAt && local.savedAt < refill.fuelDoneAt)) initial.fuel_level = suggested.fuel_level
+          if (initial.charge_level == null || (refill?.chargeDoneAt && local.savedAt < refill.chargeDoneAt)) initial.charge_level = suggested.charge_level
         }
       }
       setBooking(b)
@@ -480,13 +496,19 @@ export function ProtocolPage() {
       // Rechner-Buchungen: Annahme bzw. Rückgabe an CarHandling melden (Ticket zeigt dann denselben Stand)
       void reportCheckin(row.booking_id)
       await del(draftKey(row.booking_id, row.type)).catch(() => undefined)
+      // Übergabe: mit der Unterschrift ist das Fahrzeug übergeben – zuerst abschließen (Animation startet sofort),
+      // das PDF entsteht danach im Hintergrund der Animation
+      const handed = type === 'handover' && booking?.status !== 'completed' ? await handOver() : null
       setBusy('PDF wird erstellt …')
       const file = await makePdf('final', form, final)
       setPdf(file)
       await addPdf(file.blob, owner(PDF_SLOT))
-      setNotice(navigator.onLine ? 'Protokoll abgeschlossen. PDF wird gespeichert und versendet.' : 'Protokoll abgeschlossen. PDF wird hochgeladen, sobald wieder Netz da ist.')
-      // Übergabe: mit der Unterschrift ist das Fahrzeug übergeben, Buchung abschließen
-      if (type === 'handover' && booking?.status !== 'completed') await handOver()
+      setNotice(
+        [
+          handed ?? 'Protokoll abgeschlossen.',
+          navigator.onLine ? 'PDF wird gespeichert und versendet.' : 'PDF wird hochgeladen, sobald wieder Netz da ist.',
+        ].join(' '),
+      )
     } catch (e) {
       setFinalizeErrors([(e as Error).message])
     } finally {
@@ -546,16 +568,20 @@ export function ProtocolPage() {
     setBusy(null)
   }
 
-  async function handOver() {
-    if (!row || !booking) return
+  /** Fahrzeug übergeben (Buchung abschließen); liefert den Hinweistext oder null bei Fehler */
+  async function handOver(): Promise<string | null> {
+    if (!row || !booking) return null
     setBusy('Fahrzeug wird übergeben …')
     try {
       const res = await moveVehicle(row.booking_id, null, 'Übergabe an Kunde')
       setBooking({ ...booking, status: 'completed' })
       setCelebrate(true)
-      setNotice(['Protokoll abgeschlossen, Fahrzeug übergeben.', keyHint(res.from, res.to, res.key_with_customer), ...res.warnings].filter(Boolean).join(' '))
+      const text = ['Protokoll abgeschlossen, Fahrzeug übergeben.', keyHint(res.from, res.to, res.key_with_customer), ...res.warnings].filter(Boolean).join(' ')
+      setNotice(text)
+      return text
     } catch (e) {
       setErrors([(e as Error).message])
+      return null
     } finally {
       setBusy(null)
     }

@@ -199,12 +199,62 @@ export function defaultLocation(type: ProtocolType, customerName: string): strin
   return type === 'intake' ? SITE_NAME : `${SITE_NAME} → ${customerName}`
 }
 
+/** Zeitpunkt der zuletzt erledigten Tank- bzw. Ladeaufgabe der Buchung (null = keine) */
+export interface RefillInfo {
+  fuelDoneAt: string | null
+  chargeDoneAt: string | null
+}
+
+/** Ladestand, der nach erledigter Ladeaufgabe vorgeschlagen wird (im Protokoll änderbar) */
+export const CHARGED_LEVEL = 100
+
+/**
+ * Tank-/Ladestand im Übergabeprotokoll vorschlagen (seit 0.78.0): nach erledigtem Tanken voll,
+ * nach erledigtem Laden 100 %, sonst der Stand der Annahme. Ein im Entwurf schon eingetragener
+ * Wert bleibt, außer die Aufgabe wurde erst danach erledigt (dann ist er veraltet).
+ */
+export function handoverLevels(
+  row: Pick<ProtocolRow, 'status' | 'updated_at' | 'fuel_level' | 'charge_level'> | null,
+  intake: Pick<ProtocolRow, 'fuel_level' | 'charge_level'> | null | undefined,
+  refill: RefillInfo | null | undefined,
+): { fuel_level: number | null; charge_level: number | null } {
+  const pick = (saved: number | null | undefined, doneAt: string | null | undefined, full: number, fromIntake: number | null | undefined) => {
+    if (row?.status === 'final') return saved ?? null
+    const stale = !!doneAt && !!row && row.updated_at < doneAt
+    if (saved != null && !stale) return saved
+    if (doneAt) return full
+    return saved ?? fromIntake ?? null
+  }
+  return {
+    fuel_level: pick(row?.fuel_level, refill?.fuelDoneAt, FUEL_SEGMENTS, intake?.fuel_level),
+    charge_level: pick(row?.charge_level, refill?.chargeDoneAt, CHARGED_LEVEL, intake?.charge_level),
+  }
+}
+
+/** Erledigte Tank-/Ladeaufgaben der Buchung (für die Vorbelegung im Übergabeprotokoll) */
+export async function getRefillInfo(bookingId: string): Promise<RefillInfo> {
+  const { data, error } = await db()
+    .from('tasks')
+    .select('type, done_at')
+    .eq('booking_id', bookingId)
+    .in('type', ['fuel', 'charge'])
+    .eq('status', 'done')
+  if (error) throw new Error(error.message)
+  const latest = (type: string) =>
+    (data ?? []).filter((t) => t.type === type).map((t) => (t.done_at as string | null) ?? '1970-01-01T00:00:00Z').sort().at(-1) ?? null
+  return { fuelDoneAt: latest('fuel'), chargeDoneAt: latest('charge') }
+}
+
 /** Formular aus gespeichertem Protokoll bzw. Vorgaben (bei Übergabe aus der Annahme übernommen). */
 export function formFromRow(
   row: ProtocolRow | null,
-  ctx: { type: ProtocolType; booking: ProtocolBooking; inspectorName: string; intake?: ProtocolRow | null },
+  ctx: { type: ProtocolType; booking: ProtocolBooking; inspectorName: string; intake?: ProtocolRow | null; refill?: RefillInfo | null },
 ): ProtocolForm {
   const base = ctx.intake
+  const levels =
+    ctx.type === 'handover'
+      ? handoverLevels(row, base, ctx.refill)
+      : { fuel_level: row?.fuel_level ?? null, charge_level: row?.charge_level ?? null }
   return {
     inspector_name: row?.inspector_name ?? ctx.inspectorName,
     location_text: row?.location_text ?? defaultLocation(ctx.type, ctx.booking.customer_name),
@@ -213,8 +263,8 @@ export function formFromRow(
     condition_recorded: row?.condition_recorded ?? true,
     // Übergabe: KM-Stand der Annahme übernehmen, dazu kommen nur die Meter bis zum Kunden
     mileage: row?.mileage != null ? formatMileage(row.mileage) : base?.mileage != null ? formatMileage(base.mileage) : '',
-    fuel_level: row?.fuel_level ?? null,
-    charge_level: row?.charge_level ?? null,
+    fuel_level: levels.fuel_level,
+    charge_level: levels.charge_level,
     conditions: row?.conditions ?? [],
     damages: (row?.damages ?? []).map(normalizeDamage),
     remarks: row?.remarks ?? '',
