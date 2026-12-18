@@ -9,3 +9,5 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string
   readonly VITE_SUPABASE_ANON_KEY?: string
 }
+/** 'dev' im Build der Dev-Umgebung (`vite build --mode dev`), sonst 'live'. */
+declare const __APP_ENV__: 'dev' | 'live'

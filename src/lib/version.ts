@@ -1,5 +1,7 @@
 export const APP_VERSION: string = __APP_VERSION__
 export const BUILD_TIME: string = __BUILD_TIME__
+/** true im Build der Dev-Umgebung (eigene Datenbank, nur Testdaten) */
+export const IS_DEV_ENV: boolean = __APP_ENV__ === 'dev'
 
 export interface SemVer {
   major: number

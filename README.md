@@ -186,6 +186,52 @@ halten Updates zurück (`useUpdateBlocker`), Entwürfe liegen in IndexedDB (`use
 | `src/lib/push/`, `public/push-handler.js` | Push-Abo des Geräts, Ereignisse, Empfang im Service Worker |
 | `supabase/tests/` | Datenbank-Tests |
 
+## Dev-Umgebung
+
+Neue Funktionen erst in Dev testen, dann live stellen. Dev ist vollständig von Live getrennt:
+
+| | Live | Dev |
+|---|---|---|
+| App | https://parkhandling.fly.dev (`fly.toml`) | https://parkhandling-developer-view.fly.dev (`fly.dev.toml`) |
+| Supabase | `parkhandling` (`jckewvwnnfwasnxghxsy`) | `parkhandling-staging` (`dfukunnkwnckiisdgwnf`) |
+| Build | `npm run build` (`.env`) | `npm run build -- --mode dev` (`.env.dev`) |
+| Branch | `main` → `deploy.yml` | `develop` → `deploy-dev.yml` |
+| Migrationen | von Hand, Deploy prüft nur | automatisch (`scripts/apply-migrations.sh`) |
+| Mails | `mail_mode` laut Einstellung | immer Testmodus, keine CC (`supabase/dev/settings.sql`) |
+
+**Ablauf:** Feature-Branch → PR auf `develop` (nur Prüfung) → Merge → Dev wird automatisch ausgeliefert →
+testen → PR `develop` → `main` → Live. Einen einzelnen Branch ohne Merge nach Dev bringen:
+*Actions → Deploy Dev → Run workflow → Branch wählen*.
+
+Lokal gegen die Dev-Datenbank: `npx vite --mode dev`.
+
+Die Dev-App zeigt über jeder Seite einen orangen Balken, heißt auf dem Home-Bildschirm „Park & Fly DEV“
+und lässt sich neben der Live-App installieren.
+
+### Einmalige Einrichtung
+
+1. Fly-Token für die App `parkhandling-developer-view`: fly.io/dashboard → App → *Tokens* → **Create deploy token**
+   (oder `fly tokens create deploy -a parkhandling-developer-view`). Fehlt die App, legt der Workflow sie beim ersten
+   Lauf selbst an; dafür braucht es einen **Org Deploy Token** und, falls die Fly-Organisation nicht `personal` heißt,
+   ihren Namen als Repository-Variable `FLY_ORG`
+2. GitHub → *Settings → Environments → New environment* `development`, darin die Secrets
+   - `FLY_API_TOKEN`: Token aus Schritt 1 (der Live-Token gilt nur für `parkhandling`)
+   - `SUPABASE_DEV_DB_URL`: Session-Pooler-URI von `parkhandling-staging` (Supabase → *Connect*, mit DB-Passwort)
+   - `SUPABASE_ACCESS_TOKEN`: supabase.com → *Account → Access Tokens* (für die Edge Functions)
+3. Branch `develop` von `main` anlegen und pushen
+4. Erste Auslieferung: Workflow läuft beim Push auf `develop`; danach in der Dev-App registrieren und
+   das eigene Konto im SQL-Editor von `parkhandling-staging` freischalten (wie unter *Konten*)
+5. Optional Testdaten: `psql "$SUPABASE_DEV_DB_URL" -f supabase/demo.sql`
+
+**Nicht** in Dev setzen: `CARHANDLING_REF_SECRET` (sonst holt Dev Buchungsnummern bzw. meldet Check-ins
+an das echte CarHandling-Backend) und `BOOKING_SYNC_SECRET` nur, wenn CarHandling bewusst dorthin testet.
+`apply-migrations.sh` und `supabase/dev/settings.sql` laufen nur gegen eine Datenbank mit
+`settings.environment = "dev"` und brechen bei Live ab.
+
+**Kosten:** Fly stoppt die Dev-Maschine ohne Zugriffe (Cent-Beträge im Monat), Supabase bleibt im
+kostenlosen Tarif. Testbuchungen belasten Fly nicht – die App spricht direkt mit Supabase.
+Supabase pausiert ein kostenloses Projekt nach etwa 7 Tagen ohne Zugriff; dann im Dashboard fortsetzen.
+
 ## Deployment (Fly.io)
 
 Automatisch: Jeder Merge auf `main` startet `.github/workflows/deploy.yml` (Typecheck, Tests, Build,
