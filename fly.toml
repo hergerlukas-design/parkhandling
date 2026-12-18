@@ -1,13 +1,12 @@
-# fly.toml app configuration file generated for parkhandling on 2026-09-23T20:01:04Z
+# fly.toml app configuration file generated for parkhandling-developer-view on 2026-12-18T08:53:31Z
 #
-# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-app = 'parkhandling'
-primary_region = 'fra'
+app = 'parkhandling-developer-view'
+primary_region = 'iad'
 
 [build]
-
 [http_service]
   internal_port = 8080
   force_https = true
