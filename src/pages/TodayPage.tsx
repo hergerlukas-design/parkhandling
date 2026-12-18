@@ -47,12 +47,24 @@ const STATE_STYLE: Record<EventState, { badge: string; dot: string; row: string 
   overdue: { badge: 'bg-danger-soft text-danger-ink', dot: 'bg-danger', row: '' },
 }
 
-function Kpi({ label, value, sub, to, alert }: { label: string; value: number; sub: string; to: string; alert?: boolean }) {
+/** Kachel; mit `total` als Zähler „erledigt/gesamt“ samt Fortschrittsbalken (seit 0.78.0) */
+function Kpi({ label, value, total, sub, to, alert }: { label: string; value: number; total?: number; sub: string; to: string; alert?: boolean }) {
+  const counter = total !== undefined
+  const complete = counter && total > 0 && value >= total
   return (
     <Link to={to}
       className={`flex flex-col gap-0.5 rounded-2xl border bg-surface p-4 shadow-sm hover:bg-ground ${alert ? 'border-danger/40' : 'border-line'}`}>
       <span className="text-sm text-subtle">{label}</span>
-      <span className={`text-3xl font-bold tabular-nums ${alert ? 'text-danger' : ''}`}>{value}</span>
+      <span className={`text-3xl font-bold tabular-nums ${alert ? 'text-danger' : complete ? 'text-ok' : ''}`}
+        aria-label={counter ? `${value} von ${total}` : undefined}>
+        {value}
+        {counter && <span className="text-xl font-semibold text-muted">/{total}</span>}
+      </span>
+      {counter && (
+        <span className="mt-1 h-1.5 overflow-hidden rounded-full bg-chip" aria-hidden="true">
+          <span className={`block h-full rounded-full ${complete ? 'bg-ok' : 'bg-accent'}`} style={{ width: `${total ? Math.min(100, (value / total) * 100) : 0}%` }} />
+        </span>
+      )}
       <span className="hidden text-xs text-muted sm:block">{sub}</span>
     </Link>
   )
@@ -274,9 +286,9 @@ export function TodayPage() {
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label={`Ankünfte ${data.periodWord}`} value={data.kpis.arrivals} sub={`davon ${data.kpis.arrivalsHall} Halle`} to={`/fahrzeuge?ankunft_von=${encodeURIComponent(data.from)}&ankunft_bis=${encodeURIComponent(data.to)}`} />
-            <Kpi label={`Abholungen ${data.periodWord}`} value={data.kpis.pickups} sub={`${data.kpis.pickupsHall} aus der Halle`} to={`/fahrzeuge?abholung_von=${encodeURIComponent(data.from)}&abholung_bis=${encodeURIComponent(data.to)}`} />
-            <Kpi label="Offene Aufgaben" value={data.kpis.openTasks} sub={`${data.kpis.dueToday} fällig heute`} to="/aufgaben" />
+            <Kpi label={`Ankünfte ${data.periodWord}`} value={data.kpis.arrivalsDone} total={data.kpis.arrivals} sub={`angekommen · ${data.kpis.arrivalsHall} Halle`} to={`/fahrzeuge?ankunft_von=${encodeURIComponent(data.from)}&ankunft_bis=${encodeURIComponent(data.to)}`} />
+            <Kpi label={`Abholungen ${data.periodWord}`} value={data.kpis.pickupsDone} total={data.kpis.pickups} sub={`übergeben · ${data.kpis.pickupsHall} aus der Halle`} to={`/fahrzeuge?abholung_von=${encodeURIComponent(data.from)}&abholung_bis=${encodeURIComponent(data.to)}`} />
+            <Kpi label="Aufgaben heute" value={data.kpis.doneTasksToday} total={data.kpis.doneTasksToday + data.kpis.openTasks} sub={`erledigt · ${data.kpis.openTasks} offen, ${data.kpis.dueToday} fällig heute`} to="/aufgaben" />
             <Kpi label="Umparken nötig" value={data.kpis.relocate} sub={data.kpis.relocateText} to="/aufgaben?filter=relocate" alert={data.kpis.relocate > 0} />
           </div>
 

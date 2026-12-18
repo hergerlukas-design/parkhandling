@@ -79,6 +79,7 @@ describe('buildToday', () => {
           task_chips: [{ title: 'Laden', status: 'open', type: 'charge', is_default: false }],
         }),
         booking({ id: 'cancelled', status: 'cancelled', start_at: '2026-10-06T08:00:00Z' }),
+        booking({ id: 'out-done', status: 'completed', start_at: '2026-10-01T08:00:00Z', end_at: '2026-10-06T07:30:00Z' }),
       ],
       [],
       slots,
@@ -87,15 +88,17 @@ describe('buildToday', () => {
     )
     expect(data.events.map((e) => [e.bookingId, e.kind, e.state])).toEqual([
       ['in-done', 'in', 'done'],
+      ['out-done', 'out', 'done'],
       ['in-late', 'in', 'overdue'],
       ['out-ready', 'out', 'ready'],
       ['in-exp', 'in', 'expected'],
       ['out-open', 'out', 'open'],
     ])
-    expect(data.events[1].stateLabel).toBe('überfällig')
-    expect(data.events[4].stateLabel).toBe('1 offen')
-    expect(data.events[4].unpaid).toBe(true)
-    expect(data.kpis).toMatchObject({ arrivals: 3, arrivalsHall: 3, pickups: 2, pickupsHall: 1 })
+    expect(data.events[2].stateLabel).toBe('überfällig')
+    expect(data.events[5].stateLabel).toBe('1 offen')
+    expect(data.events[5].unpaid).toBe(true)
+    // Zähler „x/y“: x = schon angekommen bzw. schon übergeben
+    expect(data.kpis).toMatchObject({ arrivals: 3, arrivalsDone: 1, arrivalsHall: 3, pickups: 3, pickupsDone: 1, pickupsHall: 1 })
     expect(data.capacity[0]).toEqual({ label: 'Halle (Premium)', used: 1, total: 2 })
   })
 
@@ -111,6 +114,8 @@ describe('buildToday', () => {
         { id: 't1', type: 'relocate', status: 'open', title: 'M-T 9 vor M-T 8 umsetzen', location_code: 'R5-E2', due_at: '2026-10-08T06:00:00Z', plate: 'M-T 9' } as BoardTask,
         { id: 't2', type: 'charge', status: 'open', due_at: '2026-10-06T11:00:00Z' } as BoardTask,
         { id: 't3', type: 'service', status: 'done', due_at: null } as BoardTask,
+        { id: 't4', type: 'charge', status: 'done', due_at: null, done_at: '2026-10-06T09:00:00Z' } as BoardTask,
+        { id: 't5', type: 'relocate', status: 'done', due_at: null, done_at: '2026-10-06T09:30:00Z' } as BoardTask,
       ],
       slots,
       range,
@@ -124,7 +129,7 @@ describe('buildToday', () => {
       ['warn', expect.stringMatching(/Anreise 05\.10\. 10:00$/)],
       ['warn', expect.stringMatching(/Zahlung offen$/)],
     ])
-    expect(data.kpis).toMatchObject({ openTasks: 1, dueToday: 1, relocate: 1, relocateText: 'Regal R5, bis 08.10.' })
+    expect(data.kpis).toMatchObject({ openTasks: 1, doneTasksToday: 1, dueToday: 1, relocate: 1, relocateText: 'Regal R5, bis 08.10.' })
   })
 })
 

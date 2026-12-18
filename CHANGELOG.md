@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ## 0.78.0 – 18.12.2026
 
 ### Neu
+- **Zähler in der Übersicht:** Die Kacheln zeigen „erledigt/gesamt“ mit Fortschrittsbalken – Ankünfte: schon angekommen/alle, Abholungen: schon übergeben/alle, Aufgaben heute: heute erledigt/(erledigt + offen). Ist alles erledigt, wird die Zahl grün
 - **Übersicht startet wieder mit „Heute“:** Standardansicht ist wieder der heutige Tag, daneben folgt „7 Tage“, dann Morgen und Woche
 - **Übersicht – Ankünfte und Abholungen:** Die Kachel „Ankünfte“ öffnet jetzt die Fahrzeugliste mit genau den Buchungen, die im gewählten Zeitraum ankommen (bisher die allgemeine Parken-Auswahl mit vielen Buchungen). Oben stehen die noch nicht angekommenen nach Ankunftszeit, darunter abgesetzt „Schon angekommen“. Bei „Abholungen“ stehen die schon übergebenen nicht mehr oben dazwischen, sondern unten unter „Schon übergeben“
 - **Abschluss-Animation bei der Übergabe:** Ist das Rückgabeprotokoll unterschrieben und das Fahrzeug übergeben, fährt es in einer kurzen Animation (gut 2 Sekunden, ohne Ton) aus der Halle, dazu „Fahrzeug übergeben“ mit Kennzeichen. Antippen schließt sie sofort. Bei „Bewegung reduzieren“ erscheint nur ein Standbild, ohne Netz nur der Text
