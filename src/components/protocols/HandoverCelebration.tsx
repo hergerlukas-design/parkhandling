@@ -8,6 +8,14 @@ const MAX_MS = 4500
 /** Standbild bei „Bewegung reduzieren“ */
 const STILL_MS = 1800
 
+let preloaded = false
+/** Video und Standbilder in den Browser-Cache holen (auf der Übergabeseite, vor dem Abschließen) */
+export function preloadHandoverCelebration() {
+  if (preloaded || typeof fetch === 'undefined') return
+  preloaded = true
+  for (const url of [VIDEO, POSTER, STILL]) void fetch(url, { cache: 'force-cache' }).catch(() => { preloaded = false })
+}
+
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
