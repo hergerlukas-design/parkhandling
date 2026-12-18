@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, keyHint, moveTargetProblem, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
+import { bookingSearchFilter, floorLabel, hallLayout, splitHall, hasKeySlot, keyHint, moveTargetProblem, swapCandidate, swapProblem, outdoorLayout, previewHallLayout, previewOutdoorLayout, whereabouts, outdoorSuggestions, parseScan, rankHallSuggestions, recommendedSuggestion, type BoardSlot, type Suggestion } from './siteplan'
 
 describe('parseScan', () => {
   it('erkennt Schlüssel- und Stellplatz-QR-Codes', () => {
@@ -208,5 +208,40 @@ describe('Umpark-Ziel auf der Karte', () => {
   it('Übergabezone mit Kapazität 6 nimmt weitere Fahrzeuge', () => {
     const ueb = slot('W-UEB', { area: 'work', capacity: 6, occupancy: 2, booking_id: 'b2', plate: 'M-B 2' })
     expect(moveTargetProblem(ueb, 'b1', [ueb])).toBeNull()
+  })
+})
+
+describe('Umparken mit Tausch', () => {
+  const slot = (code: string, patch: Partial<BoardSlot> = {}) =>
+    ({ id: code, code, area: 'hall', rack: 1, rack_column: 1, level: 1, capacity: 1, occupancy: 0,
+       status: 'free', booking_id: null, plate: null, locked: false, ...patch }) as BoardSlot
+  // A (früh) steht oben auf E2, B (spät) unten auf E1
+  const e1 = slot('R1-E1', { booking_id: 'B', occupancy: 1, plate: 'M-B 2' })
+  const e2 = slot('R1-E2', { level: 2, booking_id: 'A', occupancy: 1, plate: 'M-A 1' })
+  const free = slot('N1-01', { area: 'outdoor_b', rack: null, rack_column: null, level: null })
+  const busy = slot('N1-02', { area: 'outdoor_b', rack: null, rack_column: null, level: null, booking_id: 'C', occupancy: 1, plate: 'M-C 3' })
+
+  it('bietet den Tausch nur bei fremd belegten Plätzen an', () => {
+    expect(swapCandidate(e1, 'A')).toBe(true)
+    expect(swapCandidate(e2, 'A')).toBe(false)
+    expect(swapCandidate(free, 'A')).toBe(false)
+    expect(swapCandidate(slot('W-UEB', { area: 'work', capacity: 6, occupancy: 2, booking_id: 'C' }), 'A')).toBe(false)
+  })
+
+  it('E1 und E2 derselben Spalte tauschen: die beiden blockieren sich nicht gegenseitig', () => {
+    expect(swapProblem('A', e2, e1, null, [e1, e2])).toBeNull()
+  })
+
+  it('verdrängtes Fahrzeug auf einen anderen Platz: nur freie Plätze', () => {
+    expect(swapProblem('A', e2, e1, free, [e1, e2, free])).toBeNull()
+    expect(swapProblem('A', e2, e1, busy, [e1, e2, busy])).toBe('N1-02 ist belegt (M-C 3).')
+    expect(swapProblem('A', e2, e1, { ...free, locked: true }, [e1, e2])).toBe('N1-01 ist gesperrt.')
+    expect(swapProblem('A', null, e1, null, [e1])).toBe('Neuen Platz für M-B 2 wählen.')
+  })
+
+  it('ein fremdes Fahrzeug darunter blockiert den Tausch', () => {
+    const lower = slot('R2-E1', { rack: 2, booking_id: 'C', occupancy: 1, plate: 'M-C 3' })
+    const upper = slot('R2-E2', { rack: 2, level: 2, booking_id: 'B', occupancy: 1, plate: 'M-B 2' })
+    expect(swapProblem('A', free, upper, null, [lower, upper, free])).toBe('Tausch über R2-E2 nicht möglich: darunter steht M-C 3.')
   })
 })

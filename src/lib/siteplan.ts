@@ -352,6 +352,78 @@ export function moveTargetProblem(slot: BoardSlot, bookingId: string, slots: Boa
   return null
 }
 
+/** Belegt ein anderes Fahrzeug den Platz? Dann bietet das Umparken den Tausch an. */
+export function swapCandidate(slot: BoardSlot, bookingId: string): boolean {
+  return !!slot.booking_id && slot.booking_id !== bookingId && slot.occupancy >= slot.capacity
+}
+
+const SWAP_AREAS: BoardSlot['area'][] = ['hall', 'outdoor_a', 'outdoor_b', 'work', 'buffer']
+
+/**
+ * Warum ein Tausch nicht geht (null = geht): Fahrzeug bookingId (steht auf from) kommt auf target,
+ * das Fahrzeug von target kommt auf otherTarget (Standard: from). Gleiche Regeln wie swap_vehicles:
+ * Hallenregeln nur gegenüber Fahrzeugen, die nicht am Tausch beteiligt sind.
+ */
+export function swapProblem(
+  bookingId: string,
+  from: BoardSlot | null,
+  target: BoardSlot,
+  otherTarget: BoardSlot | null,
+  slots: BoardSlot[],
+): string | null {
+  const other = target.booking_id
+  if (!other || other === bookingId) return null
+  if (!SWAP_AREAS.includes(target.area)) return `${target.code} ist kein Parkplatz.`
+  const dest = otherTarget ?? from
+  if (!dest) return `Neuen Platz für ${target.plate ?? 'das andere Fahrzeug'} wählen.`
+  if (dest.id === target.id) return `${target.plate ?? 'Das Fahrzeug'} steht bereits auf ${target.code}.`
+  if (dest.area === 'transit') return '„Unterwegs“ ist kein Parkplatz.'
+  if (dest.id !== from?.id) {
+    if (dest.locked) return lockedMessage(dest)
+    if (dest.occupancy >= dest.capacity) return `${dest.code} ist belegt${dest.plate ? ` (${dest.plate})` : ''}.`
+  }
+  if (target.locked && from) return lockedMessage(target)
+  for (const place of [from, target, dest]) {
+    if (!place || place.area !== 'hall') continue
+    const below = slots.filter((s) => s.area === 'hall' && s.rack === place.rack && s.rack_column === place.rack_column
+      && (s.level ?? 0) < (place.level ?? 0) && s.booking_id && s.booking_id !== bookingId && s.booking_id !== other)
+    if (below.length) return `Tausch über ${place.code} nicht möglich: darunter steht ${below.map((s) => s.plate ?? s.code).join(', ')}.`
+  }
+  return null
+}
+
+export interface SwapResult extends MoveResult {
+  /** das verdrängte Fahrzeug */
+  other: { booking_id: string; plate: string; from: string | null; to: string | null; status: BookingStatus; key_with_customer?: boolean }
+}
+
+/**
+ * Umparken mit Tausch: bookingId kommt auf den Platz von otherBookingId, das andere Fahrzeug auf
+ * otherToCode (ohne Angabe: auf den frei gewordenen Platz). Beide Bewegungen speichert die Datenbank gemeinsam.
+ */
+export async function swapVehicles(
+  bookingId: string,
+  otherBookingId: string,
+  otherToCode?: string | null,
+  reason?: string,
+): Promise<SwapResult> {
+  const { data, error } = await db().rpc('swap_vehicles', {
+    p_booking_id: bookingId,
+    p_other_booking_id: otherBookingId,
+    p_other_to_code: otherToCode ?? null,
+    p_reason: reason ?? null,
+  })
+  if (error) throw new Error(error.message)
+  const result = data as SwapResult
+  const { data: keys } = await db().from('bookings').select('id, key_with_customer').in('id', [bookingId, otherBookingId])
+  const withCustomer = new Set(((keys ?? []) as { id: string; key_with_customer?: boolean }[]).filter((k) => k.key_with_customer).map((k) => k.id))
+  return {
+    ...result,
+    key_with_customer: withCustomer.has(bookingId),
+    other: { ...result.other, key_with_customer: withCustomer.has(otherBookingId) },
+  }
+}
+
 export const MOVE_TARGETS: { code: string | null; label: string; reason: string }[] = [
   { code: 'W-UEB', label: 'Übergabezone', reason: 'Übergabe vorbereiten' },
   { code: 'T-VAL', label: 'Hol- & Bringservice unterwegs', reason: 'Hol- & Bringservice' },
