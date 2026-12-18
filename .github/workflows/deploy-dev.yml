@@ -88,6 +88,11 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
         run: psql "$DATABASE_URL" -X -q --no-psqlrc -v ON_ERROR_STOP=1 -f supabase/dev/settings.sql
+      # Testdaten-Generator (devtools.generate_load / clear_load) aktuell halten; erzeugt selbst keine Daten
+      - name: Testdaten-Generator installieren
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+        run: psql "$DATABASE_URL" -X -q --no-psqlrc -v ON_ERROR_STOP=1 -f supabase/dev/loadtest.sql
 
   edge-functions:
     name: Edge Functions ausliefern

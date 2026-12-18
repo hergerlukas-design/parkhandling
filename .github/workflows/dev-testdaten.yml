@@ -1,0 +1,59 @@
+name: Dev-Testdaten
+
+# Erzeugt bzw. löscht Testbuchungen in der Dev-Datenbank (supabase/dev/loadtest.sql).
+# Start: Actions → Dev-Testdaten → Run workflow → Stufe wählen (geht auch in der GitHub-App).
+#   normal  75 % Belegung, 1 Jahr Verlauf (~4.400 Buchungen)
+#   ferien  Gelände voll, 1 Jahr Verlauf (~5.800)
+#   stress  voll, 3 Jahre Verlauf, 50 Ankünfte/Tag (~18.700)
+#   demo    nur die Demo-Daten neu anlegen (supabase/demo.sql, 52 Buchungen relativ zu heute)
+#   loeschen  alle generierten Testbuchungen entfernen (Demo-Daten bleiben)
+# Nur Dev: Die Funktionen brechen ab, wenn die Datenbank nicht als Dev markiert ist.
+on:
+  workflow_dispatch:
+    inputs:
+      stufe:
+        description: Was soll passieren?
+        type: choice
+        options: [normal, ferien, stress, demo, loeschen]
+        default: normal
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testdaten:
+    name: Testdaten (${{ inputs.stufe }})
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ausführen
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+          STUFE: ${{ inputs.stufe }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret SUPABASE_DEV_DB_URL fehlt (Settings → Environments → development)."
+            exit 1
+          fi
+          PSQL=(psql "$DATABASE_URL" -X -q --no-psqlrc -v ON_ERROR_STOP=1)
+          # Generator-Funktionen auf den Stand des Repos bringen (bricht außerhalb von Dev ab)
+          "${PSQL[@]}" -f supabase/dev/loadtest.sql
+          case "$STUFE" in
+            demo)     "${PSQL[@]}" -f supabase/demo.sql; result='{"demo": "neu angelegt"}' ;;
+            loeschen) result="$("${PSQL[@]}" -A -t -c "set statement_timeout = '20min'" -c "select devtools.clear_load()")" ;;
+            *)        result="$("${PSQL[@]}" -A -t -c "set statement_timeout = '20min'" -c "select devtools.generate_load('$STUFE')")" ;;
+          esac
+          echo "$result"
+          {
+            echo "### Dev-Testdaten: $STUFE"
+            echo '```json'
+            echo "$result"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Speicherplatz wieder freigeben (kostenloser Tarif: 500 MB)
+          "${PSQL[@]}" -c "vacuum analyze public.bookings, public.tasks, public.booking_services, public.booking_history, public.transport_jobs, public.transport_passengers" || true
