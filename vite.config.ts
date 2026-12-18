@@ -42,62 +42,85 @@ function versionFiles(): Plugin {
   }
 }
 
-export default defineConfig({
-  define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
-    __BUILD_TIME__: JSON.stringify(buildTime),
-  },
-  build: {
-    // Ältere iPads/iPhones (Safari 15/16) sollen die App noch laden können. Neue Syntax wird
-    // heruntergebrochen; Regex-Lookbehind kann der Build NICHT umschreiben (siehe browserCompat.test.ts).
-    target: ['es2020', 'safari15'],
-  },
-  plugins: [
-    react(),
-    tailwindcss(),
-    versionFiles(),
-    VitePWA({
-      registerType: 'prompt',
-      injectRegister: false,
-      manifest: {
-        name: 'Park & Fly Manager',
-        short_name: 'Park & Fly',
-        description: 'Interne Steuerung des Park & Fly Betriebs',
-        lang: 'de',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        orientation: 'any',
-        background_color: '#3e3e40',
-        theme_color: '#2b2b2d',
-        icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'pwa-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
-        globIgnores: ['version.json', 'CHANGELOG.md'],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/version\.json$/, /^\/CHANGELOG\.md$/],
-        cleanupOutdatedCaches: true,
-        // Push-Empfang (public/push-handler.js); der Update-Flow bleibt im erzeugten Service Worker
-        importScripts: ['push-handler.js'],
-        // Schrift (IBM Plex) nach dem ersten Laden auch offline verfügbar
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'google-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-          },
-        ],
-      },
-      devOptions: { enabled: false },
-    }),
-  ],
-  test: {
-    environment: 'node',
-    include: ['src/**/*.test.ts'],
-  },
+/** Dev-Umgebung: Titel und Browserfarbe in index.html anpassen, Suchmaschinen fernhalten. */
+function devHtml(): Plugin {
+  return {
+    name: 'pf-dev-html',
+    transformIndexHtml(html) {
+      return html
+        .replace('<title>Park &amp; Fly Manager</title>', '<title>DEV · Park &amp; Fly Manager</title>')
+        .replace(
+          '<meta name="theme-color" content="#2b2b2d" />',
+          '<meta name="theme-color" content="#b54708" />\n    <meta name="robots" content="noindex, nofollow" />',
+        )
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  // Dev-Umgebung (`vite build --mode dev`, Werte aus .env.dev): eigener App-Name und eigene Farbe,
+  // damit Dev und Live auf demselben Tablet nicht zu verwechseln sind.
+  const isDev = mode === 'dev'
+  const themeColor = isDev ? '#b54708' : '#2b2b2d'
+  return {
+    define: {
+      __APP_VERSION__: JSON.stringify(pkg.version),
+      __BUILD_TIME__: JSON.stringify(buildTime),
+      __APP_ENV__: JSON.stringify(isDev ? 'dev' : 'live'),
+    },
+    build: {
+      // Ältere iPads/iPhones (Safari 15/16) sollen die App noch laden können. Neue Syntax wird
+      // heruntergebrochen; Regex-Lookbehind kann der Build NICHT umschreiben (siehe browserCompat.test.ts).
+      target: ['es2020', 'safari15'],
+    },
+    plugins: [
+      react(),
+      isDev && devHtml(),
+      tailwindcss(),
+      versionFiles(),
+      VitePWA({
+        registerType: 'prompt',
+        injectRegister: false,
+        manifest: {
+          name: isDev ? 'Park & Fly DEV' : 'Park & Fly Manager',
+          short_name: isDev ? 'P&F DEV' : 'Park & Fly',
+          description: 'Interne Steuerung des Park & Fly Betriebs',
+          lang: 'de',
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#3e3e40',
+          theme_color: themeColor,
+          icons: [
+            { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'pwa-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
+          globIgnores: ['version.json', 'CHANGELOG.md'],
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/version\.json$/, /^\/CHANGELOG\.md$/],
+          cleanupOutdatedCaches: true,
+          // Push-Empfang (public/push-handler.js); der Update-Flow bleibt im erzeugten Service Worker
+          importScripts: ['push-handler.js'],
+          // Schrift (IBM Plex) nach dem ersten Laden auch offline verfügbar
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
+              handler: 'StaleWhileRevalidate',
+              options: { cacheName: 'google-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+            },
+          ],
+        },
+        devOptions: { enabled: false },
+      }),
+    ],
+    test: {
+      environment: 'node',
+      include: ['src/**/*.test.ts'],
+    },
+  }
 })

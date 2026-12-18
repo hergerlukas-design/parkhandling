@@ -1,0 +1,30 @@
+# Dev-Umgebung: zweite Fly-App neben „parkhandling“ (siehe README „Dev-Umgebung“).
+# Gleiches Image wie Live, aber mit .env.dev gebaut (Supabase-Projekt parkhandling-staging).
+# Kosten: Die Maschine stoppt ohne Zugriffe und startet beim ersten Aufruf von selbst.
+#   fly apps create parkhandling-dev      (einmalig)
+#   fly deploy -c fly.dev.toml            (manuell; sonst Workflow deploy-dev.yml)
+
+app = 'parkhandling-dev'
+primary_region = 'fra'
+
+[build]
+  [build.args]
+    BUILD_MODE = 'dev'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '3s'
+    grace_period = '5s'
+    method = 'GET'
+    path = '/version.json'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'

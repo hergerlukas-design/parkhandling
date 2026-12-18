@@ -8,6 +8,7 @@ dev-dist
 supabase/migrations
 supabase/tests
 supabase/*.sql
+supabase/dev
 mockup
 landing
 

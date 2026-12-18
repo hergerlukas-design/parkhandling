@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { DevBanner } from './components/DevBanner'
 import { applyAppearance } from './lib/appearance'
 import { startMediaUploads } from './lib/media/mediaService'
 import { startProtocolSync } from './lib/protocols'
@@ -15,6 +16,11 @@ startProtocolSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <div className="flex h-full flex-col">
+      <DevBanner />
+      <div className="min-h-0 flex-1">
+        <App />
+      </div>
+    </div>
   </StrictMode>,
 )
