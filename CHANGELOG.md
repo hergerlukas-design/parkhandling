@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer](https://semver.org/lang/de/):
 `patch` = Fehlerbehebung, `minor` = neue Funktion, `major` = Breaking Change (Pflicht-Update).
 
+## 0.76.1 – 18.12.2026
+
+### Behoben
+- **Laden nachbuchen mit Preis:** Bei der Zusatzleistung „Laden“ ist die Ladepauschale von 10,00 € vorausgefüllt, wie im Rechner. Der Hinweis nennt Ladeziel und Strompreis (0,69 €/kWh, Abrechnung bei Rückgabe); beides lässt sich ändern
+
 ## 0.76.0 – 18.12.2026
 
 ### Neu

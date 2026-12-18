@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addExtraService, cancelExtraService, listActiveServices, recordExtraPayment, type BookingDetail } from '../../lib/bookings'
 import { formatDate, formatMoney } from '../../lib/format'
+import { CHARGING_FEE, CHARGING_TARGETS, chargingDescription } from '../../lib/tariffs'
 import { MANUAL_PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type Service } from '../../types/domain'
 import { Button, Dialog, ErrorList, Field, Select, TextInput } from '../ui'
 
@@ -86,7 +87,11 @@ function AddExtraDialog({ bookingId, booked, onClose, onSaved }: {
 
   function pick(s: Service | undefined) {
     setServiceId(s?.id ?? '')
-    setPrice(s?.price != null ? String(s.price).replace('.', ',') : '')
+    // Laden: Ladepauschale wie im Rechner, Strom wird bei Rückgabe nach kWh abgerechnet
+    const charge = s?.category === 'charge'
+    const value = s?.price ?? (charge ? CHARGING_FEE : null)
+    setPrice(value != null ? Number(value).toFixed(2).replace('.', ',') : '')
+    setDescription(charge ? chargingDescription(CHARGING_TARGETS[0]) : '')
   }
 
   async function save() {
