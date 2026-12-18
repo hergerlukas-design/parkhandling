@@ -62,6 +62,6 @@ describe('Warnungen bei Annahme und Übergabe', () => {
     expect(handoverPaymentBlocked({ payment_status: 'paid', source: 'manual', extras_open_amount: 49, payment_override_reason: 'Rechnung' })).toBe(false)
     const w = bookingWarnings({ ...base, end_at: '2026-12-01T15:00:00Z', payment_status: 'paid', source: 'parkos', extras_open_amount: 49 }, 'handover', now)
     expect(w).toHaveLength(1)
-    expect(w[0].text).toMatch(/^Zusatzleistungen\/Strom nicht bezahlt \(49,00/)
+    expect(w[0].text).toMatch(/^Zusatzkosten nicht bezahlt \(49,00/)
   })
 })

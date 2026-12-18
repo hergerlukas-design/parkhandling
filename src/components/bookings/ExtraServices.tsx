@@ -39,14 +39,14 @@ export function RecordExtraPaymentDialog({ bookingId, amount, onClose, onSaved }
   }
 
   return (
-    <Dialog title="Zusatzleistungen/Strom bezahlt" onClose={onClose}
+    <Dialog title="Zusatzkosten bezahlt" onClose={onClose}
       footer={<>
         <Button onClick={onClose}>Abbrechen</Button>
         <Button variant="primary" disabled={busy} onClick={() => void save()}>{formatMoney(amount)} als bezahlt speichern</Button>
       </>}>
       <div className="flex flex-col gap-3">
         <p className="text-sm text-subtle">
-          Nachgebuchte Leistungen und geladener Strom werden extra bezahlt, unabhängig von der Zahlung der Buchung.
+          Nachgebuchte Leistungen, Strom und Tanken werden extra bezahlt, unabhängig von der Zahlung der Buchung.
           Offen: <strong className="text-ink">{formatMoney(amount)}</strong>.
         </p>
         <Field label="Zahlungsart">
@@ -150,11 +150,13 @@ function AddExtraDialog({ bookingId, booked, onClose, onSaved }: {
  * Karte „Zusatzleistungen“ im Fahrzeug-Detail (seit 0.76.0): Leistungen nachbuchen, extra bezahlen,
  * unbezahlte wieder stornieren.
  */
-export function ExtraServicesCard({ bookingId, services, charging, closed, onChanged }: {
+export function ExtraServicesCard({ bookingId, services, charging, fuel, closed, onChanged }: {
   bookingId: string
   services: ServiceRow[]
   /** geladener Strom (aus erledigten Lade-Aufgaben), wird bei Rückgabe kassiert */
   charging?: { kwh: number | string | null; amount: number | string | null; paidAt: string | null; method: string | null }
+  /** Tanken laut Tankbeleg (aus erledigten Tank-Aufgaben), wird bei Rückgabe kassiert */
+  fuel?: { amount: number | string | null; paidAt: string | null; method: string | null }
   /** Buchung abgeschlossen oder storniert: nichts mehr nachbuchen */
   closed: boolean
   onChanged: () => void
@@ -168,7 +170,9 @@ export function ExtraServicesCard({ bookingId, services, charging, closed, onCha
   const open = extras.filter((s) => !s.extra_paid_at && Number(s.price_at_booking ?? 0) > 0)
   const chargingAmount = Number(charging?.amount ?? 0)
   const chargingOpen = chargingAmount > 0 && !charging?.paidAt
-  const openAmount = open.reduce((n, s) => n + Number(s.price_at_booking ?? 0), 0) + (chargingOpen ? chargingAmount : 0)
+  const fuelAmount = Number(fuel?.amount ?? 0)
+  const fuelOpen = fuelAmount > 0 && !fuel?.paidAt
+  const openAmount = open.reduce((n, s) => n + Number(s.price_at_booking ?? 0), 0) + (chargingOpen ? chargingAmount : 0) + (fuelOpen ? fuelAmount : 0)
   const booked = useMemo(() => new Set(services.filter((s) => s.status === 'active').map((s) => s.service_id)), [services])
 
   async function cancel(s: ServiceRow) {
@@ -211,8 +215,26 @@ export function ExtraServicesCard({ bookingId, services, charging, closed, onCha
           </span>
         </div>
       )}
+      {fuel?.amount != null && (
+        <div className={`mb-2 flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ${fuelOpen ? 'bg-warn-soft/50' : 'bg-ground'}`}>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">Tanken (Tankbeleg)</span>
+            <span className="block text-xs text-subtle">
+              {fuel.paidAt
+                ? `bezahlt${fuel.method ? ` per ${PAYMENT_METHOD_LABEL[fuel.method] ?? fuel.method}` : ''} am ${formatDate(fuel.paidAt)}`
+                : 'bei Rückgabe kassieren'}
+            </span>
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-1">
+            <span className="text-sm font-semibold">{formatMoney(fuelAmount)}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${fuelOpen ? 'bg-warn-soft text-warn-ink' : 'bg-ok-soft text-ok-ink'}`}>
+              {fuelOpen ? 'Offen' : fuelAmount > 0 ? 'Bezahlt' : 'Ohne Aufpreis'}
+            </span>
+          </span>
+        </div>
+      )}
       {extras.length === 0 ? (
-        charging?.amount == null ? <p className="text-sm text-muted">Keine Leistungen nachgebucht.</p> : null
+        charging?.amount == null && fuel?.amount == null ? <p className="text-sm text-muted">Keine Leistungen nachgebucht.</p> : null
       ) : (
         <ul className="flex flex-col gap-2">
           {extras.map((s) => {

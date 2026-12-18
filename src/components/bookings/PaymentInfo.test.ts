@@ -33,3 +33,11 @@ describe('eine Zahlung für alles', () => {
     expect(paymentDue({ ...base, id: 'x', source: 'parkos', payment_status: 'open' })).toEqual({ booking: false, extras: 0 })
   })
 })
+
+describe('Tanken', () => {
+  it('Tankbeleg und Strom offen: beides in der Zahlung, getrennt aufgeführt', () => {
+    const b = { ...base, id: 'x', extras_open_amount: 65.3, charging_kwh: 10, charging_amount: 6.9, fuel_amount: 58.4 }
+    expect(paymentBreakdown(b)).toMatchObject({ extrasOpen: 0, openTotal: 65.3, fuel: { amount: 58.4, paid: false } })
+    expect(paymentDue(b)).toEqual({ booking: false, extras: 65.3 })
+  })
+})

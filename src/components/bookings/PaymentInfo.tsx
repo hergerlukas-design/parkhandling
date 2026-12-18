@@ -9,7 +9,7 @@ import { Button, Dialog, ErrorList, Field, PaymentBadge, Select, TextInput } fro
 type PaymentBooking = Pick<
   Booking,
   'id' | 'source' | 'status' | 'payment_status' | 'price_total' | 'payment_method' | 'paid_amount' | 'paid_at' | 'confirmation_sent_at' | 'confirmation_error' | 'extras_open_amount'
-  | 'charging_kwh' | 'charging_amount' | 'charging_paid_at'
+  | 'charging_kwh' | 'charging_amount' | 'charging_paid_at' | 'fuel_amount' | 'fuel_paid_at'
 >
 
 const num = (v: Amount) => (v == null || v === '' ? null : Number(v))
@@ -25,6 +25,8 @@ export interface PaymentBreakdown {
   extrasOpen: number
   /** Strom aus erledigten Lade-Aufgaben */
   charging: { kwh: number | null; amount: number; paid: boolean } | null
+  /** Tanken laut Tankbeleg */
+  fuel: { amount: number; paid: boolean } | null
   /** alles, was noch offen ist (ohne unbekannten Rest) */
   openTotal: number
 }
@@ -42,6 +44,8 @@ export interface PayableBooking {
   charging_kwh?: Amount
   charging_amount?: Amount
   charging_paid_at?: string | null
+  fuel_amount?: Amount
+  fuel_paid_at?: string | null
 }
 
 /** Aufstellung der Zahlung: Buchung, Zusatzleistungen, Strom (seit 0.78.0) */
@@ -50,7 +54,9 @@ export function paymentBreakdown(b: Omit<PayableBooking, 'id'>): PaymentBreakdow
   const chargingAmount = num(b.charging_amount) ?? 0
   const charging = b.charging_amount != null ? { kwh: num(b.charging_kwh), amount: chargingAmount, paid: !!b.charging_paid_at } : null
   const chargingOpen = charging && !charging.paid ? chargingAmount : 0
-  const extrasOpen = Math.max(0, Math.round(((num(b.extras_open_amount) ?? 0) - chargingOpen) * 100) / 100)
+  const fuel = b.fuel_amount != null ? { amount: num(b.fuel_amount) ?? 0, paid: !!b.fuel_paid_at } : null
+  const fuelOpen = fuel && !fuel.paid ? fuel.amount : 0
+  const extrasOpen = Math.max(0, Math.round(((num(b.extras_open_amount) ?? 0) - chargingOpen - fuelOpen) * 100) / 100)
   let paid: number | null
   let bookingOpen: number | null
   if (b.payment_status === 'paid' || b.payment_status === 'refunded' || b.source === 'parkos') {
@@ -63,8 +69,8 @@ export function paymentBreakdown(b: Omit<PayableBooking, 'id'>): PaymentBreakdow
     paid = 0
     bookingOpen = total
   }
-  const openTotal = Math.round(((bookingOpen ?? 0) + extrasOpen + chargingOpen) * 100) / 100
-  return { total, paid, bookingOpen, extrasOpen, charging, openTotal }
+  const openTotal = Math.round(((bookingOpen ?? 0) + extrasOpen + chargingOpen + fuelOpen) * 100) / 100
+  return { total, paid, bookingOpen, extrasOpen, charging, fuel, openTotal }
 }
 
 /** „64,00 € per Karte am 20.11.2026“ */
@@ -83,7 +89,8 @@ export function paymentText(b: Pick<PaymentBooking, 'payment_method' | 'paid_amo
 export function paymentDue(b: PayableBooking): { booking: boolean; extras: number } {
   const p = paymentBreakdown(b)
   const bookingDue = b.payment_status !== 'paid' && b.payment_status !== 'refunded' && b.source !== 'parkos'
-  return { booking: bookingDue && p.bookingOpen !== 0, extras: p.extrasOpen + (p.charging && !p.charging.paid ? p.charging.amount : 0) }
+  const extras = p.extrasOpen + (p.charging && !p.charging.paid ? p.charging.amount : 0) + (p.fuel && !p.fuel.paid ? p.fuel.amount : 0)
+  return { booking: bookingDue && p.bookingOpen !== 0, extras: Math.round(extras * 100) / 100 }
 }
 
 /**
@@ -108,6 +115,7 @@ export function PaymentDialog({ booking: b, onClose, onSaved }: {
   const valid = value === null || (Number.isFinite(value) && value >= 0)
   const total = Math.round(((due.booking && valid ? value ?? 0 : 0) + due.extras) * 100) / 100
   const chargingOpen = p.charging && !p.charging.paid ? p.charging : null
+  const fuelOpen = p.fuel && !p.fuel.paid ? p.fuel : null
 
   async function save() {
     if (!valid) return setError('Betrag bitte als Zahl eingeben, z. B. 64,00.')
@@ -162,6 +170,12 @@ export function PaymentDialog({ booking: b, onClose, onSaved }: {
               <dd className="text-right">{formatMoney(chargingOpen.amount)}</dd>
             </>
           )}
+          {fuelOpen && (
+            <>
+              <dt>Tanken (Tankbeleg)</dt>
+              <dd className="text-right">{formatMoney(fuelOpen.amount)}</dd>
+            </>
+          )}
           <dt className="border-t border-line pt-1 font-semibold">Gesamt</dt>
           <dd className="border-t border-line pt-1 text-right font-bold">{formatMoney(total)}</dd>
         </dl>
@@ -185,7 +199,7 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
   const details = paymentText(b)
   const p = paymentBreakdown(b)
   const due = paymentDue(b)
-  // Zahlung erfassen, solange die Buchung nicht bezahlt ist (wie bisher) oder Zusatzleistungen/Strom offen sind
+  // Zahlung erfassen, solange die Buchung nicht bezahlt ist (wie bisher) oder Zusatzkosten (Zusatzleistungen, Strom, Tanken) offen sind
   const canRecord = b.status !== 'cancelled' && ((b.payment_status !== 'paid' && b.payment_status !== 'refunded') || due.extras > 0)
   const bookingState = b.source === 'parkos' && b.payment_status !== 'paid'
     ? 'über Parkos'
@@ -194,7 +208,7 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
       : b.payment_status === 'partial'
         ? p.paid != null ? `${formatMoney(p.paid)} bezahlt · ${formatMoney(p.bookingOpen ?? 0)} offen` : 'teilweise bezahlt, Betrag nicht erfasst'
         : 'offen'
-  const showLines = p.extrasOpen > 0 || p.charging || b.payment_status !== 'paid'
+  const showLines = p.extrasOpen > 0 || p.charging || p.fuel || b.payment_status !== 'paid'
 
   return (
     <>
@@ -216,6 +230,14 @@ export function PaymentInfo({ booking: b, onChanged }: { booking: PaymentBooking
                 <dt className="text-subtle">Strom{p.charging.kwh != null ? ` (${formatKwh(p.charging.kwh)})` : ''}</dt>
                 <dd className={p.charging.paid ? 'text-ok-ink' : 'font-semibold text-danger-ink'}>
                   {formatMoney(p.charging.amount)} {p.charging.paid ? 'bezahlt' : 'offen'}
+                </dd>
+              </>
+            )}
+            {p.fuel && (
+              <>
+                <dt className="text-subtle">Tanken</dt>
+                <dd className={p.fuel.paid ? 'text-ok-ink' : 'font-semibold text-danger-ink'}>
+                  {formatMoney(p.fuel.amount)} {p.fuel.paid ? 'bezahlt' : 'offen'}
                 </dd>
               </>
             )}

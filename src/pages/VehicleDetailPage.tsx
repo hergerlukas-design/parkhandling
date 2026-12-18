@@ -433,7 +433,8 @@ export function VehicleDetailPage() {
           </Card>
 
           <ExtraServicesCard bookingId={b.id} services={services} closed={closed} onChanged={load}
-            charging={{ kwh: b.charging_kwh ?? null, amount: b.charging_amount ?? null, paidAt: b.charging_paid_at ?? null, method: b.charging_payment_method ?? null }} />
+            charging={{ kwh: b.charging_kwh ?? null, amount: b.charging_amount ?? null, paidAt: b.charging_paid_at ?? null, method: b.charging_payment_method ?? null }}
+            fuel={{ amount: b.fuel_amount ?? null, paidAt: b.fuel_paid_at ?? null, method: b.fuel_payment_method ?? null }} />
         </div>
 
         <div className="flex flex-col gap-4">

@@ -43,3 +43,14 @@ describe('intakeLevelText', () => {
     expect(intakeLevelText({ type: 'service', intake_charge_level: 35, intake_fuel_level: 5 })).toBeNull()
   })
 })
+
+describe('Tankbeleg', () => {
+  it('liest Euro mit Komma, Punkt und €-Zeichen', async () => {
+    const { parseEuroAmount } = await import('./tasks')
+    expect(parseEuroAmount('58,40')).toBe(58.4)
+    expect(parseEuroAmount('58.4 €')).toBe(58.4)
+    expect(parseEuroAmount('0')).toBe(0)
+    expect(parseEuroAmount('abc')).toBeNull()
+    expect(parseEuroAmount('2500')).toBeNull()
+  })
+})

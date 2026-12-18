@@ -927,8 +927,13 @@ export function ProtocolPage() {
                   ) : (
                     <span className="text-sm text-muted">fehlt</span>
                   )}
-                  {!isFinal && (
-                    <Button onClick={() => setSigning(slot)}>{hasSlot(slot) ? 'Neu unterschreiben' : 'Unterschreiben'}</Button>
+                  {!isFinal && !hasSlot(slot) && <Button onClick={() => setSigning(slot)}>Unterschreiben</Button>}
+                  {/* schon unterschrieben: nur ein kleiner Link, damit man nicht versehentlich neu unterschreibt */}
+                  {!isFinal && hasSlot(slot) && (
+                    <button type="button" onClick={() => setSigning(slot)}
+                      className="ml-auto shrink-0 self-end px-1 py-0.5 text-xs text-subtle underline underline-offset-2 hover:text-ink">
+                      Neu unterschreiben
+                    </button>
                   )}
                 </div>
               </div>
@@ -945,10 +950,10 @@ export function ProtocolPage() {
                     <>
                       <strong>Zahlung offen{booking.price_total != null ? ` (${formatMoney(Number(booking.price_total))})` : ''}.</strong>{' '}
                       {booking.payment_status === 'partial' ? 'Die Buchung ist nur teilweise bezahlt. ' : ''}
-                      {extrasOpen > 0 ? `Dazu Zusatzleistungen/Strom (${formatMoney(extrasOpen)}). ` : ''}
+                      {extrasOpen > 0 ? `Dazu Zusatzkosten: Zusatzleistungen, Strom, Tanken (${formatMoney(extrasOpen)}). ` : ''}
                     </>
                   ) : (
-                    <><strong>Zusatzleistungen/Strom nicht bezahlt ({formatMoney(extrasOpen)}).</strong>{' '}</>
+                    <><strong>Zusatzkosten nicht bezahlt ({formatMoney(extrasOpen)}).</strong>{' '}</>
                   )}
                   Das Fahrzeug kann erst nach der Zahlung übergeben werden.
                 </p>
@@ -999,7 +1004,8 @@ export function ProtocolPage() {
             setPaymentOpen(false)
             // Buchung, Zusatzleistungen und Strom sind in einem Schritt kassiert
             setBooking({ ...booking, payment_status: booking.payment_status === 'refunded' ? 'refunded' : 'paid', extras_open_amount: 0,
-              charging_paid_at: booking.charging_amount != null ? new Date().toISOString() : booking.charging_paid_at })
+              charging_paid_at: booking.charging_amount != null ? new Date().toISOString() : booking.charging_paid_at,
+              fuel_paid_at: booking.fuel_amount != null ? new Date().toISOString() : booking.fuel_paid_at })
             setFinalizeErrors([])
             setNotice('Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
           }} />
