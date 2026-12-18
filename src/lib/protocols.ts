@@ -166,6 +166,10 @@ export interface ProtocolBooking {
   payment_override_reason?: string | null
   /** Offene Zusatzleistungen (seit 0.76.0) */
   extras_open_amount?: number | string | null
+  /** Strom aus erledigten Lade-Aufgaben (seit 0.78.0) */
+  charging_kwh?: number | string | null
+  charging_amount?: number | string | null
+  charging_paid_at?: string | null
   /** Kunde hat den Schlüssel mitgenommen (Karte im Annahmeprotokoll, seit 0.69.0) */
   key_with_customer?: boolean
 }
@@ -431,7 +435,7 @@ const PROTOCOL_COLUMNS =
 export async function getProtocolBooking(bookingId: string): Promise<ProtocolBooking> {
   const { data, error } = await db()
     .from('bookings')
-    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, paid_amount, payment_override_reason, key_with_customer, extras_open_amount')
+    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, paid_amount, payment_override_reason, key_with_customer, extras_open_amount, charging_kwh, charging_amount, charging_paid_at')
     .eq('id', bookingId)
     .single()
   if (error) throw new Error(error.message)

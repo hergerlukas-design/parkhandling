@@ -10,8 +10,7 @@ import { Button, Dialog, ErrorList, Field, Switch, TextInput, WarningList } from
 import { isAdminProfile, useAuth } from '../lib/auth'
 import { formatDateTime, formatMoney } from '../lib/format'
 import { allowUnpaidHandover, setKeyWithCustomer } from '../lib/bookings'
-import { RecordPaymentDialog } from '../components/bookings/PaymentInfo'
-import { RecordExtraPaymentDialog } from '../components/bookings/ExtraServices'
+import { PaymentDialog } from '../components/bookings/PaymentInfo'
 import { addPdf, addSignature, fullRef, uploadQueue, useMediaUrl, useObjectUrl, useUploadQueue, type MediaOwner } from '../lib/media/mediaService'
 import { getMediaStore } from '../lib/media'
 import type { QueueItem } from '../lib/media/uploadQueue'
@@ -994,24 +993,15 @@ export function ProtocolPage() {
           />
         </Dialog>
       )}
-      {paymentOpen && mainOpen && (
-        <RecordPaymentDialog booking={booking} onClose={() => setPaymentOpen(false)}
+      {paymentOpen && (
+        <PaymentDialog booking={booking} onClose={() => setPaymentOpen(false)}
           onSaved={() => {
             setPaymentOpen(false)
-            setBooking({ ...booking, payment_status: 'paid' })
+            // Buchung, Zusatzleistungen und Strom sind in einem Schritt kassiert
+            setBooking({ ...booking, payment_status: booking.payment_status === 'refunded' ? 'refunded' : 'paid', extras_open_amount: 0,
+              charging_paid_at: booking.charging_amount != null ? new Date().toISOString() : booking.charging_paid_at })
             setFinalizeErrors([])
-            setNotice(extrasOpen > 0
-              ? 'Zahlung erfasst. Jetzt noch Zusatzleistungen/Strom kassieren.'
-              : 'Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
-          }} />
-      )}
-      {paymentOpen && !mainOpen && extrasOpen > 0 && (
-        <RecordExtraPaymentDialog bookingId={booking.id} amount={extrasOpen} onClose={() => setPaymentOpen(false)}
-          onSaved={() => {
-            setPaymentOpen(false)
-            setBooking({ ...booking, extras_open_amount: 0 })
-            setFinalizeErrors([])
-            setNotice('Zusatzleistungen/Strom bezahlt. Das Protokoll kann jetzt abgeschlossen werden.')
+            setNotice('Zahlung erfasst. Das Protokoll kann jetzt abgeschlossen werden.')
           }} />
       )}
       {overrideOpen && (
