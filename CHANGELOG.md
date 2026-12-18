@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ## 0.77.0 – 18.12.2026
 
 ### Neu
-- **Dev-Umgebung für neue Funktionen:** Eigene App unter https://parkhandling-dev.fly.dev mit eigener Datenbank (Supabase-Projekt `parkhandling-staging`, nur Testdaten). Neue Funktionen kommen zuerst über den Branch `develop` dorthin und erst danach live. Ein Push auf `develop` spielt fehlende Migrationen ein, liefert Edge Functions und App aus (Workflow `deploy-dev.yml`); von Hand lässt sich jeder Branch nach Dev bringen. Live ist davon nicht betroffen
+- **Dev-Umgebung für neue Funktionen:** Eigene App unter https://parkhandling-developer-view.fly.dev mit eigener Datenbank (Supabase-Projekt `parkhandling-staging`, nur Testdaten). Neue Funktionen kommen zuerst über den Branch `develop` dorthin und erst danach live. Ein Push auf `develop` spielt fehlende Migrationen ein, liefert Edge Functions und App aus (Workflow `deploy-dev.yml`); von Hand lässt sich jeder Branch nach Dev bringen. Live ist davon nicht betroffen
 - Die Dev-App ist nicht zu verwechseln: oranger Balken „DEV-Umgebung · nur Testdaten“ über jeder Seite (auch bei der Anmeldung), eigener Name „Park & Fly DEV“ auf dem Home-Bildschirm, orange Browserleiste. Mails gehen dort immer nur an die Testadresse und ohne Kopie an den Betrieb
 
 ### Geändert

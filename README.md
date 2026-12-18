@@ -192,7 +192,7 @@ Neue Funktionen erst in Dev testen, dann live stellen. Dev ist vollständig von 
 
 | | Live | Dev |
 |---|---|---|
-| App | https://parkhandling.fly.dev (`fly.toml`) | https://parkhandling-dev.fly.dev (`fly.dev.toml`) |
+| App | https://parkhandling.fly.dev (`fly.toml`) | https://parkhandling-developer-view.fly.dev (`fly.dev.toml`) |
 | Supabase | `parkhandling` (`jckewvwnnfwasnxghxsy`) | `parkhandling-staging` (`dfukunnkwnckiisdgwnf`) |
 | Build | `npm run build` (`.env`) | `npm run build -- --mode dev` (`.env.dev`) |
 | Branch | `main` → `deploy.yml` | `develop` → `deploy-dev.yml` |
@@ -210,9 +210,10 @@ und lässt sich neben der Live-App installieren.
 
 ### Einmalige Einrichtung
 
-1. Fly-Token: fly.io/dashboard → Organisation → *Tokens* → **Org Deploy Token** erzeugen (oder
-   `fly tokens create org`). Die Fly-App `parkhandling-dev` legt der Workflow beim ersten Lauf selbst an;
-   weicht die Fly-Organisation von `personal` ab, ihren Namen als Repository-Variable `FLY_ORG` eintragen
+1. Fly-Token für die App `parkhandling-developer-view`: fly.io/dashboard → App → *Tokens* → **Create deploy token**
+   (oder `fly tokens create deploy -a parkhandling-developer-view`). Fehlt die App, legt der Workflow sie beim ersten
+   Lauf selbst an; dafür braucht es einen **Org Deploy Token** und, falls die Fly-Organisation nicht `personal` heißt,
+   ihren Namen als Repository-Variable `FLY_ORG`
 2. GitHub → *Settings → Environments → New environment* `development`, darin die Secrets
    - `FLY_API_TOKEN`: Token aus Schritt 1 (der Live-Token gilt nur für `parkhandling`)
    - `SUPABASE_DEV_DB_URL`: Session-Pooler-URI von `parkhandling-staging` (Supabase → *Connect*, mit DB-Passwort)
