@@ -9,6 +9,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 - **Umparken mit Tausch:** Beim Umparken lässt sich jetzt auch ein belegter Platz antippen. Das dort stehende Fahrzeug wird mit umgeparkt – standardmäßig auf den Platz, der gerade frei wird (Tausch), auf Wunsch auf einen anderen freien Platz. Beide Bewegungen werden zusammen gespeichert: Es gibt keinen halben Tausch. Typischer Fall: Auf E1 steht ein Fahrzeug, das später abgeholt wird als das auf E2 – statt drei Schritten über einen Zwischenplatz genügt ein Tausch. Die Hallenregeln gelten weiter gegenüber allen anderen Fahrzeugen der Spalte. Danach zeigt die App für beide Fahrzeuge, wohin der Schlüssel kommt
 - **Umsetz-Aufgabe mit „Tauschen“:** Meldet eine Aufgabe „Umsetzen: X (E1) blockiert Y (E2)“, tauscht ein Knopf die beiden Fahrzeuge direkt; die Aufgabe erledigt sich damit von selbst (Migration `swap_vehicles`)
 - **Testdaten für Dev:** Workflow *Dev-Testdaten* erzeugt auf Knopfdruck viele Buchungen in der Dev-Datenbank (Stufen normal, ferien, stress) oder legt die Demo-Daten neu an; „loeschen“ räumt wieder auf. Nur in Dev möglich
+- **Eigenes App-Icon für Dev:** Die Dev-App hat das Logo in Gold (Live bleibt silbern-rot), auf dem Home-Bildschirm und im Browser-Tab sofort zu unterscheiden
 - **Demo-Daten mit allen Status:** 12 weitere Demo-Buchungen (DEMO-0041 … 0052) zeigen jeden Buchungsstatus, Hol- & Bringservice, offene und erstattete Zahlungen sowie Annahme- und Rückgabeprotokolle
 
 ### Behoben
