@@ -8,10 +8,10 @@ import { subscribeBoard } from '../lib/siteplan'
 import { subscribeTasks } from '../lib/tasks'
 import { loadToday, type DashboardPeriod, type DayEvent, type EventState, type TodayData } from '../lib/today'
 
-/** Hauptansicht: die nächsten 7 Tage ab heute (seit 0.56.0) */
-const DEFAULT_PERIOD: DashboardPeriod = { view: 'tage7', offset: 0 }
+/** Hauptansicht: heute (wieder seit 0.78.0; 0.56.0–0.77.x die nächsten 7 Tage) */
+const DEFAULT_PERIOD: DashboardPeriod = { view: 'tag', offset: 0 }
 
-/** Umschalter 7 Tage / Heute / Morgen / Woche mit Vor- und Zurück-Navigation */
+/** Umschalter Heute / 7 Tage / Morgen / Woche mit Vor- und Zurück-Navigation */
 function PeriodBar({ period, onChange, label }: { period: DashboardPeriod; onChange: (p: DashboardPeriod) => void; label: string }) {
   const step = period.view === 'woche' ? 'Woche' : period.view === 'tage7' ? 'Zeitraum' : 'Tag'
   const chip = (active: boolean) =>
@@ -23,8 +23,8 @@ function PeriodBar({ period, onChange, label }: { period: DashboardPeriod; onCha
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex gap-1.5" role="group" aria-label="Zeitraum">
-        <button type="button" className={chip(isNext7)} aria-pressed={isNext7} onClick={() => onChange({ view: 'tage7', offset: 0 })}>7 Tage</button>
         <button type="button" className={chip(isToday)} aria-pressed={isToday} onClick={() => onChange({ view: 'tag', offset: 0 })}>Heute</button>
+        <button type="button" className={chip(isNext7)} aria-pressed={isNext7} onClick={() => onChange({ view: 'tage7', offset: 0 })}>7 Tage</button>
         <button type="button" className={chip(isTomorrow)} aria-pressed={isTomorrow} onClick={() => onChange({ view: 'tag', offset: 1 })}>Morgen</button>
         <button type="button" className={chip(isWeek)} aria-pressed={isWeek} onClick={() => onChange({ view: 'woche', offset: 0 })}>Woche</button>
       </div>
