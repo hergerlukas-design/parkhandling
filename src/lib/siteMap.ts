@@ -24,6 +24,8 @@ export interface MapZone {
   view: ZoneView
   /** Bereiche aus der Datenbank, deren Plätze zu dieser Zone gehören */
   areas: LocationArea[]
+  /** nur Plätze, deren Code so beginnt (Arbeitsorte: W-LAD, W-AUF, W-UEB) */
+  codePrefix?: string
 }
 
 /**
@@ -82,8 +84,18 @@ export function mapCrop(displayWidth: number, marginPx = 10, zones: MapZone[] = 
 }
 
 export function zoneSlots(zone: MapZone, slots: BoardSlot[]): BoardSlot[] {
-  return slots.filter((s) => zone.areas.includes(s.area))
+  return slots.filter((s) => zone.areas.includes(s.area) && (!zone.codePrefix || s.code.startsWith(zone.codePrefix)))
 }
+
+/**
+ * Arbeitsorte unter der Karte (kein Umriss im Foto): Antippen öffnet wie bei Halle und Hof
+ * eine eigene Platzansicht mit jedem Fahrzeug einzeln (seit 0.78.0).
+ */
+export const WORK_ZONES: MapZone[] = [
+  { id: 'laden', label: 'Laden', points: [], labelAt: [0, 0], view: 'work', areas: ['work'], codePrefix: 'W-LAD' },
+  { id: 'aufbereitung', label: 'Aufbereitung', points: [], labelAt: [0, 0], view: 'work', areas: ['work'], codePrefix: 'W-AUF' },
+  { id: 'uebergabe', label: 'Übergabe', points: [], labelAt: [0, 0], view: 'work', areas: ['work'], codePrefix: 'W-UEB' },
+]
 
 /**
  * Ausgeblendete Zonen: Halle 1 (rechts) und Halle 3 (links) haben noch keine Stellplätze.
@@ -123,11 +135,14 @@ export function zoneSummary(zone: MapZone, slots: BoardSlot[], now = new Date())
   const total = inZone.reduce((n, s) => n + Math.max(1, s.capacity), 0)
   const used = inZone.reduce((n, s) => n + (s.capacity > 1 ? s.occupancy : s.booking_id ? 1 : 0), 0)
   const today = now.toDateString()
-  const dueToday = inZone.filter((s) => s.end_at && new Date(s.end_at).toDateString() === today).length
+  // Orte mit mehreren Fahrzeugen (Übergabezone): jedes Fahrzeug zählt
+  const dueToday = inZone
+    .flatMap((s) => (s.vehicles?.length ? s.vehicles : [s]))
+    .filter((v) => v.end_at && new Date(v.end_at).toDateString() === today).length
   return { total, used, dueToday }
 }
 
 /** Zone, zu der ein Platz gehört (für die Markierung auf der Karte) */
 export function zoneOfSlot(slot: BoardSlot, slots: BoardSlot[]): MapZone | undefined {
-  return MAP_ZONES.find((z) => zoneSlots(z, slots).some((s) => s.id === slot.id))
+  return [...MAP_ZONES, ...WORK_ZONES].find((z) => zoneSlots(z, slots).some((s) => s.id === slot.id))
 }

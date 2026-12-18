@@ -160,6 +160,8 @@ export interface ProtocolBooking {
   source?: string | null
   payment_status?: PaymentStatus | null
   price_total?: number | null
+  /** schon bezahlter Betrag (bei „teilweise“ wird nur der Rest kassiert, seit 0.78.0) */
+  paid_amount?: number | string | null
   /** Admin-Freigabe der Übergabe ohne Zahlung (seit 0.63.0) */
   payment_override_reason?: string | null
   /** Offene Zusatzleistungen (seit 0.76.0) */
@@ -429,7 +431,7 @@ const PROTOCOL_COLUMNS =
 export async function getProtocolBooking(bookingId: string): Promise<ProtocolBooking> {
   const { data, error } = await db()
     .from('bookings')
-    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, payment_override_reason, key_with_customer, extras_open_amount')
+    .select('id, plate, vehicle_model, fuel_type, customer_name, customer_email, status, start_at, end_at, source, payment_status, price_total, paid_amount, payment_override_reason, key_with_customer, extras_open_amount')
     .eq('id', bookingId)
     .single()
   if (error) throw new Error(error.message)

@@ -16,6 +16,7 @@ import {
   listCheckinCandidates,
   loadBoard,
   moveVehicle,
+  needsConfirm,
   recommendedSuggestion,
   subscribeBoard,
   suggestLocations,
@@ -189,14 +190,22 @@ export function CheckinPage() {
   const chosenSlot = chosen ? board.find((b) => b.code === chosen) ?? null : null
   const chosenSuggestion = chosen ? suggestions.find((x) => x.code === chosen) ?? null : null
 
+  // Platz trotz Fahrzeug darunter gewählt (bestätigt)
+  const [forcedCode, setForcedCode] = useState<string | null>(null)
+
   function pick(slot: BoardSlot) {
     setErrors([])
     const sug = suggestions.find((x) => x.code === slot.code)
     if (slot.occupancy >= slot.capacity) setErrors([`${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`])
     else if (slot.locked) setErrors([lockedMessage(slot)])
-    else if (slot.status === 'blocked' || sug?.kind === 'relocate') setErrors([`${slot.code} ist nur mit Umparken erreichbar.`])
     else if (slot.area === 'transit') setErrors(['„Unterwegs“ ist kein Parkplatz.'])
-    else setChosen(slot.code)
+    else if (slot.status === 'blocked' || sug?.kind === 'relocate') {
+      // nur über ein Fahrzeug darunter erreichbar: mit Bestätigung trotzdem möglich (seit 0.78.0)
+      if (window.confirm(`${slot.code} ist nur mit Umparken erreichbar – das Fahrzeug darunter muss dafür kurz raus. Trotzdem hier parken?`)) {
+        setForcedCode(slot.code)
+        setChosen(slot.code)
+      }
+    } else setChosen(slot.code)
   }
 
   const recommended = suggestions.find((s) => s.kind === 'fits')?.code ?? null
@@ -211,7 +220,13 @@ export function CheckinPage() {
     setBusy(true)
     setErrors([])
     try {
-      const res = await moveVehicle(booking.id, code, reason)
+      let res
+      try {
+        res = await moveVehicle(booking.id, code, reason, { force: forcedCode === code })
+      } catch (e) {
+        if (!needsConfirm(e) || !window.confirm(`${e.message} Trotzdem so parken?`)) throw e
+        res = await moveVehicle(booking.id, code, reason, { force: true })
+      }
       const extra = recommended && code !== recommended && booking.parking_type === 'indoor' && reason === 'Einlagern'
         ? [`Abweichung vom Vorschlag ${recommended}.`]
         : []

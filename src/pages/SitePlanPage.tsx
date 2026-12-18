@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
 import { HallGrid } from '../components/siteplan/HallGrid'
 import { MoveDialog } from '../components/siteplan/MoveDialog'
-import { OutdoorGrid, WorkAreas } from '../components/siteplan/OutdoorGrid'
+import { OutdoorGrid, WorkAreas, WorkGrid } from '../components/siteplan/OutdoorGrid'
 import { SiteMap } from '../components/siteplan/SiteMap'
 import { SlotPanel } from '../components/siteplan/SlotPanel'
 import { Legend } from '../components/siteplan/SlotTile'
@@ -202,6 +202,9 @@ export function SitePlanPage() {
       {view === 'outdoor' && (
         <OutdoorGrid slots={outdoor} selectedId={selectedId} onSelect={select} onLongPress={askLock} only={shown.areas} />
       )}
+      {view === 'work' && (
+        <WorkGrid zone={shown} slots={slots} selectedId={selectedId} selectedBookingId={selectedBookingId} onSelect={select} onLongPress={askLock} />
+      )}
     </div>
   )
 
@@ -226,7 +229,7 @@ export function SitePlanPage() {
             <div className="sticky top-0 flex min-w-0 flex-col gap-3">
               <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} compact={!!zone} />
               {selected && <div className="rounded-2xl border border-line bg-surface p-5">{panel}</div>}
-              <WorkAreas slots={slots} selectedId={selectedId} selectedBookingId={selectedBookingId} onSelect={select} />
+              <WorkAreas slots={slots} activeZoneId={highlightZoneId} onOpen={openZone} />
             </div>
           </div>
         ) : shown ? (
@@ -235,7 +238,7 @@ export function SitePlanPage() {
           // Smartphone: Karte und Arbeitsorte unten über der Navigation (mit dem Daumen erreichbar)
           <div className="flex flex-col gap-3 max-md:mt-auto">
             <SiteMap slots={slots} highlightZoneId={highlightZoneId} onOpen={openZone} />
-            <WorkAreas slots={slots} selectedId={selectedId} selectedBookingId={selectedBookingId} onSelect={select} />
+            <WorkAreas slots={slots} activeZoneId={highlightZoneId} onOpen={openZone} />
           </div>
         )}
         {/* Platz unter dem Bottom-Sheet, damit nichts dauerhaft verdeckt bleibt */}

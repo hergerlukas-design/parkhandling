@@ -60,6 +60,11 @@ select pg_temp.assert_eq((select jsonb_array_length(task_chips) from public.book
   true, 'Leistungs-Chips vorhanden');
 select pg_temp.assert_eq((select task_chips -> 0 ->> 'title' from public.booking_list where external_ref = 'DEMO-0012'),
   'Grundreinigung', 'Grundreinigung zuerst');
+-- jedes angenommene Demo-Fahrzeug hat ein abgeschlossenes Annahmeprotokoll (0.78.0)
+select pg_temp.assert_eq((select count(*)::int from public.bookings b where b.source = 'demo'
+  and b.status not in ('booked', 'cancelled')
+  and not exists (select 1 from public.protocols p where p.booking_id = b.id and p.type = 'intake' and p.status = 'final')), 0,
+  'Annahmeprotokoll für alle angenommenen Demo-Fahrzeuge');
 
 \o
 \echo '  ✓ 30_demo'

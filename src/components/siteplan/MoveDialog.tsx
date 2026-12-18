@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { keyHint, loadBoard, MOVE_TARGETS, moveTargetProblem, moveVehicle, swapCandidate, swapProblem, swapVehicles, type BoardSlot, type MoveResult, type SwapResult } from '../../lib/siteplan'
+import { confirmableProblem, keyHint, loadBoard, MOVE_TARGETS, moveTargetProblem, moveVehicle, needsConfirm, swapCandidate, swapProblem, swapVehicles, type BoardSlot, type MoveResult, type SwapResult } from '../../lib/siteplan'
 import { Button, Dialog, ErrorList, Field, TextInput } from '../ui'
 import { PlacePicker } from './PlacePicker'
 
@@ -38,6 +38,8 @@ export function MoveDialog({
   // Platzwahl auf der Karte
   const [board, setBoard] = useState<BoardSlot[] | null>(null)
   const [pickError, setPickError] = useState<string | null>(null)
+  // Platz nur über ein Fahrzeug darunter erreichbar: Rückfrage, dann mit Bestätigung buchen
+  const [confirmMsg, setConfirmMsg] = useState<string | null>(null)
   const wantsMap = target === ''
   useEffect(() => {
     if (!wantsMap || board) return
@@ -53,14 +55,21 @@ export function MoveDialog({
     ? swapDest?.id ?? null
     : board?.find((s) => s.code === otherCode.trim().toUpperCase())?.id ?? null
 
+  /** Hartes Problem anzeigen; bestätigbares (nur mit Umparken erreichbar) als Rückfrage. true = Wahl gilt */
+  function check(problem: string | null): boolean {
+    const ask = confirmableProblem(problem)
+    setPickError(ask ? null : problem)
+    setConfirmMsg(ask ? problem : null)
+    return !problem || ask
+  }
+
   function pickOnMap(slot: BoardSlot) {
     const slots = board ?? []
     setError(null)
     if (pickingForOther && swapWith) {
       const problem = slot.id === fromSlot?.id ? swapProblem(bookingId, fromSlot, swapWith, null, slots)
         : swapProblem(bookingId, fromSlot, swapWith, slot, slots)
-      setPickError(problem)
-      if (!problem) {
+      if (check(problem)) {
         setSwapDest(slot.id === fromSlot?.id ? null : slot)
         setPickingForOther(false)
       }
@@ -70,17 +79,14 @@ export function MoveDialog({
       // ohne eigenen Parkplatz (z. B. unterwegs) zuerst einen Platz für das andere Fahrzeug wählen
       const needsOtherPlace = !fromSlot || fromSlot.area === 'transit'
       const problem = needsOtherPlace ? null : swapProblem(bookingId, fromSlot, slot, null, slots)
-      setPickError(problem)
-      if (problem) return
+      if (!check(problem)) return
       setOtherCode(slot.code)
       setSwapWith(slot)
       setSwapDest(null)
       setPickingForOther(needsOtherPlace)
       return
     }
-    const problem = moveTargetProblem(slot, bookingId, slots)
-    setPickError(problem)
-    if (!problem) {
+    if (check(moveTargetProblem(slot, bookingId, slots))) {
       setOtherCode(slot.code)
       setSwapWith(null)
       setSwapDest(null)
@@ -94,6 +100,7 @@ export function MoveDialog({
     setPickingForOther(false)
     setOtherCode('')
     setPickError(null)
+    setConfirmMsg(null)
   }
   const navigate = useNavigate()
   const protocolPath = `/protokoll/uebergabe/${bookingId}`
@@ -110,22 +117,32 @@ export function MoveDialog({
     }
     setBusy(true)
     setError(null)
+    const force = !!confirmMsg
     try {
       if (swapWith?.booking_id) {
-        const res = await swapVehicles(bookingId, swapWith.booking_id, swapDest?.code ?? null, reason.trim() || 'Umparken (Tausch)')
+        const res = await swapVehicles(bookingId, swapWith.booking_id, swapDest?.code ?? null, reason.trim() || 'Umparken (Tausch)', { force })
         // Beim Tausch immer bestätigen: zwei Fahrzeuge, zwei Schlüssel
         setResult(res)
         return
       }
-      const res = await moveVehicle(bookingId, toCode, reason.trim() || preset?.reason || (mode === 'relocate' ? 'Umparken' : undefined))
+      const res = await moveVehicle(bookingId, toCode, reason.trim() || preset?.reason || (mode === 'relocate' ? 'Umparken' : undefined), { force })
       if (res.warnings.length || keyHint(res.from, res.to, res.key_with_customer) || res.to === HANDOVER_ZONE) setResult(res)
       else onDone(res)
     } catch (e) {
-      setError((e as Error).message)
+      // z. B. Auslagern von oben, solange darunter eines steht: nachfragen statt abbrechen
+      if (needsConfirm(e) && !force) setConfirmMsg(e.message)
+      else setError((e as Error).message)
     } finally {
       setBusy(false)
     }
   }
+
+  const confirmBox = confirmMsg && (
+    <div role="alert" className="mt-3 rounded-lg border border-warn/50 bg-warn-soft px-3 py-2 text-sm text-warn-ink">
+      <p className="font-semibold">{confirmMsg.replace(/\.$/, '')}.</p>
+      <p>Das Fahrzeug darunter muss dafür kurz raus. Trotzdem so parken? Dann mit dem Knopf unten bestätigen.</p>
+    </div>
+  )
 
   if (result) {
     const hint = keyHint(result.from, result.to, result.key_with_customer)
@@ -163,8 +180,8 @@ export function MoveDialog({
           <Button onClick={onClose}>Abbrechen</Button>
           <Button variant="primary" disabled={busy || toCode === undefined || (!!swapWith && pickingForOther)} onClick={() => void submit()}>
             {busy ? 'Speichert …' : toCode === null ? 'Zum Übergabeprotokoll'
-              : swapWith ? (pickingForOther ? 'Platz wählen' : 'Tauschen')
-              : toCode ? `Nach ${toCode}` : 'Ziel wählen'}
+              : swapWith ? (pickingForOther ? 'Platz wählen' : confirmMsg ? 'Trotzdem tauschen' : 'Tauschen')
+              : toCode ? `${confirmMsg ? 'Trotzdem nach' : 'Nach'} ${toCode}` : 'Ziel wählen'}
           </Button>
         </>
       }
@@ -173,7 +190,7 @@ export function MoveDialog({
       {mode === 'checkout' && (
         <div className="grid gap-2 sm:grid-cols-2">
           {MOVE_TARGETS.map((t) => (
-            <button key={t.code ?? 'handover'} type="button" onClick={() => setTarget(t.code)}
+            <button key={t.code ?? 'handover'} type="button" onClick={() => { setTarget(t.code); setConfirmMsg(null) }}
               className={`touch-target rounded-xl border-2 px-3 py-2 text-left text-sm font-medium ${
                 target === t.code ? 'border-accent bg-accent-soft' : 'border-line'
               } ${t.code === fromCode ? 'opacity-40' : ''}`}
@@ -216,6 +233,7 @@ export function MoveDialog({
             </p>
           )}
           {pickError && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger-ink">{pickError}</p>}
+          {confirmMsg && confirmBox}
           {board ? (
             <PlacePicker slots={board} chosenId={chosenId} onPick={pickOnMap} />
           ) : (
@@ -234,6 +252,7 @@ export function MoveDialog({
           <TextInput value={reason} placeholder={preset?.reason ?? (mode === 'relocate' ? 'Umparken' : '')} onChange={(e) => setReason(e.target.value)} />
         </Field>
       )}
+      {confirmMsg && target !== '' && confirmBox}
       {error && <div className="mt-3"><ErrorList errors={[error]} /></div>}
     </Dialog>
   )

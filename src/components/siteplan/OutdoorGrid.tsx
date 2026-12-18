@@ -1,5 +1,5 @@
-import { formatDate, formatTime } from '../../lib/format'
-import { vehiclesAt, type BoardSlot } from '../../lib/siteplan'
+import { WORK_ZONES, zoneSlots, zoneSummary, type MapZone } from '../../lib/siteMap'
+import { slotForVehicle, vehiclesAt, type BoardSlot } from '../../lib/siteplan'
 import { SlotTile } from './SlotTile'
 
 /** Außenbereiche als Reihen mit Platznummern (Code H1-07 Hof, N1-07 Parkplatz Nord). */
@@ -56,87 +56,90 @@ export function OutdoorGrid({
   )
 }
 
-/** „14:00“ heute, sonst „19.12. 14:00“ */
-function shortPickup(iso: string): string {
-  const today = formatDate(new Date())
-  return formatDate(iso) === today ? formatTime(iso) : `${formatDate(iso).slice(0, 6)} ${formatTime(iso)}`
-}
-
-/** Die drei Arbeitsorte unter der Karte, jeweils als kleine Karte. */
-const WORK_GROUPS = [
-  { label: 'Laden', prefix: 'W-LAD' },
-  { label: 'Aufbereitung', prefix: 'W-AUF' },
-  { label: 'Übergabe', prefix: 'W-UEB' },
-] as const
-
 /**
- * Laden, Aufbereitung und Übergabe als drei kleine Karten in einer Zeile. Jedes Fahrzeug dort steht
- * einzeln drin (Kennzeichen, Abholung) und lässt sich antippen; die Übergabezone fasst mehrere.
+ * Laden, Aufbereitung und Übergabe als drei kleine Karten unter der Geländekarte: Belegung und roter
+ * Punkt bei Abholung heute. Antippen öffnet die Platzansicht (WorkGrid) – wie Halle und Hof.
  */
 export function WorkAreas({
+  slots,
+  activeZoneId,
+  onOpen,
+}: {
+  slots: BoardSlot[]
+  /** Zone des gewählten Platzes bzw. geöffnete Zone: Karte hervorheben */
+  activeZoneId?: string | null
+  onOpen: (zone: MapZone) => void
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {WORK_ZONES.map((z) => {
+        const { used, total, dueToday } = zoneSummary(z, slots)
+        return (
+          <button
+            key={z.id}
+            type="button"
+            onClick={() => onOpen(z)}
+            className={`touch-target flex min-w-0 flex-col rounded-xl border p-2 text-left ${
+              used > 0 ? 'border-accent bg-accent-soft/40' : 'border-line bg-surface'
+            } ${activeZoneId === z.id ? 'ring-3 ring-ink ring-offset-1' : ''}`}
+          >
+            <span className="truncate text-[13px] font-semibold sm:text-sm">{z.label}</span>
+            <span className="flex items-center gap-1.5 text-xs tabular-nums text-subtle">
+              {used}/{total}
+              {dueToday > 0 && <span className="size-2.5 rounded-full bg-danger" aria-label={`${dueToday} Abholung heute`} />}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Platzansicht eines Arbeitsorts: jedes Fahrzeug als eigene Kachel (Farbe nach Abholung), freie
+ * Plätze gestrichelt. In der Übergabezone (ein Ort, mehrere Fahrzeuge) steht jedes Fahrzeug einzeln.
+ */
+export function WorkGrid({
+  zone,
   slots,
   selectedId,
   selectedBookingId,
   onSelect,
+  onLongPress,
 }: {
+  zone: MapZone
   slots: BoardSlot[]
   selectedId: string | null
-  /** angetipptes Fahrzeug (Übergabezone: mehrere auf einem Ort) */
   selectedBookingId?: string | null
   onSelect: (slot: BoardSlot, bookingId?: string | null) => void
+  onLongPress?: (slot: BoardSlot) => void
 }) {
+  const places = zoneSlots(zone, slots)
+  const { used, total } = zoneSummary(zone, slots)
+  const tiles = places.flatMap((s) => {
+    const cars = vehiclesAt(s).map((v) => ({ key: `${s.id}-${v.booking_id}`, base: s, tile: slotForVehicle(s, v.booking_id), bookingId: v.booking_id }))
+    const free = Array.from({ length: Math.max(0, s.capacity - Math.max(s.occupancy, cars.length)) }, (_, i) => ({
+      key: `${s.id}-frei-${i}`,
+      base: s,
+      tile: { ...s, booking_id: null, plate: null, end_at: null, vehicles: undefined, status: s.locked ? s.status : 'free' } as BoardSlot,
+      bookingId: null,
+    }))
+    return [...cars, ...free]
+  })
   return (
-    <div className="grid grid-cols-3 gap-2">
-      {WORK_GROUPS.map((g) => {
-        const places = slots.filter((s) => s.area === 'work' && s.code.startsWith(g.prefix))
-        const used = places.reduce((n, s) => n + s.occupancy, 0)
-        const total = places.reduce((n, s) => n + s.capacity, 0)
-        const cars = places.flatMap((s) => vehiclesAt(s).map((v) => ({ slot: s, v })))
-        const firstFree = places.find((s) => s.occupancy < s.capacity && !s.locked) ?? places[0]
-        const selected = places.some((s) => s.id === selectedId)
-        return (
-          <section
-            key={g.prefix}
-            className={`flex min-w-0 flex-col rounded-xl border p-2 ${
-              used > 0 ? 'border-accent bg-accent-soft/40' : 'border-line bg-surface'
-            } ${selected && !selectedBookingId ? 'ring-3 ring-ink ring-offset-1' : ''}`}
-          >
-            <button
-              type="button"
-              disabled={!firstFree}
-              onClick={() => firstFree && onSelect(firstFree)}
-              className="flex flex-col text-left sm:flex-row sm:items-baseline sm:justify-between sm:gap-1"
-            >
-              <span className="truncate text-[13px] font-semibold sm:text-sm">{g.label}</span>
-              <span className="shrink-0 text-xs tabular-nums text-subtle">
-                {used}/{total}
-              </span>
-            </button>
-            {cars.length > 0 ? (
-              <ul className="mt-1 flex flex-col gap-1">
-                {cars.map(({ slot, v }) => {
-                  const active = slot.id === selectedId && (selectedBookingId ? selectedBookingId === v.booking_id : slot.booking_id === v.booking_id)
-                  return (
-                    <li key={v.booking_id ?? slot.id} className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => onSelect(slot, v.booking_id)}
-                        title={[v.vehicle_model, slot.code].filter(Boolean).join(' · ')}
-                        className={`flex w-full min-w-0 flex-col rounded-md bg-surface px-1.5 py-1 text-left ${active ? 'ring-2 ring-ink' : ''}`}
-                      >
-                        <span className="truncate font-mono text-xs font-semibold">{v.plate ?? slot.code}</span>
-                        {v.end_at && <span className="truncate text-[11px] text-subtle">Abholung {shortPickup(v.end_at)}</span>}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : (
-              <span className="mt-1 text-xs text-subtle">frei</span>
-            )}
-          </section>
-        )
-      })}
-    </div>
+    <section className="@container rounded-2xl border border-line bg-surface p-4">
+      <h2 className="mb-3 flex items-baseline justify-between text-base font-semibold">
+        {zone.label}
+        <span className="text-sm font-normal text-muted">{used}/{total} belegt</span>
+      </h2>
+      <div className="grid grid-cols-3 gap-2 @lg:grid-cols-4 @3xl:grid-cols-6">
+        {tiles.map(({ key, base, tile, bookingId }) => (
+          <SlotTile key={key} slot={tile} compact
+            selected={base.id === selectedId && (bookingId ? (selectedBookingId ?? base.booking_id) === bookingId : !selectedBookingId)}
+            onSelect={() => onSelect(base, bookingId)}
+            onLongPress={onLongPress ? () => onLongPress(base) : undefined} />
+        ))}
+      </div>
+    </section>
   )
 }
