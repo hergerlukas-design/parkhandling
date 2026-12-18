@@ -210,7 +210,9 @@ und lässt sich neben der Live-App installieren.
 
 ### Einmalige Einrichtung
 
-1. Fly-App anlegen: `fly apps create parkhandling-dev`, Token: `fly tokens create deploy -a parkhandling-dev`
+1. Fly-Token: fly.io/dashboard → Organisation → *Tokens* → **Org Deploy Token** erzeugen (oder
+   `fly tokens create org`). Die Fly-App `parkhandling-dev` legt der Workflow beim ersten Lauf selbst an;
+   weicht die Fly-Organisation von `personal` ab, ihren Namen als Repository-Variable `FLY_ORG` eintragen
 2. GitHub → *Settings → Environments → New environment* `development`, darin die Secrets
    - `FLY_API_TOKEN`: Token aus Schritt 1 (der Live-Token gilt nur für `parkhandling`)
    - `SUPABASE_DEV_DB_URL`: Session-Pooler-URI von `parkhandling-staging` (Supabase → *Connect*, mit DB-Passwort)

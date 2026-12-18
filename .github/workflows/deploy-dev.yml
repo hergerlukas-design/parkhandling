@@ -12,7 +12,8 @@ name: Deploy Dev (Fly.io + Supabase staging)
 # Secrets in der GitHub-Umgebung „development“ (Settings → Environments → development):
 #   SUPABASE_DEV_DB_URL    Verbindungs-URI des Session-Poolers von parkhandling-staging (mit DB-Passwort)
 #   SUPABASE_ACCESS_TOKEN  Persönlicher Zugriffstoken (supabase.com → Account → Access Tokens)
-#   FLY_API_TOKEN          fly tokens create deploy -a parkhandling-dev  (der Live-Token gilt nur für parkhandling)
+#   FLY_API_TOKEN          Organisations-Token (Fly-Dashboard → Tokens → Org Deploy Token); legt die App beim
+#                          ersten Lauf selbst an. Der Live-Token gilt nur für die App parkhandling.
 on:
   push:
     branches: [develop]
@@ -126,10 +127,23 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
           if [ -z "$FLY_API_TOKEN" ]; then
-            echo "::error::Secret FLY_API_TOKEN fehlt (Settings → Environments → development). Token mit 'fly tokens create deploy -a parkhandling-dev' erzeugen."
+            echo "::error::Secret FLY_API_TOKEN fehlt (Settings → Environments → development). Organisations-Token aus dem Fly-Dashboard (Tokens → Org Deploy Token)."
             exit 1
           fi
       - uses: superfly/flyctl-actions/setup-flyctl@master
+      # Beim ersten Lauf die Fly-App anlegen (geht ohne Kommandozeile, braucht einen Organisations-Token).
+      # Fly-Organisation: Repository-Variable FLY_ORG, sonst „personal“.
+      - name: Fly-App vorhanden?
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_ORG: ${{ vars.FLY_ORG || 'personal' }}
+        run: |
+          if flyctl status -a parkhandling-dev >/dev/null 2>&1; then
+            echo "Fly-App parkhandling-dev vorhanden."
+          else
+            echo "Lege Fly-App parkhandling-dev in der Organisation $FLY_ORG an."
+            flyctl apps create parkhandling-dev --org "$FLY_ORG"
+          fi
       - run: flyctl deploy --remote-only -c fly.dev.toml
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
