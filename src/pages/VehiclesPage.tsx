@@ -580,11 +580,12 @@ export function VehiclesPage() {
       </div>
 
       {pickup && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-dark">
+        // Neutral (nicht Akzentfarbe): im Website-Look ist der Akzent rot und wirkte wie eine Fehlermeldung
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm text-ink">
           <span className="font-semibold">
             {arrivals ? 'Ankünfte' : 'Abholungen'} {formatDate(pickup.from).slice(0, 6)} bis {formatDate(new Date(Date.parse(pickup.to) - 1)).slice(0, 6)}
           </span>
-          <button type="button" onClick={clearPickup} className="touch-target ml-auto rounded-lg px-2 font-semibold underline">
+          <button type="button" onClick={clearPickup} className="touch-target ml-auto rounded-lg px-2 text-subtle underline hover:text-ink">
             Filter aufheben
           </button>
         </div>
