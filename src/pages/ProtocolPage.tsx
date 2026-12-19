@@ -660,9 +660,8 @@ export function ProtocolPage() {
           {!isFinal && saveState === 'local' && 'Änderung wird gespeichert …'}
           {!isFinal && saveState === 'offline' && 'Offline: Entwurf auf dem Gerät gesichert'}
           {!isFinal && saveState === 'error' && <span className="font-semibold text-danger">Nicht gespeichert</span>}
-          <Button onClick={() => void sharePdf()} disabled={!!busy}>
-            {isFinal ? 'PDF teilen / herunterladen' : 'PDF-Vorschau'}
-          </Button>
+          {/* Abgeschlossen: „PDF teilen / herunterladen“ steht ganz unten (seit 0.78.0) */}
+          {!isFinal && <Button onClick={() => void sharePdf()} disabled={!!busy}>PDF-Vorschau</Button>}
         </div>
       </header>
 
@@ -710,8 +709,12 @@ export function ProtocolPage() {
           {type === 'handover' && !handedOver && (
             <Button variant="primary" className="w-full" onClick={() => void handOver()} disabled={!!busy}>Fahrzeug übergeben</Button>
           )}
-          {(type === 'intake' ? !canCheckIn : handedOver) && (
+          {type === 'intake' && !canCheckIn && (
             <Button className="w-full" onClick={() => navigate(`/fahrzeuge/${booking.id}`)}>Zum Fahrzeug</Button>
+          )}
+          {/* Übergabe: mit dem Protokoll ist der Vorgang beendet → zurück zur Übersicht */}
+          {type === 'handover' && handedOver && (
+            <Button variant="primary" className="w-full" onClick={() => navigate('/')}>Fertig</Button>
           )}
         </div>
       )}
@@ -969,6 +972,10 @@ export function ProtocolPage() {
           </Section>
         </div>
       </fieldset>
+
+      {isFinal && (
+        <Button className="w-full" onClick={() => void sharePdf()} disabled={!!busy}>PDF teilen / herunterladen</Button>
+      )}
 
       {/* Admin: PDF neu erstellen (z. B. nach korrigierter Unterschrift) – bewusst unauffällig ganz unten */}
       {isFinal && !pdfMissing && !mailFailed && !pdfPending && isAdminProfile(profile) && (
