@@ -56,8 +56,7 @@ import {
   type ProtocolRow,
   type SlotMedia,
 } from '../lib/protocols'
-import { getCheckinCandidate, keyHint, loadBoard, lockedMessage, moveVehicle, recommendedSuggestion, subscribeBoard, suggestLocations, type BoardSlot, type Suggestion } from '../lib/siteplan'
-import { PlacePicker } from '../components/siteplan/PlacePicker'
+import { keyHint, moveVehicle } from '../lib/siteplan'
 import { reportCheckin } from '../lib/ticket'
 import { bookingWarnings, extrasOpenAmount, handoverPaymentBlocked, paymentOutstanding } from '../lib/warnings'
 import { useUpdateBlocker } from '../lib/update/updateGuard'
@@ -297,34 +296,6 @@ export function ProtocolPage() {
     if (preloadCelebration) preloadHandoverCelebration()
   }, [preloadCelebration])
 
-  // Nach der Annahme direkt den passenden Stellplatz vorschlagen
-  const [recommendation, setRecommendation] = useState<Suggestion | null>(null)
-  const recommendFor = type === 'intake' && isFinal && booking && (booking.status === 'booked' || booking.status === 'arrived')
-    ? booking.id
-    : null
-  useEffect(() => {
-    setRecommendation(null)
-    if (!recommendFor) return
-    let cancelled = false
-    getCheckinCandidate(recommendFor)
-      .then((c) => (c ? suggestLocations(c) : []))
-      .then((list) => !cancelled && setRecommendation(recommendedSuggestion(list)))
-      .catch(() => undefined) // Vorschlag ist optional; das Einchecken zeigt ihn erneut
-    return () => {
-      cancelled = true
-    }
-  }, [recommendFor])
-
-  // Geländekarte unter dem Abschluss: Platz antippen → weiter zum Parken mit diesem Platz (live)
-  const [board, setBoard] = useState<BoardSlot[]>([])
-  const [pickError, setPickError] = useState<string | null>(null)
-  useEffect(() => {
-    if (!recommendFor) return
-    const reload = () => loadBoard().then(setBoard).catch(() => undefined) // Karte ist optional; „Weiter zum Parken“ geht immer
-    reload()
-    return subscribeBoard(reload)
-  }, [recommendFor])
-
   // Laden: Buchung, ggf. Annahme, Protokoll (Entwurf anlegen), lokalen Entwurf wiederherstellen
   const load = useCallback(async () => {
     if (!bookingId || !profile) return
@@ -498,17 +469,11 @@ export function ProtocolPage() {
       await del(draftKey(row.booking_id, row.type)).catch(() => undefined)
       // Übergabe: mit der Unterschrift ist das Fahrzeug übergeben – zuerst abschließen (Animation startet sofort),
       // das PDF entsteht danach im Hintergrund der Animation
-      const handed = type === 'handover' && booking?.status !== 'completed' ? await handOver() : null
+      if (type === 'handover' && booking?.status !== 'completed') await handOver()
       setBusy('PDF wird erstellt …')
       const file = await makePdf('final', form, final)
       setPdf(file)
       await addPdf(file.blob, owner(PDF_SLOT))
-      setNotice(
-        [
-          handed ?? 'Protokoll abgeschlossen.',
-          navigator.onLine ? 'PDF wird gespeichert und versendet.' : 'PDF wird hochgeladen, sobald wieder Netz da ist.',
-        ].join(' '),
-      )
     } catch (e) {
       setFinalizeErrors([(e as Error).message])
     } finally {
@@ -576,8 +541,9 @@ export function ProtocolPage() {
       const res = await moveVehicle(row.booking_id, null, 'Übergabe an Kunde')
       setBooking({ ...booking, status: 'completed' })
       setCelebrate(true)
-      const text = ['Protokoll abgeschlossen, Fahrzeug übergeben.', keyHint(res.from, res.to, res.key_with_customer), ...res.warnings].filter(Boolean).join(' ')
-      setNotice(text)
+      // „abgeschlossen, übergeben“ steht im grünen Kasten; hier nur Schlüssel-Hinweis und Warnungen
+      const text = [keyHint(res.from, res.to, res.key_with_customer), ...res.warnings].filter(Boolean).join(' ')
+      setNotice(text || null)
       return text
     } catch (e) {
       setErrors([(e as Error).message])
@@ -650,7 +616,22 @@ export function ProtocolPage() {
   }
   const unsavedDamages = draftDamages.length + Object.values(dirtyDamages).filter(Boolean).length
   const canCheckIn = booking.status === 'booked' || booking.status === 'arrived'
-  const checkinSlot = scannedSlot ?? recommendation?.code ?? null
+  // Abschluss: PDF-/Mail-Stand knapp; Knöpfe zum Nachholen nur, wenn etwas schiefging (seit 0.78.0)
+  const pdfMissing = isFinal && !pdfPending && !row.pdf_media_id && !busy
+  const mailFailed = isFinal && !!row.pdf_media_id && row.mail_status === 'failed'
+  const pdfState = pdfPending
+    ? 'PDF wird hochgeladen …'
+    : row.pdf_media_id
+      ? row.mail_status === 'sent'
+        ? 'PDF gespeichert und per E-Mail versendet.'
+        : row.mail_status === 'failed'
+          ? null
+          : row.mail_status
+            ? 'PDF gespeichert. E-Mail-Versand ist nicht eingerichtet.'
+            : 'PDF gespeichert, E-Mail wird versendet …'
+      : busy
+        ? 'PDF wird erstellt …'
+        : null
   const handedOver = booking.status === 'completed'
   const isExtra = (slot?: string | null) => slot === EXTRA_SLOT || slot === LEGACY_SCHEIN_SLOT
   const extraMedia = media.filter((m) => isExtra(m.slot))
@@ -694,70 +675,43 @@ export function ProtocolPage() {
         </div>
       )}
       {!isFinal && <WarningList warnings={bookingWarnings(booking, type)} />}
-      {notice && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink" role="status">{notice}</p>}
+      {notice && !isFinal && <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm text-ok-ink" role="status">{notice}</p>}
       <ErrorList errors={errors} />
 
       {isFinal && (
-        <div ref={doneRef} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <div className="text-sm">
-            <p className="font-semibold">{title} abgeschlossen – nicht mehr änderbar.</p>
-            <p className="text-subtle">
-              {pdfPending
-                ? 'PDF wartet auf den Upload …'
-                : row.pdf_media_id
-                  ? row.mail_status
-                    ? `${MAIL_STATUS[row.mail_status]}${row.mail_error ? `: ${row.mail_error}` : ''}`
-                    : 'PDF gespeichert, E-Mail wird vorbereitet …'
-                  : 'PDF wird gespeichert …'}
+        <div ref={doneRef} className="flex scroll-mt-24 flex-col gap-3">
+          <div className="rounded-2xl bg-ok-soft px-4 py-3 text-ok-ink" role="status">
+            <p className="font-semibold">
+              {title} abgeschlossen{type === 'handover' && handedOver ? ' – Fahrzeug übergeben' : ''}
             </p>
-            {type === 'intake' && canCheckIn && scannedSlot && (
-              <p className="mt-2 rounded-xl bg-accent-soft px-3 py-2 text-accent-dark">
-                <span className="font-semibold">Gescannter Parkplatz {scannedSlot}</span>
-              </p>
-            )}
-            {type === 'intake' && canCheckIn && !scannedSlot && recommendation && (
-              <p className="mt-2 rounded-xl bg-accent-soft px-3 py-2 text-accent-dark">
-                <span className="font-semibold">Empfohlener Parkplatz {recommendation.code}</span> – {recommendation.reason}
-              </p>
-            )}
+            {notice && <p className="mt-0.5 text-sm">{notice}</p>}
+            {pdfState && <p className="mt-0.5 text-xs opacity-80">{pdfState}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {row.pdf_media_id && row.mail_status !== 'sent' && (
-              <Button onClick={() => void resendMail()} disabled={!!busy}>E-Mail erneut senden</Button>
-            )}
-            {isAdminProfile(profile) && !pdfPending && (
-              <Button onClick={() => void regeneratePdf()} disabled={!!busy}>PDF neu erstellen & senden</Button>
-            )}
-            {type === 'intake' && canCheckIn && (
-              <Button variant="primary" onClick={() => navigate(`/einchecken?booking=${booking.id}${checkinSlot ? `&platz=${encodeURIComponent(checkinSlot)}` : ''}`)}>
-                {checkinSlot ? `Parken auf ${checkinSlot}` : 'Weiter zum Parken'}
-              </Button>
-            )}
-            {type === 'handover' && !handedOver && (
-              <Button variant="primary" onClick={() => void handOver()} disabled={!!busy}>Fahrzeug übergeben</Button>
-            )}
-            {(type === 'intake' ? !canCheckIn : handedOver) && (
-              <Button variant="primary" onClick={() => navigate(`/fahrzeuge/${booking.id}`)}>Zum Fahrzeug</Button>
-            )}
-          </div>
-          {type === 'intake' && canCheckIn && board.length > 0 && (
-            <div className="flex w-full flex-col gap-2 border-t border-line pt-3">
-              <p className="text-sm text-subtle">Oder Platz auf der Karte wählen:</p>
-              {pickError && <p role="alert" className="text-sm text-danger">{pickError}</p>}
-              <PlacePicker
-                slots={board}
-                chosenId={checkinSlot ? board.find((b) => b.code === checkinSlot)?.id ?? null : null}
-                onPick={(slot) => {
-                  const why = slot.occupancy >= slot.capacity ? `${slot.code} ist belegt${slot.plate ? ` (${slot.plate})` : ''}.`
-                    : slot.locked ? lockedMessage(slot)
-                      : slot.status === 'blocked' ? `${slot.code} ist nur mit Umparken erreichbar.`
-                        : slot.area === 'transit' ? '„Unterwegs“ ist kein Parkplatz.'
-                          : null
-                  setPickError(why)
-                  if (!why) navigate(`/einchecken?booking=${booking.id}&platz=${encodeURIComponent(slot.code)}`)
-                }}
-              />
+
+          {(pdfMissing || mailFailed) && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-warn bg-warn-soft px-4 py-3 text-sm text-warn-ink">
+              <p>
+                {pdfMissing
+                  ? 'Das PDF wurde nicht gespeichert.'
+                  : `E-Mail-Versand fehlgeschlagen${row.mail_error ? `: ${row.mail_error}` : ''}.`}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {mailFailed && <Button onClick={() => void resendMail()} disabled={!!busy}>E-Mail erneut senden</Button>}
+                <Button onClick={() => void regeneratePdf()} disabled={!!busy}>PDF neu erstellen & senden</Button>
+              </div>
             </div>
+          )}
+
+          {type === 'intake' && canCheckIn && (
+            <Button variant="primary" className="w-full" onClick={() => navigate(`/einchecken?booking=${booking.id}${scannedSlot ? `&platz=${encodeURIComponent(scannedSlot)}` : ''}`)}>
+              {scannedSlot ? `Jetzt parken auf ${scannedSlot}` : 'Jetzt parken'}
+            </Button>
+          )}
+          {type === 'handover' && !handedOver && (
+            <Button variant="primary" className="w-full" onClick={() => void handOver()} disabled={!!busy}>Fahrzeug übergeben</Button>
+          )}
+          {(type === 'intake' ? !canCheckIn : handedOver) && (
+            <Button className="w-full" onClick={() => navigate(`/fahrzeuge/${booking.id}`)}>Zum Fahrzeug</Button>
           )}
         </div>
       )}

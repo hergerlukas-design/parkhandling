@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ## 0.78.0 – 18.12.2026
 
 ### Neu
+- **Protokoll-Abschluss aufgeräumt:** Nach dem Abschließen steht oben ein grüner Kasten „Annahmeprotokoll abgeschlossen“ (bzw. „… – Fahrzeug übergeben“) mit einer kurzen Zeile zum PDF, darunter ein großer Knopf „Jetzt parken“, der zur Parkplatz-Karte mit Vorschlag führt. Doppelte Meldungen, roter Parkplatz-Vorschlag und die Karte im Protokoll entfallen. „E-Mail erneut senden“ und „PDF neu erstellen & senden“ erscheinen nur noch, wenn das PDF fehlt oder der Versand fehlgeschlagen ist
 - **Zahlung erfassen – Restbetrag klar:** Der Dialog zeigt die Buchung in eigenen Zeilen: Gesamtpreis, bereits bezahlt, Restbetrag. Ist eine Buchung „teilweise bezahlt“, aber die Anzahlung nicht erfasst, trägt man sie ein und der Restbetrag wird ausgerechnet (bisher nur ein leeres Feld „Rest eintragen“). Gespeichert wird die bezahlte Gesamtsumme
 - **Tank- und Ladestand im Übergabeprotokoll vorbelegt:** Nach erledigtem Tanken steht der Tankstand auf voll (8/8), nach erledigtem Laden der Ladestand auf 100 %. Ohne Tank- bzw. Ladeaufgabe wird der Stand der Annahme übernommen. Der Wert bleibt im Protokoll änderbar; wurde getankt oder geladen, nachdem der Entwurf gespeichert war, wird der alte Wert ersetzt
 - **Zähler in der Übersicht:** Die Kacheln zeigen „erledigt/gesamt“ mit Fortschrittsbalken – Ankünfte: schon angekommen/alle, Abholungen: schon übergeben/alle, Aufgaben heute: heute erledigt/(erledigt + offen). Ist alles erledigt, wird die Zahl grün
