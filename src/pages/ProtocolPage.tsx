@@ -79,7 +79,7 @@ const draftKey = (bookingId: string, type: ProtocolType) => `protocol-draft:${bo
 
 function Section({ id, title, children, aside }: { id?: string; title: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section id={id} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+    <section id={id} className="flex scroll-mt-40 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{title}</h2>
         {aside}
@@ -336,9 +336,15 @@ export function ProtocolPage() {
   useEffect(() => void load(), [load])
 
   const loaded = !!form
+  // Übergabe-Entwurf beginnt immer bei „Bestätigung“ (Vergleich zur Annahme, Unterschriften), sofort ohne Animation;
+  // die übrigen Abschnitte sind aus der Annahme vorbelegt (seit 0.78.0). Nur einmal je Öffnen.
+  const jumped = useRef(false)
+  const startAtSignature = jumpToSignature || (type === 'handover' && row?.status === 'draft')
   useEffect(() => {
-    if (loaded && jumpToSignature) document.getElementById('bestaetigung')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [loaded, jumpToSignature])
+    if (!loaded || !startAtSignature || jumped.current) return
+    jumped.current = true
+    requestAnimationFrame(() => document.getElementById('bestaetigung')?.scrollIntoView({ behavior: 'auto', block: 'start' }))
+  }, [loaded, startAtSignature])
 
   // Fotoliste nach abgeschlossenen Uploads aktualisieren; PDF-Verknüpfung nachladen
   useEffect(() => {
