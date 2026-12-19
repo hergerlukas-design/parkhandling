@@ -716,17 +716,6 @@ export function ProtocolPage() {
         </div>
       )}
 
-      {comparison && (
-        <div className={`rounded-2xl border px-4 py-3 text-sm ${comparison.newDamages.length ? 'border-danger/40 bg-danger-soft text-danger-ink' : 'border-line bg-surface'}`}>
-          <p className="mb-1 font-semibold">Vergleich zur Annahme</p>
-          <ul className="list-disc pl-5">
-            {comparison.lines.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       <fieldset disabled={fieldsDisabled} className="grid min-w-0 gap-4 lg:grid-cols-3">
         {/* Spalte 1: Basisdaten und Zustand */}
         <div className="flex min-w-0 flex-col gap-4">
@@ -891,6 +880,17 @@ export function ProtocolPage() {
         {/* Spalte 3: Bestätigung */}
         <div className="flex min-w-0 flex-col gap-4">
           <Section id="bestaetigung" title="Bestätigung">
+            {/* Vergleich zur Annahme direkt vor der Unterschrift: „Übergeben“ springt hierher (seit 0.78.0) */}
+            {comparison && (
+              <div className={`rounded-xl border px-3 py-2 text-sm ${comparison.newDamages.length ? 'border-danger/40 bg-danger-soft text-danger-ink' : 'border-line bg-ground'}`}>
+                <p className="mb-1 font-semibold">Vergleich zur Annahme</p>
+                <ul className="list-disc pl-5">
+                  {comparison.lines.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Field label="Bemerkung">
               <textarea rows={3} value={form.remarks} onChange={(e) => update({ remarks: e.target.value })}
                 className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base md:text-sm" />
