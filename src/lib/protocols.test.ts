@@ -312,3 +312,15 @@ describe('Tank-/Ladestand im Übergabeprotokoll', () => {
     expect(handoverLevels(final, intake, { fuelDoneAt: '2026-12-18T11:00:00Z', chargeDoneAt: null })).toEqual({ fuel_level: null, charge_level: 20 })
   })
 })
+
+describe('Zustand nicht erfasst', () => {
+  it('Übergabe übernimmt „nicht erfasst“ aus der Annahme, sonst wird erfasst', () => {
+    const booking = { id: 'b1', plate: 'M-AB 1', customer_name: 'Kunde', fuel_type: 'combustion' } as Parameters<typeof formFromRow>[1]['booking']
+    const intakeOff = { condition_recorded: false } as Parameters<typeof formFromRow>[1]['intake']
+    const intakeOn = { condition_recorded: true } as Parameters<typeof formFromRow>[1]['intake']
+    expect(formFromRow(null, { type: 'handover', booking, inspectorName: 'M', intake: intakeOff }).condition_recorded).toBe(false)
+    expect(formFromRow(null, { type: 'handover', booking, inspectorName: 'M', intake: intakeOn }).condition_recorded).toBe(true)
+    expect(formFromRow(null, { type: 'handover', booking, inspectorName: 'M', intake: null }).condition_recorded).toBe(true)
+    expect(formFromRow(null, { type: 'intake', booking, inspectorName: 'M' }).condition_recorded).toBe(true)
+  })
+})

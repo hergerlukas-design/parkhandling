@@ -765,7 +765,7 @@ export function ProtocolPage() {
           >
             {!form.condition_recorded ? (
               <p className="text-sm text-muted">
-                {keyTaken && 'Schlüssel beim Kunden. '}Zustand wird nicht erfasst: Kilometerstand, Antrieb, Tank-/Ladestand und Bedingungen sind für den Abschluss nicht nötig und erscheinen nicht im PDF.
+                {keyTaken && 'Schlüssel beim Kunden. '}{type === 'handover' && intake?.condition_recorded === false && 'Wie bei der Annahme: '}Zustand wird nicht erfasst: Kilometerstand, Antrieb, Tank-/Ladestand und Bedingungen sind für den Abschluss nicht nötig und erscheinen nicht im PDF.
               </p>
             ) : <>
             {type === 'handover' && intake?.mileage != null ? (

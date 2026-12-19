@@ -260,7 +260,8 @@ export function formFromRow(
     location_text: row?.location_text ?? defaultLocation(ctx.type, ctx.booking.customer_name),
     plate: row?.plate ?? base?.plate ?? ctx.booking.plate,
     fuel_type: row?.fuel_type ?? base?.fuel_type ?? ctx.booking.fuel_type ?? null,
-    condition_recorded: row?.condition_recorded ?? true,
+    // Übergabe: wurde bei der Annahme kein Zustand erfasst, auch hier nicht (umstellbar, seit 0.78.0)
+    condition_recorded: row?.condition_recorded ?? !(ctx.type === 'handover' && base?.condition_recorded === false),
     // Übergabe: KM-Stand der Annahme übernehmen, dazu kommen nur die Meter bis zum Kunden
     mileage: row?.mileage != null ? formatMileage(row.mileage) : base?.mileage != null ? formatMileage(base.mileage) : '',
     fuel_level: levels.fuel_level,
