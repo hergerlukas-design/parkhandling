@@ -970,6 +970,15 @@ export function ProtocolPage() {
         </div>
       </fieldset>
 
+      {/* Admin: PDF neu erstellen (z. B. nach korrigierter Unterschrift) – bewusst unauffällig ganz unten */}
+      {isFinal && !pdfMissing && !mailFailed && !pdfPending && isAdminProfile(profile) && (
+        <p className="pb-4 text-center text-xs text-muted">
+          <button type="button" className="underline hover:text-ink disabled:opacity-50" onClick={() => void regeneratePdf()} disabled={!!busy}>
+            PDF neu erstellen & senden
+          </button>
+        </p>
+      )}
+
       {celebrate && <HandoverCelebration plate={booking.plate} onDone={() => setCelebrate(false)} />}
 
       {busy && <p className="fixed inset-x-0 bottom-24 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lg md:bottom-6" role="status">{busy}</p>}
