@@ -14,6 +14,7 @@ import { formatDate } from '../lib/format'
 import { displayPaymentStatus, handoverPaymentBlocked } from '../lib/warnings'
 import { reportPendingCheckinsOnce } from '../lib/ticket'
 import {
+  berlinDayStart,
   countByChip,
   isOverdue,
   LIST_CHIPS,
@@ -305,6 +306,17 @@ const TABLE_HEAD = (
 )
 
 /** Feine Trennlinie mit Überschrift zwischen den Abschnitten von „Alle“ */
+/** „heute“, „morgen“, „am 21.12.“ oder „19.12. bis 25.12.“ */
+function rangeLabel(from: string, to: string): string {
+  const last = new Date(Date.parse(to) - 1)
+  const a = formatDate(from).slice(0, 6)
+  const b = formatDate(last).slice(0, 6)
+  if (a !== b) return `${a} bis ${b}`
+  if (from === berlinDayStart(0)) return 'heute'
+  if (from === berlinDayStart(1)) return 'morgen'
+  return `am ${a}`
+}
+
 /** URL-Parameter der Zeitraum-Filter aus der Übersicht */
 const RANGE_PARAM = {
   pickup: { from: 'abholung_von', to: 'abholung_bis' },
@@ -520,6 +532,8 @@ export function VehiclesPage() {
 
   return (
     <div className="mx-auto flex max-w-screen-2xl flex-col gap-3 p-4 md:p-6">
+      {/* Aus der Übersicht (Ankünfte/Abholungen): eigene, ruhige Ansicht ohne Suche, Knöpfe und Filter-Chips (seit 0.78.0) */}
+      {!pickup && (<>
       <div className="flex flex-col gap-2 md:flex-row">
         <label className="relative flex-1">
           <span className="sr-only">Suche</span>
@@ -578,15 +592,19 @@ export function VehiclesPage() {
           </button>
         ))}
       </div>
+      </>)}
 
       {pickup && (
         // Neutral (nicht Akzentfarbe): im Website-Look ist der Akzent rot und wirkte wie eine Fehlermeldung
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm text-ink">
-          <span className="font-semibold">
-            {arrivals ? 'Ankünfte' : 'Abholungen'} {formatDate(pickup.from).slice(0, 6)} bis {formatDate(new Date(Date.parse(pickup.to) - 1)).slice(0, 6)}
-          </span>
-          <button type="button" onClick={clearPickup} className="touch-target ml-auto rounded-lg px-2 text-subtle underline hover:text-ink">
-            Filter aufheben
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => navigate('/')} className="touch-target flex items-center justify-center rounded-lg hover:bg-chip" aria-label="Zurück zur Übersicht">
+            <Icon name="back" />
+          </button>
+          <h1 className="text-xl font-semibold tracking-tight">
+            {arrivals ? 'Ankünfte' : 'Abholungen'} {rangeLabel(pickup.from, pickup.to)}
+          </h1>
+          <button type="button" onClick={clearPickup} className="touch-target ml-auto rounded-lg px-2 text-sm text-subtle underline hover:text-ink">
+            Alle Buchungen
           </button>
         </div>
       )}

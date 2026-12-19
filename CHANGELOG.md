@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen am Park & Fly Manager. Versionierung nach [SemVer
 ## 0.78.0 – 18.12.2026
 
 ### Neu
+- **Eigene Ansicht für Ankünfte/Abholungen:** Aus den Kacheln der Übersicht öffnet sich eine ruhige Liste mit Überschrift „Abholungen heute“ (bzw. „Ankünfte morgen“, „am 21.12.“ …), Zurück-Pfeil zur Übersicht und Link „Alle Buchungen“ – ohne Suchfeld, Import-Knöpfe und Filter-Chips
 - **Zeitraum-Filter neutral:** Der Balken „Abholungen/Ankünfte … · Filter aufheben“ in der Buchungsliste ist nicht mehr rot hinterlegt (wirkte wie ein Fehler), sondern neutral umrandet
 - **Übergabe beendet mit „Fertig“:** Nach dem Übergabeprotokoll führt „Fertig“ zurück zur Übersicht (statt „Zum Fahrzeug“). „PDF teilen / herunterladen“ steht bei abgeschlossenen Protokollen ganz unten statt in der Kopfzeile
 - **„Zustand nicht erfasst“ aus der Annahme übernommen:** Wurde bei der Annahme kein Zustand erfasst (z. B. Schlüssel beim Kunden), startet auch das Übergabeprotokoll mit „nicht erfassen“ – mit Hinweis „Wie bei der Annahme“. Damit fehlen KM- und Tankstand beim Abschließen nicht mehr als Fehler. Umstellen auf „erfassen“ bleibt möglich. Gilt für neu angelegte Übergabeprotokolle
